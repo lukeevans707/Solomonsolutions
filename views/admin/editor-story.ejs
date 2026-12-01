@@ -1,13 +1,13 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<p><a href="/admin/blog">← All stories</a></p>
+<p><a href="/admin/editor">← All stories</a></p>
 <div class="ahead"><div><h1><%= title %></h1><p>Drafts stay private. Publishing puts the story on the public home page.</p></div></div>
 
 <% if (notice) { %><div class="devnote" role="status"><span><%= notice %></span></div><% } %>
 <% const p = post || {}; %>
 
-<form class="formbox form" method="post" action="/admin/blog<%= p.id ? '/' + p.id : '' %>" enctype="application/x-www-form-urlencoded" style="max-width:none">
+<form class="formbox form" method="post" action="/admin/editor<%= p.id ? '/' + p.id : '' %>" enctype="application/x-www-form-urlencoded" style="max-width:none">
   <div class="grid-2">
     <div class="field"><label for="title">Title <span class="req">*</span></label><input id="title" name="title" type="text" required value="<%= p.title || '' %>"></div>
     <div class="field">
