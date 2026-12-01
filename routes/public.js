@@ -92,6 +92,10 @@ router.get('/impact-map', (req, res) => {
   });
 });
 
+router.get('/contact', (req, res) => {
+  res.render('public/contact', { title: 'Contact', active: 'contact' });
+});
+
 router.get('/get-involved', (req, res) => {
   const interest = interestIsValid(req.query.interest) ? req.query.interest : '';
   res.render('public/get-involved', formLocals({ interest, orgType: '' }, []));
