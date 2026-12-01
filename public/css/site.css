@@ -286,3 +286,15 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 8px; min-height: 36px; padding: 0 12px; font-weight: 700; cursor: pointer; }
 .signout:hover { border-color: #fff; }
 .google-btn { text-decoration: none; }
+
+/* Cookie consent banner: fixed to the bottom, never covers the page's own
+   buttons on small screens (body gets bottom padding while it shows). */
+.cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: #fff; border-top: 3px solid var(--blue); box-shadow: 0 -6px 24px rgba(11, 42, 91, .15); }
+.cookie-inner { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
+.cookie-inner p { max-width: 70ch; font-size: 15px; }
+.cookie-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.cookie-actions form { margin: 0; }
+body:has(.cookie-banner) { padding-bottom: 170px; }
+@media (min-width: 900px) { body:has(.cookie-banner) { padding-bottom: 100px; } }
+.cookie-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }
+.cookie-table th, .cookie-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }

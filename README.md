@@ -66,6 +66,18 @@ The impact map reads approved field entries with coordinates from the PostgreSQL
 
 Search the code for `TODO(database)` and `TODO(auth)` to find each place to connect.
 
+## Cookies (IS 403)
+
+`lib/cookies.js`. On their first visit, public visitors see a consent banner: **Essential only** or **Accept all**. It works without JavaScript. The choice can be changed at `/cookies`, which is linked from the footer and the privacy policy.
+
+| Cookie | Type | Purpose |
+|---|---|---|
+| `srca_consent` | Essential | Remembers the visitor's choice (6 months) |
+| `srca.sid` | Essential | Staff/field sign-in session (only set when someone signs in) |
+| `srca_prefs` | Optional | Remembers the visitor's last Get involved choice (interest and organization type) to pre-fill the form; never their name, email or message |
+
+All three are `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS. Choosing Essential only deletes `srca_prefs`.
+
 ## Sign-in (Google)
 
 Staff and field agents sign in with Google (`lib/auth.js`). Google proves who someone is; the **`StaffAccount` table decides who gets in** and with which role:
