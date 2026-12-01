@@ -63,8 +63,6 @@
     <aside class="panel-box" style="align-self:start">
       <h3 id="contact-us">Contact us directly</h3>
       <p style="margin-bottom:12px"><b>Your contact person:</b> <span class="<%= display.isMissing(contact.namedContact) ? 'missing' : '' %>"><%= display.text(contact.namedContact, 'Name to be added') %></span></p>
-      <p><b>Phone</b><br><a href="tel:<%= contact.phone.replace(/\s/g,'') %>"><%= contact.phone %></a></p>
-      <p style="margin-top:10px"><b>Email</b><br><a href="mailto:<%= contact.email %>"><%= contact.email %></a></p>
       <p style="margin-top:10px"><b>Office</b><br><% contact.addressLines.forEach(l => { %><%= l %><br><% }) %></p>
     </aside>
   </div>

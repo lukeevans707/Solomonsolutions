@@ -1,0 +1,30 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Contact us</h1>
+  <p>Get in touch with Solomon Rise &amp; Care Association.</p>
+</section>
+
+<section class="block wrap" aria-labelledby="contact-details">
+  <h2 class="sec-title" id="contact-details">Get in touch</h2>
+  <p class="sec-lead">Find our email and office address below.</p>
+  <div class="cards">
+    <div class="card"><div class="body">
+      <h3>Email</h3>
+      <p><%= display.text(contact.email) %></p>
+    </div></div>
+    <div class="card"><div class="body">
+      <h3>Office</h3>
+      <% const address = display.list(contact.addressLines); %>
+      <% if (address.length) { %>
+        <p><% address.forEach(line => { %><%= display.text(line) %><br><% }) %></p>
+      <% } else { %>
+        <div class="empty">The office address will appear here when available.</div>
+      <% } %>
+    </div></div>
+  </div>
+</section>
+
+<%- include('../partials/public-footer') %>

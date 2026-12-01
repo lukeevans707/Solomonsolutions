@@ -2,10 +2,21 @@
 <footer class="pfoot wrap">
   <div>
     <p class="q">Together, we rise with dignity and care with compassion.</p>
-    <p class="links" style="margin-top:14px"><a href="/get-involved">Contact us</a><a href="/accountability">Accountability</a><a href="/staff/login">Staff login</a></p>
+    <p>Solomon Rise &amp; Care Association</p>
   </div>
-  <div><h4>Visit</h4><p><% contact.addressLines.forEach(line => { %><%= line %><br><% }) %></p></div>
-  <div><h4>Contact</h4><p><a href="tel:<%= contact.phone.replace(/\s/g,'') %>"><%= contact.phone %></a><br><a href="mailto:<%= contact.email %>"><%= contact.email %></a></p></div>
+  <div>
+    <h4>Office</h4>
+    <% const address = display.list(contact.addressLines); %>
+    <% if (address.length) { %>
+      <p><% address.forEach(line => { %><%= display.text(line) %><br><% }) %></p>
+    <% } else { %>
+      <p><%= display.text(null, 'Office address to be added') %></p>
+    <% } %>
+  </div>
+  <div>
+    <h4>Get in touch</h4>
+    <p class="footer-actions"><a class="btn" href="/contact">Contact us</a></p>
+  </div>
 </footer>
 </body>
 </html>
