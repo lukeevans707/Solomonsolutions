@@ -16,8 +16,9 @@
   <div>
     <h4>Get in touch</h4>
     <p class="footer-actions"><a class="btn" href="/contact">Contact us</a></p>
-    <p class="footer-legal"><a href="/privacy" <%- active === 'privacy' ? 'aria-current="page"' : '' %>>Privacy policy</a></p>
+    <p class="footer-legal"><a href="/privacy" <%- active === 'privacy' ? 'aria-current="page"' : '' %>>Privacy policy</a> · <a href="/cookies?return=<%= encodeURIComponent(typeof currentPath !== 'undefined' ? currentPath : '/') %>">Cookie settings</a></p>
   </div>
 </footer>
+<%- include('cookie-banner') %>
 </body>
 </html>

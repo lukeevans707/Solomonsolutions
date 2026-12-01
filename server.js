@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const session = require('express-session');
+const cookieParser = require('cookie-parser');
 
 const display = require('./lib/display');
 const publicRoutes = require('./routes/public');
@@ -16,6 +17,7 @@ const adminRoutes = require('./routes/admin');
 const fieldApp = require('./field/router');
 const { contact } = require('./data/site-content');
 const auth = require('./lib/auth');
+const cookies = require('./lib/cookies');
 const { loadAppSecrets } = require('./lib/secrets');
 const { KnexSessionStore } = require('./lib/session-store');
 const { isConfigured: dbConfigured } = require('./lib/db');
@@ -65,8 +67,14 @@ app.set('views', path.join(__dirname, 'views'));
 // Parse HTML form posts (inquiry form, admin forms, field event form).
 app.use(express.urlencoded({ extended: false }));
 
+// Read cookies (req.cookies) for the cookie-consent choice; see lib/cookies.js.
+app.use(cookieParser());
+app.use(cookies.locals);
+
 // Null-safe display helpers are available in every template.
 app.locals.display = display;
+// The public footer's contact details, for every page (including /cookies).
+app.locals.contact = contact;
 
 // Static files for the website and admin portal.
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
@@ -113,6 +121,7 @@ async function start() {
   });
 
   app.use(auth.router());
+  app.use(cookies.router());
   app.use('/field', fieldApp);
   // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
   app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);
