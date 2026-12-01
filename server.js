@@ -29,14 +29,27 @@ app.get('/healthz', (req, res) => res.type('text').send('ok'));
 // FORCE_HTTPS is set to 'true' by the CloudFormation stack once the ACM
 // certificate is attached. Until then the site runs on plain HTTP at the
 // Beanstalk URL, so redirecting would break it.
+//
+// The certificate only covers our custom domain, so every request is sent to
+// that one name over HTTPS. Without this, the old Beanstalk address
+// (srca-0203.ap-southeast-2.elasticbeanstalk.com) would redirect to HTTPS on
+// its own name and show a certificate warning. CANONICAL_HOST overrides the
+// domain, e.g. when SRCA moves to its own.
+// /healthz is registered above, so the load balancer's health checks (which
+// use the server's IP as the host) are never redirected.
+const CANONICAL_HOST = (process.env.CANONICAL_HOST || 'solomonrise.2-03.is404.net').toLowerCase();
+
 if (process.env.FORCE_HTTPS === 'true') {
   app.use((req, res, next) => {
-    if (req.secure) {
-      // Tell browsers to use HTTPS for the next 180 days without asking.
-      res.set('Strict-Transport-Security', 'max-age=15552000');
-      return next();
+    if ((req.hostname || '').toLowerCase() !== CANONICAL_HOST) {
+      return res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
     }
-    res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    if (!req.secure) {
+      return res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
+    }
+    // Tell browsers to use HTTPS for the next 180 days without asking.
+    res.set('Strict-Transport-Security', 'max-age=15552000');
+    next();
   });
 }
 
