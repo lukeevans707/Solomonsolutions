@@ -82,7 +82,7 @@ New AWS accounts start in the **SES sandbox**, which can send only to verified a
 | `FORCE_HTTPS` | `true` once the certificate is attached |
 | `MAIL_FROM_DOMAIN` | SRCA's domain (when set) |
 
-When Knex is added, read the DB secret at startup with `@aws-sdk/client-secrets-manager` (`GetSecretValue` on `DB_SECRET_ARN`). No credentials are needed in code, because the instance role grants access. Locally, keep using a `.env` file.
+The impact map reads the DB secret through Secrets Manager using the instance role. The ERD tables and coordinate columns must exist before it can query them; see the [project README](../README.md). Other database integrations are not connected yet.
 
 ## Cost (Sydney, running all month, before free tier)
 

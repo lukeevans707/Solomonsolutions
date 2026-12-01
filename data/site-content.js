@@ -82,9 +82,6 @@ const funding = {
 const reports = []; // [{ title, year, url }]
 const governanceDocs = []; // [{ title, url }]
 
-// Impact map: approved field entries with GPS. None exist yet.
-const mapLocations = []; // [{ lat, lng, title, pillar, summary, photo }]
-
 module.exports = {
-  programStats, contact, pillars, leaders, stories, funding, reports, governanceDocs, mapLocations,
+  programStats, contact, pillars, leaders, stories, funding, reports, governanceDocs,
 };

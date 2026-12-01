@@ -1,6 +1,7 @@
 // Public website routes: donors, funders, partners and the staff login entry.
 const express = require('express');
 const content = require('../data/site-content');
+const database = require('../lib/database');
 
 const router = express.Router();
 
@@ -84,12 +85,23 @@ router.get('/accountability', (req, res) => {
   });
 });
 
-router.get('/impact-map', (req, res) => {
-  res.render('public/impact-map', {
-    title: 'Impact map',
-    active: 'impact',
-    locations: content.mapLocations,
-  });
+router.get('/impact-map', async (req, res) => {
+  try {
+    const records = await database.mapLocations();
+    const locations = (records || [])
+      .filter((l) => Number.isFinite(Number(l.lat)) && Math.abs(Number(l.lat)) <= 90 &&
+        Number.isFinite(Number(l.lng)) && Math.abs(Number(l.lng)) <= 180)
+      .map((l) => ({
+        lat: Math.round(Number(l.lat) * 10) / 10,
+        lng: Math.round(Number(l.lng) * 10) / 10,
+        title: l.title,
+        type: l.type,
+      }));
+    res.render('public/impact-map', { title: 'Impact map', active: 'impact', locations, mapStatus: records === null ? 'unconfigured' : null });
+  } catch (error) {
+    console.error('Could not load approved map locations:', error.message);
+    res.status(503).render('public/impact-map', { title: 'Impact map', active: 'impact', locations: [], mapStatus: 'error' });
+  }
 });
 
 router.get('/contact', (req, res) => {
