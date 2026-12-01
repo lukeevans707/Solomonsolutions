@@ -6,13 +6,18 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "db:migrate": "node db/migrate.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/client-secrets-manager": "^3.1183.0",
     "ejs": "^3.1.10",
-    "express": "^4.22.3"
+    "express": "^4.22.3",
+    "knex": "^3.3.0",
+    "pg": "^8.23.1"
   }
 }

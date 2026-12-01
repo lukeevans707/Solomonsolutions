@@ -14,7 +14,7 @@ Everything is due Thu 3 Dec 2026, 11:59 PM. Presentations are Fri 4 Dec.
 
 ## Stack and architecture
 
-- Node.js 20+, Express 4, EJS views. Knex and PostgreSQL will be added when the ERD is final.
+- Node.js 20+, Express 4, EJS views, Knex + PostgreSQL. Get the shared connection with `getDb()` from `lib/db.js` (returns `null` when no database is configured, so pages must handle that).
 - One Express app (`server.js`) serves:
 
 | Area | URL prefix | Code |
@@ -118,7 +118,7 @@ The source of truth is `design/brand/README.md` (taro leaf logo). Where it confl
 - Any page used in-country stays under 1 MB on first load, with readable content within 5 seconds on slow 3G.
 - Use WebP photos, sized for where they're shown. Use `loading="lazy"` below the fold.
 - Nothing used in-country depends on video or large downloads.
-- The field app must work offline. This is still a TODO: it needs a service worker and an IndexedDB queue with a client-generated ID per entry, so syncing never creates duplicates.
+- The field app works offline: `field/public/sw.js` caches the pages and `field/public/outbox.js` queues entries in IndexedDB with a client-generated ID per entry, so syncing never creates duplicates. Service workers need HTTPS (or localhost). When you change a field asset, bump `VERSION` in `sw.js` so phones pick it up.
 
 ## AI features
 
