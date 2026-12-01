@@ -2,11 +2,11 @@
 
 INTEX Fall 2026, team 02-03. This project serves Solomon Rise & Care Association (SRCA) through a public website, a staff portal and a field agent app.
 
-**Development prototype:** authentication and data storage are not connected. Do not use it for real personal information or deploy it as a secure production application.
+**Development prototype:** authentication and form storage are not connected. Do not use it for real personal information or deploy it as a secure production application.
 
 ## Requirements and local setup
 
-Install Node.js 20 or newer and npm. No database or credentials are required for the current prototype.
+Install Node.js 20 or newer and npm. A database is optional for local development; without one, the impact map shows a development note.
 
 ```bash
 npm install
@@ -45,11 +45,13 @@ One Express app (Node + EJS) serves three separate areas:
 
 ### Configuration
 
-`PORT` changes the listening port. `FORCE_HTTPS=true` redirects HTTP to HTTPS and is intended for deployment behind the configured load balancer. The infrastructure supplies additional environment variables for planned services; see [infra/README.md](infra/README.md). Those integrations are not yet connected to the app. Never commit credentials or `.env` files.
+`PORT` changes the listening port. `FORCE_HTTPS=true` redirects HTTP to HTTPS behind the configured load balancer. For local PostgreSQL, configure `DATABASE_URL` in `.env`; `npm run dev` loads it. On AWS, the shared database connection reads credentials from `DB_SECRET_ARN` and uses the stack's `DB_HOST`, `DB_PORT` and `DB_NAME`. See [infra/README.md](infra/README.md). Never commit credentials or `.env` files.
+
+The impact map reads approved field entries with coordinates from the PostgreSQL schema in `db/schema.sql`. It rounds coordinates before sending them to browsers. Rounded locations and 2 km circles do not guarantee anonymity or show exact project boundaries.
 
 ## Current state (not wired up yet)
 
-- **No database yet.** `data/site-content.js` holds only figures SRCA has given us (kickoff deck) and the contact details from the design. Everything else is `null` or an empty list.
+- **Database:** the impact map can read approved field entries from PostgreSQL. Other data and forms remain unconnected. `data/site-content.js` holds SRCA-provided figures and design contact details.
 - **Missing values never show as blank or "null".** Every value goes through `lib/display.js` (`text`, `number`, `money`, `date`, `list`, `initials`), which shows a placeholder or an empty-state message instead.
 - **CRM tables and forms** (Contacts, Donors) have a placeholder instead of column headings until the ERD is final. Records can be added and edited; there is no delete route on purpose.
 - **Sign-in:** Google sign-in protects `/admin` and `/field`. See "Sign-in" below.
