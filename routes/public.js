@@ -96,6 +96,20 @@ router.get('/contact', (req, res) => {
   res.render('public/contact', { title: 'Contact', active: 'contact' });
 });
 
+// Privacy policy. The date is set here rather than in the template so the
+// visible date and the machine-readable <time datetime> can't drift apart.
+// Update it whenever the policy text changes.
+const PRIVACY_UPDATED = { iso: '2026-12-01', label: '1 December 2026' };
+
+router.get('/privacy', (req, res) => {
+  res.render('public/privacy', {
+    title: 'Privacy policy',
+    active: 'privacy',
+    updated: PRIVACY_UPDATED.label,
+    updatedIso: PRIVACY_UPDATED.iso,
+  });
+});
+
 router.get('/get-involved', (req, res) => {
   const interest = interestIsValid(req.query.interest) ? req.query.interest : '';
   res.render('public/get-involved', formLocals({ interest, orgType: '' }, []));
