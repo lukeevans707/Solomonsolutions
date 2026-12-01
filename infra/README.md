@@ -2,6 +2,8 @@
 
 `srca-stack.yaml` is one CloudFormation template that builds everything in the AWS part of the architecture diagram. Deploying it takes about 15 minutes, most of it spent waiting for RDS.
 
+**Live stack (12/1):** `srca` in Sydney, Beanstalk URL http://srca-0203.ap-southeast-2.elasticbeanstalk.com. `EnvironmentName` defaults to `srca-0203` because Beanstalk URLs are global across all AWS customers, and `srca-prod` was already taken.
+
 **Region: Asia Pacific (Sydney), `ap-southeast-2`.** It's the closest AWS region to Honiara. The template doesn't hard-code a region; it builds wherever the console is pointed. So **switch the region picker (top right) to Sydney before you create the stack.**
 
 ## What it builds
@@ -47,11 +49,11 @@ git archive -o srca-app.zip HEAD
 
 That zips the committed code without `node_modules`, `design/` or `infra/` (see `.gitattributes`). Beanstalk runs `npm install` itself.
 
-Then go to **Elastic Beanstalk** > **srca-prod** > **Upload and deploy**, and choose `srca-app.zip`. Open `AppUrl` to check the site loads, and `AppUrl/healthz` should show `ok`.
+Then go to **Elastic Beanstalk** > **srca-0203** > **Upload and deploy**, and choose `srca-app.zip`. Open `AppUrl` to check the site loads, and `AppUrl/healthz` should show `ok`.
 
 ### 3. Add the API keys
 
-Go to **Secrets Manager** > `srca-prod/app` > **Retrieve secret value** > **Edit**. Replace each `replace-me` with the real Claude, Turnstile and Google OAuth keys. `SESSION_SECRET` is already generated.
+Go to **Secrets Manager** > `srca-0203/app` > **Retrieve secret value** > **Edit**. Replace each `replace-me` with the real Claude, Turnstile and Google OAuth keys. `SESSION_SECRET` is already generated.
 
 ### 4. Custom domain and HTTPS
 

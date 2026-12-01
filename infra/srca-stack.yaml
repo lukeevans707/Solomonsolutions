@@ -11,9 +11,9 @@ Description: >-
 Parameters:
   EnvironmentName:
     Type: String
-    Default: srca-prod
+    Default: srca-0203
     AllowedPattern: '^[a-z][a-z0-9-]{3,22}$'
-    Description: Short lowercase name used to label every resource and the Beanstalk URL (srca-prod.<region>.elasticbeanstalk.com).
+    Description: Short lowercase name used to label every resource and the Beanstalk URL (srca-0203.<region>.elasticbeanstalk.com).
 
   CertificateArn:
     Type: String
