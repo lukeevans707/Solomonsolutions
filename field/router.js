@@ -8,6 +8,7 @@ const path = require('path');
 const express = require('express');
 const display = require('../lib/display');
 const { getDb } = require('../lib/db');
+const auth = require('../lib/auth');
 const { putFile } = require('../lib/storage');
 const visits = require('./visits');
 
@@ -29,7 +30,7 @@ router.get('/manifest.webmanifest', (req, res) => {
 
 router.use((req, res, next) => {
   res.locals.display = display;
-  res.locals.agent = null; // TODO(auth): signed-in field agent from the session
+  res.locals.agent = (req.session && req.session.user) || null;
   res.locals.tab = null;
   next();
 });
@@ -50,16 +51,26 @@ const ENTRY_TYPES = [
   { value: 'story', label: 'Story' },
 ];
 
-router.get('/', (req, res) => res.redirect('/field/login'));
+router.get('/', (req, res) => res.redirect(req.session && req.session.user ? '/field/contacts' : '/field/login'));
 
-// ---------- Login ----------
+// ---------- Login (Google; see lib/auth.js) ----------
+// Agents sign in once with signal and get a 30-day session, so they can keep
+// working offline in the provinces.
 router.get('/login', (req, res) => {
-  res.render(view('login'), { title: 'Sign in' });
+  const user = req.session && req.session.user;
+  if (user && auth.AREAS.field.roles.includes(user.role)) return res.redirect('/field/contacts');
+  res.render(view('login'), {
+    title: 'Sign in',
+    message: auth.takeLoginMessage(req),
+    next: auth.safeNext(req.query.next, 'field'),
+    configured: auth.config().ready,
+  });
 });
 
-// TODO(auth): Google OAuth with a long-lived session so agents can work offline.
-// The login slice isn't built yet, so sign-in goes straight to Contacts.
-router.post('/login', (req, res) => res.redirect('/field/contacts'));
+// Everything below needs a signed-in field agent (or admin). The static files,
+// service worker, manifest and login page above stay public so the app can
+// install and show the sign-in screen.
+router.use(auth.requireArea('field'));
 
 // ---------- Contacts ----------
 router.get('/contacts', (req, res) => {
@@ -198,7 +209,7 @@ router.post('/visits', async (req, res) => {
     return res.status(503).render(view('visit-new'), visitFormLocals(values, [], 'Development note: the database isn\'t connected here, so this visit wasn\'t stored.', projects));
   }
   try {
-    await visits.saveVisit(await dbp, values);
+    await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId });
   } catch (err) {
     console.error('Saving a field visit failed:', err);
     return res.status(500).render(view('visit-new'), visitFormLocals(values, ['The visit couldn\'t be saved. Please try again.'], null, projects));
@@ -221,7 +232,7 @@ api.post('/visits', async (req, res) => {
   const dbp = getDb();
   if (!dbp) return res.status(503).json({ error: 'Database not connected' });
   try {
-    const result = await visits.saveVisit(await dbp, values);
+    const result = await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId });
     res.status(result.duplicate ? 200 : 201).json(result);
   } catch (err) {
     console.error('Sync of a field visit failed:', err);
@@ -256,8 +267,9 @@ api.put('/visits/:clientId/photos/:photoId',
     }
   });
 
-// TODO(auth): require a signed-in field agent for these routes. Until then
-// anything posted here is held as "pending" and can't go public without staff review.
+// Signed-in field agents only (the guard above returns 401 JSON here, so the
+// phone keeps the visit queued until the agent signs in again). Entries are
+// still held as "pending" until staff review them.
 router.use('/api', api);
 
 module.exports = router;

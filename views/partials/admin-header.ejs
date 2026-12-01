@@ -8,8 +8,12 @@
       <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
     <% }) %>
   </nav>
-  <%# Staff sign-in (Google OAuth) isn't connected yet, so there is no user to show. %>
-  <div class="who"><b><%= display.initials(staffUser && staffUser.name) %></b><span><%= display.text(staffUser && staffUser.name, 'Not signed in') %><br><a href="/staff/login">Sign in</a></span></div>
+  <% const u = currentUser; %>
+  <div class="who">
+    <b><%= display.initials(u && u.name) %></b>
+    <span><%= display.text(u && u.name, 'Signed in') %><br><span style="text-transform:capitalize"><%= display.text(u && u.role, '') %></span></span>
+    <form method="post" action="/auth/logout" style="margin-left:6px"><button class="signout" type="submit">Sign out</button></form>
+  </div>
 </header>
 <div class="stripe thin"></div>
 <main id="main" class="apage wrap">

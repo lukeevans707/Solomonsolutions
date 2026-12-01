@@ -9,6 +9,7 @@
       <a href="/field/events/new" class="<%= tab === 'add' ? 'on' : '' %>" <%- tab === 'add' ? 'aria-current="page"' : '' %>>Add event</a>
     </nav>
     <span class="who" title="<%= display.text(agent && agent.name, 'Not signed in') %>"><%= display.initials(agent && agent.name) %></span>
+    <form method="post" action="/auth/logout"><button class="signout" type="submit">Sign out</button></form>
   </div>
 </header>
 <div class="stripe"></div>

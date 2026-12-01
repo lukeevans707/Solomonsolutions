@@ -129,3 +129,6 @@ input[type=file] { min-height: 48px; }
 
 /* The hidden attribute must win over display rules above. */
 [hidden] { display: none !important; }
+
+/* Sign-out button in the top bar */
+.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 10px; min-height: 40px; padding: 0 12px; font-weight: 700; cursor: pointer; }

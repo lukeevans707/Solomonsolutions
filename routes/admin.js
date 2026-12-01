@@ -10,9 +10,9 @@ const express = require('express');
 
 const router = express.Router();
 
-// TODO(auth): set from the Google OAuth session once the login slice exists.
+// Sign-in is checked in server.js (auth.requireArea('staff')) before any of
+// these routes run, so res.locals.currentUser is always the signed-in staff member.
 router.use((req, res, next) => {
-  res.locals.staffUser = null;
   res.locals.saved = req.query.saved; // "0" after a form post that couldn't be stored
   next();
 });
