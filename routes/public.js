@@ -1,6 +1,7 @@
 // Public website routes: donors, funders, partners and the staff login entry.
 const express = require('express');
 const content = require('../data/site-content');
+const { loadAccountability } = require('../lib/accountability');
 
 const router = express.Router();
 
@@ -74,14 +75,22 @@ router.get('/about', (req, res) => {
   });
 });
 
-router.get('/accountability', (req, res) => {
-  res.render('public/accountability', {
-    title: 'Accountability',
-    active: 'accountability',
-    funding: content.funding,
-    reports: content.reports,
-    governanceDocs: content.governanceDocs,
-  });
+// Donations and budget come from PostgreSQL (lib/accountability.js). Reports
+// and governance documents aren't in the database yet, so they still come
+// from data/site-content.js.
+router.get('/accountability', async (req, res, next) => {
+  try {
+    const finance = await loadAccountability();
+    res.render('public/accountability', {
+      title: 'Accountability',
+      active: 'accountability',
+      finance,
+      reports: content.reports,
+      governanceDocs: content.governanceDocs,
+    });
+  } catch (err) {
+    next(err); // only a template error can land here; loadAccountability never throws
+  }
 });
 
 router.get('/impact-map', (req, res) => {
