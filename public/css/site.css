@@ -282,3 +282,8 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .consent-hint { color: var(--mute); font-size: 14px; margin: 2px 0 0 32px; }
 .pfoot .footer-legal { margin-top: 12px; }
 .pfoot .footer-legal a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Sign-out button in the admin top bar */
+.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 8px; min-height: 36px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+.signout:hover { border-color: #fff; }
+.google-btn { text-decoration: none; }

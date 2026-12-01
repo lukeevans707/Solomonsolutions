@@ -6,8 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js",
-    "db:migrate": "node db/migrate.js"
+    "dev": "node --env-file-if-exists=.env --watch server.js",
+    "db:migrate": "node db/migrate.js",
+    "staff:add": "node --env-file-if-exists=.env scripts/add-staff.js"
   },
   "engines": {
     "node": ">=20"
@@ -17,6 +18,8 @@
     "@aws-sdk/client-secrets-manager": "^3.1183.0",
     "ejs": "^3.1.10",
     "express": "^4.22.3",
+    "express-session": "^1.19.0",
+    "google-auth-library": "^9.15.1",
     "knex": "^3.3.0",
     "pg": "^8.23.1"
   }

@@ -52,9 +52,7 @@ One Express app (Node + EJS) serves three separate areas:
 - **No database yet.** `data/site-content.js` holds only figures SRCA has given us (kickoff deck) and the contact details from the design. Everything else is `null` or an empty list.
 - **Missing values never show as blank or "null".** Every value goes through `lib/display.js` (`text`, `number`, `money`, `date`, `list`, `initials`), which shows a placeholder or an empty-state message instead.
 - **CRM tables and forms** (Contacts, Donors) have a placeholder instead of column headings until the ERD is final. Records can be added and edited; there is no delete route on purpose.
-- **Login:**
-  - Staff and field sign-in buttons go straight to `/admin/contacts` and `/field/contacts`.
-  - Google OAuth is still a TODO.
+- **Sign-in:** Google sign-in protects `/admin` and `/field`. See "Sign-in" below.
 - **Forms:**
   - The inquiry form and field event form validate on the server but don't save anything yet.
   - The Editor (success stories) doesn't save either.
@@ -65,3 +63,25 @@ One Express app (Node + EJS) serves three separate areas:
 - **Automated tests:** no test or lint script is currently defined in `package.json`.
 
 Search the code for `TODO(database)` and `TODO(auth)` to find each place to connect.
+
+## Sign-in (Google)
+
+Staff and field agents sign in with Google (`lib/auth.js`). Google proves who someone is; the **`StaffAccount` table decides who gets in** and with which role:
+
+| Role | Can use |
+|---|---|
+| `admin` | Everything |
+| `editor` | Staff portal (`/admin`) |
+| `viewer` | Staff portal, read-only (form posts are blocked) |
+| `field` | Field app (`/field`), with a 30-day session for offline work |
+
+- **Give someone access:** `npm run staff:add -- person@example.com editor "First Last"`. They then sign in with the Google account for that email; their Google ID is linked on first sign-in. Turn access off (nothing is deleted): `npm run staff:add -- person@example.com off`.
+- **First admin:** `StaffAccount` starts empty. Put your email in `ADMIN_EMAILS` (`.env` locally, or the `srca-0203/app` secret on AWS) and sign in once; your account is created as admin. Remove the email afterwards.
+- **Local setup:**
+  - Run `bash scripts/set-google-env.sh` to save the Google client ID and secret to `.env`.
+  - `npm run dev` loads `.env`.
+  - With no `DATABASE_URL`, only `ADMIN_EMAILS` can sign in, and sessions live in memory.
+- **On AWS:**
+  - The app reads `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET` and `ADMIN_EMAILS` from the `srca-0203/app` secret at startup (`lib/secrets.js`).
+  - Sessions are stored in the Postgres `session` table, so every app server shares them.
+- **Field app sync:** signed-out API calls get `401` (never a redirect), so queued visits stay on the phone until the agent signs in again.

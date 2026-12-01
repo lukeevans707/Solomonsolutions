@@ -10,7 +10,7 @@
 //   * /field/api/*: never cached. Uploads go straight to the network.
 importScripts('/field/static/outbox.js');
 
-var VERSION = 'srca-field-v1';
+var VERSION = 'srca-field-v2'; // v2: pages need sign-in now
 var PAGES = ['/field/visits/new', '/field/contacts', '/field/events/new'];
 var ASSETS = [
   '/field/static/field.css',
@@ -27,7 +27,19 @@ var PAGE_TIMEOUT_MS = 4000;
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(VERSION)
-      .then(function (cache) { return cache.addAll(ASSETS.concat(PAGES)); })
+      .then(function (cache) {
+        // Pages need a signed-in agent. If the worker installs while signed
+        // out, those requests redirect to the login page; skip them rather
+        // than saving the login page as "Contacts". They get cached later,
+        // on the agent's first signed-in visit.
+        return cache.addAll(ASSETS).then(function () {
+          return Promise.all(PAGES.map(function (page) {
+            return fetch(page, { credentials: 'same-origin', redirect: 'manual' }).then(function (res) {
+              if (res.ok && !res.redirected && res.type === 'basic') return cache.put(page, res);
+            }).catch(function () {});
+          }));
+        });
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
@@ -51,7 +63,8 @@ function pageFromNetwork(request) {
   return fetch(request).then(function (res) {
     // Only save clean URLs: "?saved=1" or a search result shouldn't become
     // what the agent sees offline.
-    if (res.ok && !url.search) {
+    // A redirect (signed out → login page) must never be saved as this page.
+    if (res.ok && !res.redirected && !url.search) {
       var copy = res.clone();
       caches.open(VERSION).then(function (c) { c.put(url.pathname, copy); });
     }

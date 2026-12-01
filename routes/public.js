@@ -2,6 +2,7 @@
 const express = require('express');
 const content = require('../data/site-content');
 const { loadAccountability } = require('../lib/accountability');
+const auth = require('../lib/auth');
 
 const router = express.Router();
 
@@ -151,14 +152,17 @@ router.post('/get-involved', (req, res) => {
 });
 
 // Staff login lives on the public site so staff can reach it from the home page.
+// Staff login lives on the public site so staff can reach it from the home page.
+// The button starts Google sign-in (lib/auth.js).
 router.get('/staff/login', (req, res) => {
-  res.render('public/staff-login', { title: 'Staff login' });
-});
-
-// TODO(auth): replace with Google OAuth + role lookup. Until the login slice
-// exists, the button goes straight to the admin portal.
-router.post('/staff/login', (req, res) => {
-  res.redirect('/admin/contacts');
+  const user = req.session && req.session.user;
+  if (user && auth.AREAS.staff.roles.includes(user.role)) return res.redirect('/admin');
+  res.render('public/staff-login', {
+    title: 'Staff login',
+    message: auth.takeLoginMessage(req),
+    next: auth.safeNext(req.query.next, 'staff'),
+    configured: auth.config().ready,
+  });
 });
 
 module.exports = router;

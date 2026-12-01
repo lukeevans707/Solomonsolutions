@@ -145,7 +145,7 @@ async function saveVisit(db, v, { staffId = null } = {}) {
       .insert({
         fieldentryclientid: v.clientId,
         projectid: v.projectId ? Number(v.projectId) : null,
-        staffid: staffId, // TODO(auth): the signed-in field agent's StaffID
+        staffid: staffId, // the signed-in agent who sent it (null for a local no-database admin)
         fieldentrydate: v.date,
         fieldentrylocation: v.site,
         fieldentrytype: 'visit',

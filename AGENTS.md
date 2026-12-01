@@ -68,7 +68,7 @@ npm run dev      # http://localhost:3000, restarts on file changes
 Mark every unfinished piece with a searchable tag:
 
 - `TODO(database)`: needs Knex/PostgreSQL.
-- `TODO(auth)`: needs Google OAuth, sessions or roles.
+- `TODO(auth)`: needs sign-in work (Google sign-in itself is built; see README "Sign-in").
 
 Forms that don't save yet must say so on screen with a `.devnote` ("Development note: … isn't connected yet"). Never show a fake success message.
 
