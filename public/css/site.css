@@ -87,6 +87,13 @@ button, input, select, textarea { font: inherit; }
 .phead p { color: #dfe6f5; font-size: 18px; margin-top: 8px; max-width: 60ch; }
 @media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 52px; padding-bottom: 52px; } }
 
+/* Get involved: three short lines instead of cards */
+.ways { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+.ways li { font-size: 18px; color: #dfe6f5; }
+.ways a { color: #fff; font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-weight: 800; font-size: 26px; text-decoration: none; margin-right: 8px; }
+.ways a:hover, .ways a.on { box-shadow: inset 0 -4px 0 var(--sun); }
+@media (min-width: 900px) { .ways a { font-size: 32px; } }
+
 section.block { padding-top: 48px; padding-bottom: 24px; }
 .sec-title { font-size: 30px; line-height: 1.1; letter-spacing: -.015em; margin-bottom: 8px; }
 .sec-lead { font-size: 17px; color: var(--mute); max-width: 62ch; margin-bottom: 24px; }

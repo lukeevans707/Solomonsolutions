@@ -1,4 +1,5 @@
-// Staff admin portal: Contacts CRM, Donors (follow-up CRM) and Blog (Edit).
+// Staff admin portal: Contacts CRM, Donors (follow-up CRM) and Editor
+// (success stories; formerly "Blog (Edit)").
 // The ERD isn't final, so CRM tables have no columns yet and nothing is
 // stored. Routes and pages are in place so the database can be wired in.
 //
@@ -84,24 +85,27 @@ router.get('/donors/:id/edit', (req, res) => {
 
 router.post(['/donors', '/donors/:id'], (req, res) => res.redirect('/admin/donors?saved=0'));
 
-// ---------- Blog (Edit): success stories for the home page ----------
-router.get('/blog', (req, res) => {
-  res.render('admin/blog', { title: 'Blog (Edit)', active: 'blog', posts: store.posts });
+// ---------- Editor: success stories for the home page ----------
+// Old /admin/blog links keep working.
+router.get(/^\/blog(\/.*)?$/, (req, res) => res.redirect(301, '/admin/editor' + (req.params[0] || '')));
+
+router.get('/editor', (req, res) => {
+  res.render('admin/editor', { title: 'Editor', active: 'editor', posts: store.posts });
 });
 
-router.get('/blog/new', (req, res) => {
-  res.render('admin/blog-edit', { title: 'New story', active: 'blog', post: null, pillars: PILLARS, notice: null });
+router.get('/editor/new', (req, res) => {
+  res.render('admin/editor-story', { title: 'New story', active: 'editor', post: null, pillars: PILLARS, notice: null });
 });
 
-router.get('/blog/:id/edit', (req, res) => {
+router.get('/editor/:id/edit', (req, res) => {
   const post = store.posts.find((p) => String(p.id) === req.params.id) || null;
-  res.status(post ? 200 : 404).render('admin/blog-edit', {
-    title: 'Edit story', active: 'blog', post, pillars: PILLARS, notice: post ? null : 'That story could not be found.',
+  res.status(post ? 200 : 404).render('admin/editor-story', {
+    title: 'Edit story', active: 'editor', post, pillars: PILLARS, notice: post ? null : 'That story could not be found.',
   });
 });
 
 // TODO(database): save as draft, or publish when an editor/admin chooses Publish.
-router.post(['/blog', '/blog/:id'], (req, res) => {
+router.post(['/editor', '/editor/:id'], (req, res) => {
   const post = {
     title: (req.body.title || '').trim(),
     pillar: req.body.pillar || '',
@@ -112,9 +116,9 @@ router.post(['/blog', '/blog/:id'], (req, res) => {
     guardianConsent: req.body.guardianConsent === 'yes',
   };
   const action = req.body.action === 'publish' ? 'publish' : 'draft';
-  res.render('admin/blog-edit', {
+  res.render('admin/editor-story', {
     title: 'New story',
-    active: 'blog',
+    active: 'editor',
     post,
     pillars: PILLARS,
     notice: `Development note: "${action === 'publish' ? 'Publish' : 'Save draft'}" isn't connected to the database yet, so this story wasn't saved.`,
