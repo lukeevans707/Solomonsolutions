@@ -1,0 +1,17 @@
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<%- include('icons') %>
+<header>
+  <nav class="pnav wrap" aria-label="Main">
+    <a class="mark brand" href="/" aria-label="Solomon Rise &amp; Care home"><svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg><span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span></a>
+    <div class="pnav-links">
+      <% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability'],['inquire','/get-involved','Get involved']]; %>
+      <% links.forEach(([key, href, label]) => { %>
+        <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
+      <% }) %>
+    </div>
+    <a class="staff" href="/staff/login">Staff login</a>
+    <a class="btn sun" href="/get-involved?type=donor#inquiry">Donate</a>
+  </nav>
+</header>
+<main id="main">

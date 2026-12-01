@@ -1,0 +1,68 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Accountability</h1>
+  <p>Where the money goes, what it achieves, and the documents behind it.</p>
+</section>
+
+<section class="block wrap" aria-labelledby="funding">
+  <div class="split">
+    <div class="panel-box">
+      <h3 id="funding">Funding received</h3>
+      <p class="big-number <%= display.isMissing(funding.totalReceived) ? 'missing' : '' %>" style="<%= display.isMissing(funding.totalReceived) ? 'font-size:22px' : '' %>"><%= display.money(funding.totalReceived, funding.currency) %></p>
+      <p style="color:var(--mute);margin-top:4px"><%= display.text(funding.periodLabel, 'Reporting period not set') %></p>
+    </div>
+    <div class="panel-box">
+      <h3>How funds are split by pillar</h3>
+      <% const split = display.list(funding.byPillar); %>
+      <% if (split.length === 0) { %>
+        <div class="empty" style="padding:18px"><strong>Not yet published</strong>The share of funding for each pillar will appear once SRCA's finance records are added.</div>
+      <% } else { %>
+        <% const total = split.reduce((s, x) => s + (Number(x.amount) || 0), 0); %>
+        <% split.forEach(x => { const pct = total ? Math.round((Number(x.amount) || 0) / total * 100) : 0; %>
+          <div style="display:flex;justify-content:space-between"><span><%= display.text(x.pillar, 'Unassigned') %></span><b><%= display.money(x.amount, funding.currency, '—') %> · <%= pct %>%</b></div>
+          <div class="bar" role="img" aria-label="<%= pct %> percent"><i style="width:<%= pct %>%"></i></div>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<section class="block wrap" aria-labelledby="service">
+  <h2 class="sec-title" id="service">Services delivered</h2>
+  <p class="sec-lead">What SRCA has delivered so far, from its own program records.</p>
+  <div class="stats">
+    <div class="stat"><b><%= display.number(stats.childrenInSchool) %></b><span>children kept in school through school fees</span></div>
+    <div class="stat"><b><%= display.number(stats.washStations) %></b><span>WASH stations built</span></div>
+    <div class="stat"><b><%= display.number(stats.peopleWithCleanWater) %>+</b><span>people with safe water and sanitation</span></div>
+    <div class="stat"><b><%= display.number(stats.widowsReceivingFood) %></b><span>widows and single mothers receiving food</span></div>
+    <div class="stat"><b><%= display.number(stats.localEmployees) %></b><span>local employees</span></div>
+    <div class="stat"><b><%= display.number(stats.microloans) %>+</b><span>microloans provided</span></div>
+  </div>
+  <p class="source">Source: <%= display.text(stats.source, 'source not recorded') %> · as of <%= display.text(stats.asOf, 'date not recorded') %></p>
+</section>
+
+<section class="block wrap" aria-labelledby="reports">
+  <div class="split">
+    <div class="panel-box">
+      <h3 id="reports">Progress and annual reports</h3>
+      <% if (display.list(reports).length === 0) { %>
+        <p class="missing">No reports published yet.</p>
+      <% } else { %>
+        <ul class="doclist"><% reports.forEach(r => { %><li><span><%= display.text(r.title, 'Untitled report') %> <span style="color:var(--mute)"><%= display.text(r.year, '') %></span></span><% if (r.url) { %><a href="<%= r.url %>">Download</a><% } else { %><span class="missing">File missing</span><% } %></li><% }) %></ul>
+      <% } %>
+    </div>
+    <div class="panel-box">
+      <h3>Governance and legal status</h3>
+      <% if (display.list(governanceDocs).length === 0) { %>
+        <p class="missing">Governance documents will be published here.</p>
+      <% } else { %>
+        <ul class="doclist"><% governanceDocs.forEach(d => { %><li><span><%= display.text(d.title, 'Untitled document') %></span><% if (d.url) { %><a href="<%= d.url %>">View</a><% } else { %><span class="missing">File missing</span><% } %></li><% }) %></ul>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<%- include('../partials/public-footer') %>

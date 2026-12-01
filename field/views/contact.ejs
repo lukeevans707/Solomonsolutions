@@ -1,0 +1,40 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+
+<p><a href="/field/contacts">← All contacts</a></p>
+
+<% if (!contact) { %>
+  <div class="card">
+    <h1 style="font-size:24px">Contact not found</h1>
+    <p class="lead">This contact isn't on this phone. It may not have downloaded yet, or the database isn't connected.</p>
+  </div>
+<% } else { %>
+  <section class="card" aria-labelledby="contact-title">
+    <h1 id="contact-title" style="font-size:26px">Contact <%= display.text(contact.id, '(no ID)') %></h1>
+    <p class="missing">Contact details will show here once the ERD is final.</p>
+  </section>
+<% } %>
+
+<section aria-labelledby="events-title" style="display:grid;gap:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2 id="events-title" style="font-size:22px">Events</h2>
+    <% if (contact) { %><a class="btn solid" href="/field/events/new?contact=<%= encodeURIComponent(contact.id) %>">+ Add event</a><% } %>
+  </div>
+  <div class="listbox">
+    <% const evs = display.list(events); %>
+    <% if (evs.length === 0) { %>
+      <div class="empty"><strong>No events yet</strong><%= contact ? 'Events you record for this contact will show here.' : 'Events show here once this contact is available.' %></div>
+    <% } else { %>
+      <% evs.forEach(e => { %>
+        <div class="row">
+          <span><b><%= display.text(e.entryTypeLabel || e.entryType, 'Event') %></b><br><small class="lead"><%= display.text(e.pillar, 'No pillar') %> · <%= display.date(e.date) %></small></span>
+          <% if (e.reviewStatus === 'approved') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Approved</span>
+          <% } else if (e.syncStatus === 'local') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting to upload</span>
+          <% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Needs review</span><% } %>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</section>
+
+<%- include('partials/bottom') %>

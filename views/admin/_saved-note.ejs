@@ -1,0 +1,4 @@
+<%# Shown after a form post while saving isn't wired to the database. %>
+<% if (locals.saved === '0') { %>
+  <div class="devnote" role="status"><span><b>Development note:</b> saving isn't connected to the database yet, so nothing was stored.</span></div>
+<% } %>

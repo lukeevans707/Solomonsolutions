@@ -1,0 +1,17 @@
+<body>
+<%- include('icons') %>
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="/field/contacts"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Field<small>Works without signal</small></span></a>
+    <nav class="topnav" aria-label="Field app">
+      <a href="/field/contacts" class="<%= tab === 'contacts' ? 'on' : '' %>" <%- tab === 'contacts' ? 'aria-current="page"' : '' %>>Contacts</a>
+      <a href="/field/events/new" class="<%= tab === 'add' ? 'on' : '' %>" <%- tab === 'add' ? 'aria-current="page"' : '' %>>Add event</a>
+    </nav>
+    <span class="who" title="<%= display.text(agent && agent.name, 'Not signed in') %>"><%= display.initials(agent && agent.name) %></span>
+  </div>
+</header>
+<div class="stripe"></div>
+<div class="wrap">
+  <div class="offline" id="offline" role="status" hidden><svg width="26" height="26" aria-hidden="true" style="flex:none"><use href="#offline-ic"/></svg><span><b>You're offline.</b> Keep working. New events are saved on this phone and upload when you have signal.</span></div>
+</div>
+<main id="main" class="wrap page">

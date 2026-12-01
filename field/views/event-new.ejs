@@ -1,0 +1,89 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+
+<div>
+  <h1>Add event</h1>
+  <p class="lead">Record a visit, people served, business numbers or a story. Staff check every event before it is shared.</p>
+</div>
+
+<% if (notice) { %><div class="devnote" role="status"><%= notice %></div><% } %>
+<% if (errors.length) { %>
+  <div class="errors" role="alert"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+<% } %>
+
+<form class="form" method="post" action="/field/events" novalidate>
+  <div class="field">
+    <label for="contactId">Contact</label>
+    <% const cs = display.list(contacts); %>
+    <select id="contactId" name="contactId" <%= cs.length === 0 ? 'disabled' : '' %> aria-describedby="contact-hint">
+      <option value=""><%= cs.length === 0 ? 'No contacts on this phone yet' : 'Choose a contact' %></option>
+      <% cs.forEach(c => { %><option value="<%= c.id %>" <%= String(values.contactId) === String(c.id) ? 'selected' : '' %>>Contact <%= c.id %></option><% }) %>
+    </select>
+    <span class="hint" id="contact-hint">The family, site or partner this event is about.</span>
+  </div>
+
+  <div class="field">
+    <label for="projectId">Project or business</label>
+    <% const ps = display.list(projects); %>
+    <select id="projectId" name="projectId" <%= ps.length === 0 ? 'disabled' : '' %>>
+      <option value=""><%= ps.length === 0 ? 'No projects loaded yet' : 'Choose a project or business' %></option>
+      <% ps.forEach(p => { %><option value="<%= p.id %>" <%= String(values.projectId) === String(p.id) ? 'selected' : '' %>><%= display.text(p.name, 'Unnamed project') %></option><% }) %>
+    </select>
+  </div>
+
+  <div class="grid-2">
+    <div class="field">
+      <label for="pillar">Pillar <span class="req">*</span></label>
+      <select id="pillar" name="pillar" required>
+        <option value="">Choose</option>
+        <% pillars.forEach(p => { %><option <%= values.pillar === p ? 'selected' : '' %>><%= p %></option><% }) %>
+      </select>
+    </div>
+    <div class="field">
+      <label for="entryType">Event type <span class="req">*</span></label>
+      <select id="entryType" name="entryType" required>
+        <option value="">Choose</option>
+        <% entryTypes.forEach(t => { %><option value="<%= t.value %>" <%= values.entryType === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
+      </select>
+    </div>
+  </div>
+
+  <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required data-default-today value="<%= values.date || '' %>"></div>
+
+  <fieldset class="field">
+    <legend>Location</legend>
+    <div class="gps"><button class="btn" type="button" id="gps-btn">Use my location</button><span class="hint" id="gps-status" role="status"><%= values.lat && values.lng ? 'Location added.' : 'No location yet.' %></span></div>
+    <input type="hidden" id="lat" name="lat" value="<%= values.lat || '' %>">
+    <input type="hidden" id="lng" name="lng" value="<%= values.lng || '' %>">
+  </fieldset>
+
+  <div class="field" data-for-type="visit people">
+    <label for="peopleServed">People served</label>
+    <input id="peopleServed" name="peopleServed" type="number" inputmode="numeric" min="0" value="<%= values.peopleServed || '' %>">
+  </div>
+  <div data-for-type="business" style="display:grid;gap:16px">
+    <div class="grid-2">
+      <div class="field"><label for="employees">Employees</label><input id="employees" name="employees" type="number" inputmode="numeric" min="0" value="<%= values.employees || '' %>"></div>
+      <div class="field"><label for="hours">Hours worked</label><input id="hours" name="hours" type="number" inputmode="numeric" min="0" value="<%= values.hours || '' %>"></div>
+    </div>
+    <div class="field"><label for="monthlyRevenue">Monthly revenue (SBD)</label><input id="monthlyRevenue" name="monthlyRevenue" type="number" inputmode="decimal" min="0" value="<%= values.monthlyRevenue || '' %>"></div>
+  </div>
+
+  <div class="field">
+    <label for="photos">Photos</label>
+    <input id="photos" name="photos" type="file" accept="image/*" capture="environment" multiple disabled aria-describedby="photo-hint">
+    <span class="hint" id="photo-hint">Photo upload will be turned on when storage is connected. Photos will be shrunk on the phone to save data.</span>
+  </div>
+
+  <div class="field">
+    <label for="consentNames">Consent from people in photos or the story</label>
+    <input id="consentNames" name="consentNames" type="text" value="<%= values.consentNames || '' %>" aria-describedby="consent-hint">
+    <span class="hint" id="consent-hint">Names of everyone who agreed. A child needs a parent or guardian's consent.</span>
+  </div>
+
+  <div class="field"><label for="note">Short note</label><textarea id="note" name="note"><%= values.note || '' %></textarea></div>
+
+  <button class="btn solid block" type="submit">Save event</button>
+</form>
+
+<%- include('partials/bottom') %>

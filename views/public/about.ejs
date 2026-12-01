@@ -1,0 +1,63 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<div class="hero"><img src="/static/img/officers.webp" alt="SRCA team members together in Honiara" width="1440" height="605" style="object-position:50% 22%"></div>
+<div class="stripe"></div>
+<section class="band wrap">
+  <h1>About Solomon Rise &amp; Care</h1>
+  <div>
+    <p>Our mission is to uplift families in the Solomon Islands by bridging the gap between need and opportunity, with dignity, faith and self-reliance.</p>
+    <div class="acts"><a class="btn sun" href="/get-involved?type=donor#inquiry">Donate</a><a class="btn ghost" href="/accountability">How we use funds</a></div>
+  </div>
+</section>
+
+<div class="intro wrap">
+  <h2>Three ways we help families</h2>
+  <p>Local Church leaders and Relief Society sisters tell us which families need help most. Local SRCA crews do the work, so every project also creates a job in the community.</p>
+</div>
+
+<div class="wrap">
+  <% pillars.forEach((p, i) => { %>
+    <article class="pillar <%= i % 2 === 1 ? 'flip' : '' %>" id="<%= p.slug %>">
+      <% if (p.beforeAfter) { %>
+        <div class="media pair">
+          <figure><img src="<%= p.beforeAfter.before.src %>" alt="<%= p.beforeAfter.before.alt %>" loading="lazy"><figcaption>Before</figcaption></figure>
+          <figure><img src="<%= p.beforeAfter.after.src %>" alt="<%= p.beforeAfter.after.alt %>" loading="lazy"><figcaption>After</figcaption></figure>
+        </div>
+      <% } else if (p.image) { %>
+        <div class="media"><img src="<%= p.image.src %>" alt="<%= p.image.alt %>" loading="lazy"></div>
+      <% } %>
+      <div class="ptext">
+        <h3><i style="background:<%= p.color %>"></i><%= p.name %></h3>
+        <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
+        <p><%= p.summary %></p>
+        <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
+        <a class="btn" href="/impact-map">See <%= p.name.toLowerCase() %> projects</a>
+      </div>
+    </article>
+  <% }) %>
+</div>
+
+<section class="block wrap" aria-labelledby="leaders">
+  <h2 class="sec-title" id="leaders">Founders and leadership</h2>
+  <p class="sec-lead">SRCA was founded in 2025 by a couple serving a mission in the Solomon Islands. It is run by a local team based in Honiara.</p>
+  <% const people = display.list(leaders); %>
+  <% if (people.length === 0) { %>
+    <div class="empty"><strong>Leadership profiles coming soon</strong>Names, roles and photos of SRCA's founders and board will be added here.</div>
+  <% } else { %>
+    <div class="cards three">
+      <% people.forEach(person => { %>
+        <div class="card person">
+          <div class="avatar" aria-hidden="true"><%= display.initials(person.name) %></div>
+          <div>
+            <h3 style="font-size:19px"><%= display.text(person.name, 'Name not provided') %></h3>
+            <p><%= display.text(person.role, 'Role not provided') %></p>
+            <% if (person.email) { %><a href="mailto:<%= person.email %>">Email directly</a><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<%- include('../partials/public-footer') %>
