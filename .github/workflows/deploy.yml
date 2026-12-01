@@ -1,0 +1,51 @@
+name: Deploy to Elastic Beanstalk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}          # also lets you click "Run workflow" manually
+
+permissions:
+  id-token: write                # lets GitHub sign in to AWS without stored keys
+  contents: read
+
+concurrency: deploy-production   # never run two deploys at once
+
+env:
+  AWS_REGION: ap-southeast-2                  # your region
+  EB_APP: srca-0203-app                         # Beanstalk application name
+  EB_ENV: srca-0203                      # Beanstalk environment name
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+
+      - run: npm ci                       # fails the deploy if dependencies are broken
+
+      - name: Build the deploy bundle
+        run: |
+          VERSION="main-${GITHUB_SHA::7}-$(date +%Y%m%d%H%M%S)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          # Beanstalk runs `npm install` itself, so leave node_modules out
+          zip -qr "$VERSION.zip" . -x "node_modules/*" ".git/*" ".github/*" "design/*" "*.DS_Store"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload and deploy
+        run: |
+          BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
+          aws s3 cp "$VERSION.zip" "s3://$BUCKET/$EB_APP/$VERSION.zip"
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APP" --version-label "$VERSION" \
+            --source-bundle S3Bucket="$BUCKET",S3Key="$EB_APP/$VERSION.zip"
+          aws elasticbeanstalk update-environment \
+            --environment-name "$EB_ENV" --version-label "$VERSION"
+          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENV"
