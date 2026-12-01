@@ -54,7 +54,13 @@
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
 
         <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>>Send me SRCA's newsletter</label>
-        <label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
+        <%# The policy link sits outside the <label> so tapping it opens the page
+            instead of ticking the box, and it is tied to the checkbox with
+            aria-describedby so screen readers hear it with the question. %>
+        <div>
+          <label class="check"><input type="checkbox" name="consent" value="yes" required aria-describedby="consent-privacy" <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
+          <p class="hint consent-hint" id="consent-privacy">We use your details only to reply to you. Read our <a href="/privacy" target="_blank" rel="noopener">privacy policy (opens in a new tab)</a>.</p>
+        </div>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
       </form>
