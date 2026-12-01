@@ -1,0 +1,518 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SRCA (Solomon Rise & Care) web app, INTEX team 02-03. One stack builds the
+  whole architecture diagram: VPC 10.20.0.0/16 in 2 AZs, an Application Load
+  Balancer, Elastic Beanstalk (Node.js + Express), RDS PostgreSQL in private
+  subnets, Secrets Manager, S3, SES and CloudWatch. See infra/README.md.
+
+# ---------------------------------------------------------------------------
+# Parameters: the few things that change between "first deploy" and "final".
+# ---------------------------------------------------------------------------
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: srca-prod
+    AllowedPattern: '^[a-z][a-z0-9-]{3,22}$'
+    Description: Short lowercase name used to label every resource and the Beanstalk URL (srca-prod.<region>.elasticbeanstalk.com).
+
+  CertificateArn:
+    Type: String
+    Default: ''
+    Description: >-
+      ACM certificate ARN for the custom domain. Leave blank on the first deploy
+      (HTTP only on the Beanstalk URL). After ACM issues the certificate, update
+      the stack with its ARN to turn on HTTPS :443 and the HTTP-to-HTTPS redirect.
+
+  DomainName:
+    Type: String
+    Default: ''
+    Description: SRCA's custom domain (for example srca.org). Used for the SES sending identity. Leave blank until you have one.
+
+  AlertEmail:
+    Type: String
+    Default: ''
+    Description: Email that receives Beanstalk health and database alarms. Leave blank for none.
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small, t3.medium]
+    Description: EC2 size for the app servers. t3.micro is free-tier eligible.
+
+  DBInstanceClass:
+    Type: String
+    Default: db.t4g.micro
+    AllowedValues: [db.t4g.micro, db.t4g.small, db.t3.micro]
+    Description: RDS size. db.t4g.micro is the cheapest that runs PostgreSQL well.
+
+  SolutionStackName:
+    Type: String
+    Default: 64bit Amazon Linux 2023 v6.12.4 running Node.js 22
+    Description: >-
+      Beanstalk platform. If AWS has released a newer patch, the console will
+      say this name is invalid: copy the current "running Node.js 22" name from
+      the Beanstalk "Create environment" page or the Node.js platform history.
+
+Conditions:
+  HasCert: !Not [!Equals [!Ref CertificateArn, '']]
+  HasDomain: !Not [!Equals [!Ref DomainName, '']]
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
+Resources:
+  # =========================================================================
+  # NETWORK. 10.20.0.0/16 because the brief forbids 10.10.0.0/16 (it would
+  # overlap a network SRCA may peer with later). Two AZs so the ALB and the DB
+  # subnet group can survive one data centre failing.
+  # =========================================================================
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true # RDS endpoints are DNS names; the app must resolve them.
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-vpc' }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-igw' }]
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref VPC
+      InternetGatewayId: !Ref InternetGateway
+
+  # Public subnets hold the ALB and the EC2 app servers. Using public subnets
+  # for EC2 (locked down by security groups) means no NAT Gateway, which saves
+  # about $32/month. The servers still need outbound internet for Google
+  # OAuth, the Claude API and Turnstile.
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.20.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-public-a' }]
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.20.1.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-public-b' }]
+
+  # Private subnets hold only the database. Their route table has no route to
+  # the internet gateway, so nothing on the internet can reach them at all.
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.20.10.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-private-a' }]
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.20.11.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-private-b' }]
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-public-rt' }]
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRouteTable }
+
+  PublicSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRouteTable }
+
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-private-rt' }]
+
+  PrivateSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetA, RouteTableId: !Ref PrivateRouteTable }
+
+  PrivateSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetB, RouteTableId: !Ref PrivateRouteTable }
+
+  # =========================================================================
+  # SECURITY GROUPS: a chain. Internet -> ALB SG -> App SG -> DB SG.
+  # Each layer only accepts traffic from the layer in front of it.
+  # =========================================================================
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ALB - HTTP and HTTPS from the internet
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP (redirected to HTTPS once the certificate is on) }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-alb-sg' }]
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: App servers - HTTP from the ALB only. No SSH; use Session Manager.
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref AlbSecurityGroup, Description: nginx from ALB }
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-app-sg' }]
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL - port 5432 from the app servers only
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref AppSecurityGroup, Description: Postgres from app SG }
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-db-sg' }]
+
+  # =========================================================================
+  # SECRETS. Passwords are generated by AWS and never typed, committed or
+  # shown in this template. The app gets only the secret's ARN and reads the
+  # value at startup with its instance role.
+  # =========================================================================
+  DbSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${EnvironmentName}/db'
+      Description: RDS master username and password (host, port and dbname are added after the DB exists)
+      GenerateSecretString:
+        SecretStringTemplate: '{"username": "srca_admin"}'
+        GenerateStringKey: password
+        PasswordLength: 32
+        ExcludeCharacters: '"@/\ '''
+
+  # Adds host, port, dbname and engine to the same secret once RDS exists,
+  # so one GetSecretValue call returns everything Knex needs.
+  DbSecretAttachment:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId: !Ref DbSecret
+      TargetId: !Ref Database
+      TargetType: AWS::RDS::DBInstance
+
+  # API keys for outside services. The values start as placeholders; paste
+  # the real keys in the Secrets Manager console. SESSION_SECRET is generated.
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub '${EnvironmentName}/app'
+      Description: Claude API, Turnstile and Google OAuth keys, plus the Express session secret
+      GenerateSecretString:
+        SecretStringTemplate: '{"ANTHROPIC_API_KEY": "replace-me", "TURNSTILE_SECRET_KEY": "replace-me", "GOOGLE_CLIENT_ID": "replace-me", "GOOGLE_CLIENT_SECRET": "replace-me"}'
+        GenerateStringKey: SESSION_SECRET
+        PasswordLength: 48
+        ExcludePunctuation: true
+
+  # =========================================================================
+  # DATABASE. Single-AZ to keep cost down; the subnet group already spans both
+  # AZs, so switching MultiAZ to true later is a one-line change.
+  # =========================================================================
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets in both AZs
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    Metadata:
+      cfn-lint: { config: { ignore_checks: [W3691] } }   # Linter flags major-only versions; RDS accepts them.
+    DeletionPolicy: Snapshot        # Deleting the stack keeps a final backup.
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub '${EnvironmentName}-db'
+      Engine: postgres
+      EngineVersion: '17'          # Major only: RDS picks the current default 17.x minor in the region.
+      DBInstanceClass: !Ref DBInstanceClass
+      DBName: srca
+      MasterUsername: !Sub '{{resolve:secretsmanager:${DbSecret}:SecretString:username}}'
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${DbSecret}:SecretString:password}}'
+      AllocatedStorage: '20'
+      MaxAllocatedStorage: 50       # Grows on its own if photos' metadata outgrows 20 GB.
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: false
+      PubliclyAccessible: false
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups: [!Ref DbSecurityGroup]
+      BackupRetentionPeriod: 7      # Daily automated backups, kept 7 days.
+      PreferredBackupWindow: '10:00-10:30'   # 10 PM-ish Solomon Islands time (UTC+11).
+      AutoMinorVersionUpgrade: true
+      CopyTagsToSnapshot: true
+      DeletionProtection: false     # Set true once SRCA owns the account and data is real.
+
+  # =========================================================================
+  # FILE STORAGE. Private bucket for field photos and report PDFs. The app
+  # hands out short-lived signed URLs; nothing in it is public.
+  # =========================================================================
+  UploadsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain          # Never lose consented photos by deleting the stack.
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      VersioningConfiguration: { Status: Enabled }   # Undo an accidental overwrite.
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration: { NoncurrentDays: 30 }
+      Tags: [{ Key: Name, Value: !Sub '${EnvironmentName}-uploads' }]
+
+  # =========================================================================
+  # EMAIL. SES proves SRCA owns the domain through DKIM records added at the
+  # outside registrar (see the stack outputs).
+  # =========================================================================
+  EmailIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasDomain
+    Properties:
+      EmailIdentity: !Ref DomainName
+
+  # =========================================================================
+  # IAM. Least privilege: the app servers can read only our two secrets,
+  # read/write only our bucket, and send email only as our domain.
+  # =========================================================================
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkWebTier       # Logs, health, deploy bundles
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore     # Shell access without SSH keys or port 22
+      Policies:
+        - PolicyName: srca-app-access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref DbSecret, !Ref AppSecret]
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub '${UploadsBucket.Arn}/*'
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt UploadsBucket.Arn
+              - Effect: Allow
+                Action: [ses:SendEmail, ses:SendRawEmail]
+                Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*'
+
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref InstanceRole]
+
+  # The role Beanstalk itself uses to manage the environment and report health.
+  BeanstalkServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: elasticbeanstalk.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'sts:ExternalId': elasticbeanstalk } }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSElasticBeanstalkEnhancedHealth
+        - arn:aws:iam::aws:policy/AWSElasticBeanstalkManagedUpdatesCustomerRolePolicy
+
+  # =========================================================================
+  # ELASTIC BEANSTALK. Beanstalk creates the ALB, Auto Scaling group and EC2
+  # instances for us; the option settings below tell it to use our VPC,
+  # subnets, security groups and roles instead of its defaults.
+  # =========================================================================
+  Application:
+    Type: AWS::ElasticBeanstalk::Application
+    Properties:
+      ApplicationName: !Sub '${EnvironmentName}-app'
+      Description: SRCA public site, staff admin portal and field app (one Express app)
+
+  Environment:
+    Type: AWS::ElasticBeanstalk::Environment
+    DependsOn: [PublicDefaultRoute, DbSecretAttachment]
+    Properties:
+      ApplicationName: !Ref Application
+      EnvironmentName: !Ref EnvironmentName
+      CNAMEPrefix: !Ref EnvironmentName
+      SolutionStackName: !Ref SolutionStackName
+      OptionSettings:
+        # --- Where it runs ---
+        - { Namespace: 'aws:ec2:vpc', OptionName: VPCId, Value: !Ref VPC }
+        - { Namespace: 'aws:ec2:vpc', OptionName: Subnets, Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]] }
+        - { Namespace: 'aws:ec2:vpc', OptionName: ELBSubnets, Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB]] }
+        - { Namespace: 'aws:ec2:vpc', OptionName: ELBScheme, Value: public }
+        - { Namespace: 'aws:ec2:vpc', OptionName: AssociatePublicIpAddress, Value: 'true' }
+
+        # --- Load balanced, ALB, our roles ---
+        - { Namespace: 'aws:elasticbeanstalk:environment', OptionName: EnvironmentType, Value: LoadBalanced }
+        - { Namespace: 'aws:elasticbeanstalk:environment', OptionName: LoadBalancerType, Value: application }
+        - { Namespace: 'aws:elasticbeanstalk:environment', OptionName: ServiceRole, Value: !Ref BeanstalkServiceRole }
+        - { Namespace: 'aws:elbv2:loadbalancer', OptionName: SecurityGroups, Value: !Ref AlbSecurityGroup }
+        - { Namespace: 'aws:elbv2:loadbalancer', OptionName: ManagedSecurityGroup, Value: !Ref AlbSecurityGroup }
+
+        # --- Instances and scaling: min 1, adds a 2nd in the other AZ under load ---
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: InstanceType, Value: !Ref InstanceType }
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: IamInstanceProfile, Value: !Ref InstanceProfile }
+        - { Namespace: 'aws:autoscaling:launchconfiguration', OptionName: SecurityGroups, Value: !Ref AppSecurityGroup }
+        - { Namespace: 'aws:autoscaling:asg', OptionName: MinSize, Value: '1' }
+        - { Namespace: 'aws:autoscaling:asg', OptionName: MaxSize, Value: '2' }
+        - { Namespace: 'aws:autoscaling:trigger', OptionName: MeasureName, Value: CPUUtilization }
+        - { Namespace: 'aws:autoscaling:trigger', OptionName: Statistic, Value: Average }
+        - { Namespace: 'aws:autoscaling:trigger', OptionName: Unit, Value: Percent }
+        - { Namespace: 'aws:autoscaling:trigger', OptionName: UpperThreshold, Value: '70' }
+        - { Namespace: 'aws:autoscaling:trigger', OptionName: LowerThreshold, Value: '25' }
+
+        # --- Deploys never take the site down: a new instance starts first ---
+        - { Namespace: 'aws:elasticbeanstalk:command', OptionName: DeploymentPolicy, Value: RollingWithAdditionalBatch }
+        - { Namespace: 'aws:elasticbeanstalk:command', OptionName: BatchSizeType, Value: Fixed }
+        - { Namespace: 'aws:elasticbeanstalk:command', OptionName: BatchSize, Value: '1' }
+
+        # --- Health checks and CloudWatch ---
+        - { Namespace: 'aws:elasticbeanstalk:environment:process:default', OptionName: HealthCheckPath, Value: /healthz }
+        - { Namespace: 'aws:elasticbeanstalk:healthreporting:system', OptionName: SystemType, Value: enhanced }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: StreamLogs, Value: 'true' }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: RetentionInDays, Value: '14' }
+        - { Namespace: 'aws:elasticbeanstalk:cloudwatch:logs', OptionName: DeleteOnTerminate, Value: 'false' }
+        - !If
+          - HasAlertEmail
+          - { Namespace: 'aws:elasticbeanstalk:sns:topics', OptionName: Notification Endpoint, Value: !Ref AlertEmail }
+          - !Ref AWS::NoValue
+
+        # --- HTTPS (only once a certificate ARN is supplied) ---
+        - !If
+          - HasCert
+          - { Namespace: 'aws:elbv2:listener:443', OptionName: Protocol, Value: HTTPS }
+          - !Ref AWS::NoValue
+        - !If
+          - HasCert
+          - { Namespace: 'aws:elbv2:listener:443', OptionName: SSLCertificateArns, Value: !Ref CertificateArn }
+          - !Ref AWS::NoValue
+        - !If
+          - HasCert
+          - { Namespace: 'aws:elbv2:listener:443', OptionName: SSLPolicy, Value: ELBSecurityPolicy-TLS13-1-2-2021-06 }
+          - !Ref AWS::NoValue
+
+        # --- Environment variables the app reads (names only, no secret values) ---
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: NODE_ENV, Value: production }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: FORCE_HTTPS, Value: !If [HasCert, 'true', 'false'] }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: AWS_REGION, Value: !Ref AWS::Region }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: DB_HOST, Value: !GetAtt Database.Endpoint.Address }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: DB_PORT, Value: !GetAtt Database.Endpoint.Port }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: DB_NAME, Value: srca }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: DB_SECRET_ARN, Value: !Ref DbSecret }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: APP_SECRET_ARN, Value: !Ref AppSecret }
+        - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: S3_BUCKET, Value: !Ref UploadsBucket }
+        - !If
+          - HasDomain
+          - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: MAIL_FROM_DOMAIN, Value: !Ref DomainName }
+          - !Ref AWS::NoValue
+
+  # =========================================================================
+  # ALARMS. Beanstalk health emails come from the Notification Endpoint above;
+  # these two catch the database problems that would take the site down.
+  # =========================================================================
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlertEmail
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  DbCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlertEmail
+    Properties:
+      AlarmDescription: Database CPU above 80% for 15 minutes
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: !Ref Database }]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlertTopic]
+
+  DbStorageAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlertEmail
+    Properties:
+      AlarmDescription: Database has less than 2 GB free
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: !Ref Database }]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2000000000
+      ComparisonOperator: LessThanThreshold
+      AlarmActions: [!Ref AlertTopic]
+
+Outputs:
+  AppUrl:
+    Description: Beanstalk URL. Point the custom domain's CNAME here.
+    Value: !Sub 'http://${Environment.EndpointURL}'
+  BeanstalkCname:
+    Description: CNAME target for the outside registrar
+    Value: !Sub '${EnvironmentName}.${AWS::Region}.elasticbeanstalk.com'
+  DatabaseEndpoint:
+    Description: RDS host (reachable only from the app servers)
+    Value: !GetAtt Database.Endpoint.Address
+  DbSecretArn:
+    Value: !Ref DbSecret
+  AppSecretArn:
+    Description: Paste the Claude, Turnstile and Google keys into this secret
+    Value: !Ref AppSecret
+  UploadsBucketName:
+    Value: !Ref UploadsBucket
+  VpcId:
+    Value: !Ref VPC
+  SesDkim1:
+    Condition: HasDomain
+    Description: Add as a CNAME at the registrar so SES can send as the domain
+    Value: !Sub '${EmailIdentity.DkimDNSTokenName1} CNAME ${EmailIdentity.DkimDNSTokenValue1}'
+  SesDkim2:
+    Condition: HasDomain
+    Value: !Sub '${EmailIdentity.DkimDNSTokenName2} CNAME ${EmailIdentity.DkimDNSTokenValue2}'
+  SesDkim3:
+    Condition: HasDomain
+    Value: !Sub '${EmailIdentity.DkimDNSTokenName3} CNAME ${EmailIdentity.DkimDNSTokenValue3}'

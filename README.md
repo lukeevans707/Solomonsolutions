@@ -11,6 +11,10 @@ npm run dev
 
 Then open http://localhost:3000. (`npm start` runs without auto-reload. Set `PORT` to use another port.)
 
+## Deploy to AWS
+
+See [infra/README.md](infra/README.md). One CloudFormation template (`infra/srca-stack.yaml`) builds the VPC, load balancer, Elastic Beanstalk, RDS, Secrets Manager and S3 in Sydney (`ap-southeast-2`).
+
 ## What's here
 
 One Express app (Node + EJS) serves three separate areas:

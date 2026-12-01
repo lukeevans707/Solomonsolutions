@@ -1,0 +1,5 @@
+# Left out of the Beanstalk zip made with `git archive` (see infra/README.md).
+# The server never uses these, and the photos in design/ would bloat every deploy.
+design/ export-ignore
+infra/ export-ignore
+.gitattributes export-ignore

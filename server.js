@@ -17,6 +17,29 @@ const { contact } = require('./data/site-content');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// On AWS the app sits behind the load balancer, which ends HTTPS and passes
+// the original protocol in X-Forwarded-Proto. Trusting one proxy hop lets
+// req.secure and req.protocol reflect what the visitor actually used.
+app.set('trust proxy', 1);
+
+// Load balancer health check. Kept separate from '/' so it stays fast and
+// won't fail just because a page or the database has a problem.
+app.get('/healthz', (req, res) => res.type('text').send('ok'));
+
+// FORCE_HTTPS is set to 'true' by the CloudFormation stack once the ACM
+// certificate is attached. Until then the site runs on plain HTTP at the
+// Beanstalk URL, so redirecting would break it.
+if (process.env.FORCE_HTTPS === 'true') {
+  app.use((req, res, next) => {
+    if (req.secure) {
+      // Tell browsers to use HTTPS for the next 180 days without asking.
+      res.set('Strict-Transport-Security', 'max-age=15552000');
+      return next();
+    }
+    res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+  });
+}
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
