@@ -19,7 +19,7 @@ One Express app (Node + EJS) serves three separate areas:
 |---|---|---|
 | Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
-| Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/blog` | `routes/admin.js`, `views/admin/` |
+| Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/editor` | `routes/admin.js`, `views/admin/` |
 | Field agent app (separate module) | `/field/login`, `/field/contacts`, `/field/contacts/:id`, `/field/events/new` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
@@ -36,7 +36,7 @@ One Express app (Node + EJS) serves three separate areas:
   - Google OAuth is still a TODO.
 - **Forms:**
   - The inquiry form and field event form validate on the server but don't save anything yet.
-  - The blog editor doesn't save either.
+  - The Editor (success stories) doesn't save either.
   - Each of these shows a "Development note" so no one thinks data was stored.
 - **Photo uploads** are disabled until S3 is connected.
 

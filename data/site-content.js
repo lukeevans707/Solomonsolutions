@@ -7,6 +7,13 @@
 // Source: SRCA kickoff deck ("SR&C program data, November 2026").
 // The brief says headline results should eventually be calculated from
 // approved field entries; these are the client's own figures until then.
+//
+// SHOWCASE IDEAS: the team removed the "Results so far" (home) and "Services
+// delivered" (accountability) sections to simplify the site, but these figures
+// are worth bringing back somewhere, ideally calculated from approved field
+// entries with an as-of date: children kept in school, WASH stations built,
+// people with clean water, local employees, widows and single mothers fed,
+// microloans provided. Today only the About page uses them, in the pillar facts.
 const programStats = {
   source: 'SRCA program data',
   asOf: 'November 2026', // the deck gives a month, not a day

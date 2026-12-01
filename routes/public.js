@@ -11,57 +11,46 @@ router.use((req, res, next) => {
   next();
 });
 
-// ---------- Inquiry form options (field list from the INTEX brief) ----------
-const INQUIRY_TYPES = [
-  { value: 'donor', label: 'Individual donor' },
-  { value: 'funder', label: 'Foundation or institutional funder' },
-  { value: 'university', label: 'University' },
-  { value: 'business', label: 'Business' },
-  { value: 'volunteer', label: 'Volunteer or mentor' },
-  { value: 'other', label: 'Other' },
+// ---------- Inquiry form ----------
+// Simplified from the brief's draft field list: three ways to help, an
+// organization-type dropdown, and only the contact details staff need to reply.
+const INTERESTS = [
+  { value: 'volunteer', label: 'Volunteer', text: 'Give your time, skills or mentoring.' },
+  { value: 'donate', label: 'Donate', text: 'Fund school fees, clean water and local jobs.' },
+  { value: 'partner', label: 'Partner', text: 'Work with us as a university, business or organization.' },
 ];
-const PILLARS = ['Education', 'Basic needs', 'Job creation'];
-const SUPPORT_TYPES = ['Funding', 'Student projects', 'Mentoring', 'Expertise', 'In-kind'];
-const COUNTRIES = ['United States', 'Solomon Islands', 'Australia', 'New Zealand', 'Canada', 'United Kingdom', 'Other'];
-const GIVING_RANGES = ['Under $1,000', '$1,000 – $9,999', '$10,000 – $49,999', '$50,000 or more', 'Prefer not to say'];
-
-// "Get involved" paths: each one ends at the form with the type filled in.
-const PATHS = [
-  { type: 'donor', title: 'Give as an individual', text: 'Support a family, a classroom or a water tank, and hear back from a named person on our team.' },
-  { type: 'funder', title: 'Fund a program', text: 'Foundations and institutional funders can review our accountability records and send a proposal.' },
-  { type: 'university', title: 'Bring a student team', text: 'Universities can propose student projects that help SRCA solve real problems.' },
-  { type: 'business', title: 'Partner as a business', text: 'Offer expertise, mentoring or in-kind support for our job-creation pilots.' },
+const ORG_TYPES = [
+  'Individual (no organization)',
+  'University or school',
+  'Business',
+  'Foundation or grant maker',
+  'Nonprofit or NGO',
+  'Church or faith group',
+  'Government agency',
+  'Other',
 ];
+const INDIVIDUAL = ORG_TYPES[0];
 
-const toArray = (v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]);
-const typeIsValid = (t) => INQUIRY_TYPES.some((x) => x.value === t);
+const interestIsValid = (v) => INTERESTS.some((x) => x.value === v);
 
 function formLocals(values, errors) {
   return {
     title: 'Get involved',
     active: 'inquire',
-    paths: PATHS,
-    options: { INQUIRY_TYPES, PILLARS, SUPPORT_TYPES, COUNTRIES, GIVING_RANGES },
+    options: { INTERESTS, ORG_TYPES, INDIVIDUAL },
     values,
     errors,
   };
 }
 
-// Server-side validation of the inquiry form, following the brief's
-// "required" column. Returns a list of human-readable problems.
+// Server-side validation. Returns a list of human-readable problems.
 function validateInquiry(v) {
   const errors = [];
-  if (!typeIsValid(v.inquiryType)) errors.push('Choose what kind of inquiry this is.');
+  if (!interestIsValid(v.interest)) errors.push('Choose how you would like to help.');
+  if (!ORG_TYPES.includes(v.orgType)) errors.push('Choose your type of organization.');
+  if (v.orgType && v.orgType !== INDIVIDUAL && !v.organization) errors.push('Enter your organization\'s name.');
   if (!v.name) errors.push('Enter your name.');
   if (!v.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) errors.push('Enter a valid email address.');
-  if (v.inquiryType && v.inquiryType !== 'donor' && v.inquiryType !== 'volunteer' && !v.organization) {
-    errors.push('Enter your organization and role.');
-  }
-  if (!v.country) errors.push('Choose your country.');
-  if (v.pillars.length === 0) errors.push('Choose at least one pillar you are interested in.');
-  if (v.supportTypes.length === 0) errors.push('Choose at least one type of support.');
-  if ((v.inquiryType === 'donor' || v.inquiryType === 'funder') && !v.givingRange) errors.push('Choose a giving range.');
-  if (v.inquiryType === 'university' && !v.university) errors.push('Enter your university and program.');
   if (!v.message) errors.push('Write a short message.');
   if (!v.consent) errors.push('Tick the box to let us contact you.');
   return errors;
@@ -72,8 +61,6 @@ router.get('/', (req, res) => {
   res.render('public/home', {
     title: null,
     active: 'home',
-    stats: content.programStats,
-    pillars: content.pillars,
     stories: content.stories,
   });
 });
@@ -91,7 +78,6 @@ router.get('/accountability', (req, res) => {
   res.render('public/accountability', {
     title: 'Accountability',
     active: 'accountability',
-    stats: content.programStats,
     funding: content.funding,
     reports: content.reports,
     governanceDocs: content.governanceDocs,
@@ -107,23 +93,19 @@ router.get('/impact-map', (req, res) => {
 });
 
 router.get('/get-involved', (req, res) => {
-  const type = typeIsValid(req.query.type) ? req.query.type : '';
-  res.render('public/get-involved', formLocals({ inquiryType: type, pillars: [], supportTypes: [], country: '' }, []));
+  const interest = interestIsValid(req.query.interest) ? req.query.interest : '';
+  res.render('public/get-involved', formLocals({ interest, orgType: '' }, []));
 });
 
 router.post('/get-involved', (req, res) => {
   const b = req.body;
   const values = {
-    inquiryType: b.inquiryType || '',
+    interest: b.interest || '',
+    orgType: b.orgType || '',
+    organization: (b.organization || '').trim(),
     name: (b.name || '').trim(),
     email: (b.email || '').trim(),
     phone: (b.phone || '').trim(),
-    organization: (b.organization || '').trim(),
-    country: b.country || '',
-    pillars: toArray(b.pillars).filter((p) => PILLARS.includes(p)),
-    supportTypes: toArray(b.supportTypes).filter((s) => SUPPORT_TYPES.includes(s)),
-    givingRange: b.givingRange || '',
-    university: (b.university || '').trim(),
     message: (b.message || '').trim(),
     newsletter: b.newsletter === 'yes',
     consent: b.consent === 'yes',

@@ -7,20 +7,8 @@
   <h1>Rising together, caring forever.</h1>
   <div>
     <p>Solomon Rise &amp; Care helps families in the Solomon Islands live with dignity, faith and self-reliance, one family at a time.</p>
-    <div class="acts"><a class="btn sun" href="/get-involved?type=donor#inquiry">Donate</a><a class="btn ghost" href="/impact-map">See our impact</a></div>
+    <div class="acts"><a class="btn sun" href="/get-involved?interest=donate#inquiry">Donate</a><a class="btn ghost" href="/impact-map">See our impact</a></div>
   </div>
-</section>
-
-<section class="block wrap" aria-labelledby="results">
-  <h2 class="sec-title" id="results">Results so far</h2>
-  <p class="sec-lead">Numbers from SRCA's own program records.</p>
-  <div class="stats">
-    <div class="stat"><b><%= display.number(stats.childrenInSchool) %></b><span>children kept in school</span></div>
-    <div class="stat"><b><%= display.number(stats.washStations) %></b><span>WASH stations built</span></div>
-    <div class="stat"><b><%= display.number(stats.localEmployees) %></b><span>local people employed</span></div>
-    <div class="stat"><b><%= display.number(stats.widowsReceivingFood) %></b><span>widows and single mothers receiving food</span></div>
-  </div>
-  <p class="source">Source: <%= display.text(stats.source, 'source not recorded') %> · as of <%= display.text(stats.asOf, 'date not recorded') %></p>
 </section>
 
 <section class="block wrap" aria-labelledby="stories">
@@ -28,7 +16,7 @@
   <p class="sec-lead">Stories from families and crews, shared with their permission.</p>
   <% const published = display.list(stories); %>
   <% if (published.length === 0) { %>
-    <div class="empty"><strong>No stories published yet</strong>Stories appear here after SRCA staff publish them from the staff site.</div>
+    <div class="empty"><strong>No stories published yet</strong>Stories appear here after SRCA staff publish them from the staff Editor.</div>
   <% } else { %>
     <div class="cards three">
       <% published.forEach(story => { %>
@@ -46,27 +34,9 @@
   <% } %>
 </section>
 
-<section class="block wrap" aria-labelledby="pillars">
-  <h2 class="sec-title" id="pillars">Three ways we help families</h2>
-  <div class="cards three">
-    <% pillars.forEach(p => { %>
-      <article class="card">
-        <% const img = p.image || (p.beforeAfter && p.beforeAfter.after); %>
-        <% if (img) { %><img src="<%= img.src %>" alt="<%= img.alt %>" loading="lazy"><% } %>
-        <div class="body">
-          <h3><%= p.name %></h3>
-          <p class="fact" style="font-size:17px;margin:0"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
-          <p><%= p.summary %></p>
-          <a class="btn" href="/about#<%= p.slug %>">Learn more</a>
-        </div>
-      </article>
-    <% }) %>
-  </div>
-</section>
-
 <section class="block wrap">
   <div class="panel-box" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:var(--mist);border:0">
-    <div><h2 style="font-size:26px">Want to help?</h2><p style="color:var(--mute)">Donors, funders, universities and businesses each have their own way in.</p></div>
+    <div><h2 style="font-size:26px">Want to help?</h2><p style="color:var(--mute)">Volunteer, donate or partner with SRCA.</p></div>
     <a class="btn solid" href="/get-involved">Get involved</a>
   </div>
 </section>

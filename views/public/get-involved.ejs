@@ -4,20 +4,11 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Get involved</h1>
-  <p>Choose the path that fits you. Each one ends at the same short form, and a real person on our team will reply.</p>
-</section>
-
-<section class="block wrap" aria-labelledby="paths">
-  <h2 class="sr-only" id="paths">Ways to help</h2>
-  <div class="cards four">
-    <% paths.forEach(p => { %>
-      <article class="card path"><div class="body">
-        <h3><%= p.title %></h3>
-        <p><%= p.text %></p>
-        <a class="btn <%= values.inquiryType === p.type ? 'solid' : '' %>" href="/get-involved?type=<%= p.type %>#inquiry">Start here</a>
-      </div></article>
+  <ul class="ways" aria-label="Ways to help">
+    <% options.INTERESTS.forEach(i => { %>
+      <li><a href="/get-involved?interest=<%= i.value %>#inquiry" class="<%= values.interest === i.value ? 'on' : '' %>"><%= i.label %>.</a> <span><%= i.text %></span></li>
     <% }) %>
-  </div>
+  </ul>
 </section>
 
 <section class="block wrap" aria-labelledby="contact-us">
@@ -31,63 +22,39 @@
       <% } %>
 
       <form class="form" method="post" action="/get-involved#inquiry" novalidate>
-        <input type="hidden" name="sourcePage" value="/get-involved<%= values.inquiryType ? '?type=' + values.inquiryType : '' %>">
+        <input type="hidden" name="sourcePage" value="/get-involved<%= values.interest ? '?interest=' + values.interest : '' %>">
 
-        <div class="field">
-          <label for="inquiryType">I am a <span class="req">*</span></label>
-          <select id="inquiryType" name="inquiryType" required>
-            <option value="">Choose one</option>
-            <% options.INQUIRY_TYPES.forEach(t => { %><option value="<%= t.value %>" <%= values.inquiryType === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
-          </select>
+        <fieldset class="field">
+          <legend>I'd like to <span class="req">*</span></legend>
+          <div class="checks">
+            <% options.INTERESTS.forEach(i => { %><label class="check"><input type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
+          </div>
+        </fieldset>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="orgType">Type of organization <span class="req">*</span></label>
+            <select id="orgType" name="orgType" required>
+              <option value="">Choose one</option>
+              <% options.ORG_TYPES.forEach(t => { %><option <%= values.orgType === t ? 'selected' : '' %>><%= t %></option><% }) %>
+            </select>
+          </div>
+          <div class="field" id="org-name-field">
+            <label for="organization">Organization name</label>
+            <input id="organization" name="organization" type="text" autocomplete="organization" value="<%= values.organization || '' %>">
+          </div>
         </div>
 
         <div class="grid-2">
           <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" required value="<%= values.name || '' %>"></div>
           <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></div>
         </div>
-        <div class="grid-2">
-          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
-          <div class="field" data-show-for="funder university business other">
-            <label for="organization">Organization and role <span class="req">*</span></label>
-            <input id="organization" name="organization" type="text" autocomplete="organization" value="<%= values.organization || '' %>">
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="country">Country <span class="req">*</span></label>
-          <select id="country" name="country" required>
-            <option value="">Choose a country</option>
-            <% options.COUNTRIES.forEach(c => { %><option <%= values.country === c ? 'selected' : '' %>><%= c %></option><% }) %>
-          </select>
-        </div>
-
-        <fieldset class="field">
-          <legend>Pillars you're interested in <span class="req">*</span></legend>
-          <div class="checks"><% options.PILLARS.forEach(p => { %><label class="check"><input type="checkbox" name="pillars" value="<%= p %>" <%= (values.pillars || []).includes(p) ? 'checked' : '' %>><%= p %></label><% }) %></div>
-        </fieldset>
-
-        <fieldset class="field">
-          <legend>Type of support <span class="req">*</span></legend>
-          <div class="checks"><% options.SUPPORT_TYPES.forEach(s => { %><label class="check"><input type="checkbox" name="supportTypes" value="<%= s %>" <%= (values.supportTypes || []).includes(s) ? 'checked' : '' %>><%= s %></label><% }) %></div>
-        </fieldset>
-
-        <div class="field" data-show-for="donor funder">
-          <label for="givingRange">Giving range <span class="req">*</span></label>
-          <select id="givingRange" name="givingRange">
-            <option value="">Choose a range</option>
-            <% options.GIVING_RANGES.forEach(g => { %><option <%= values.givingRange === g ? 'selected' : '' %>><%= g %></option><% }) %>
-          </select>
-        </div>
-
-        <div class="field" data-show-for="university">
-          <label for="university">University and program <span class="req">*</span></label>
-          <input id="university" name="university" type="text" value="<%= values.university || '' %>">
-        </div>
+        <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
 
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
 
         <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>>Send me SRCA's newsletter</label>
-        <label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this inquiry <span class="req">*</span></label>
+        <label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
       </form>
@@ -104,17 +71,13 @@
 </section>
 
 <script>
-  // Show only the fields that apply to the chosen inquiry type.
-  // Without JavaScript every field stays visible, and the server still validates.
+  // Hide "Organization name" for individuals. Without JavaScript it stays
+  // visible, and the server only requires it for organizations.
   (function () {
-    const select = document.getElementById('inquiryType');
-    const blocks = document.querySelectorAll('[data-show-for]');
-    function update() {
-      blocks.forEach((el) => {
-        const show = el.dataset.showFor.split(' ').includes(select.value);
-        el.hidden = !show;
-      });
-    }
+    const select = document.getElementById('orgType');
+    const field = document.getElementById('org-name-field');
+    const individual = <%- JSON.stringify(options.INDIVIDUAL) %>;
+    function update() { field.hidden = select.value === individual; }
     select.addEventListener('change', update);
     update();
   })();
