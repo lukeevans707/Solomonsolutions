@@ -10,6 +10,8 @@
 --   * Money stored as NUMERIC(12,2): exact to the cent, no floating point error.
 --   * Indexes on foreign key columns: PostgreSQL doesn't create them
 --     automatically, and the CRM and field screens join on these columns.
+--   * Fixed the spelling of BeneficiaryMessenger and StaffMessenger.
+--   * Added StaffAccount and session for Google sign-in (see the end of the file).
 -- Unquoted names are folded to lowercase by PostgreSQL (DonorID -> donorid).
 -- Knex queries should use the lowercase names.
 --
@@ -53,7 +55,7 @@ CREATE TABLE Beneficiary (
     BeneficiaryLastName TEXT,
     BeneficiaryBirthdate DATE,
     BeneficiaryPhone TEXT,
-    BeneficiaryMessanger TEXT,
+    BeneficiaryMessenger TEXT,
     BeneficiaryAddress TEXT
 );
 
@@ -71,7 +73,7 @@ CREATE TABLE Staff (
     StaffEmail TEXT,
     StaffFirstName TEXT,
     StaffLastName TEXT,
-    StaffMessanger TEXT,
+    StaffMessenger TEXT,
     StaffPhone TEXT,
     StaffAddress TEXT,
     StaffRole TEXT
@@ -131,3 +133,32 @@ CREATE INDEX donation_donorid_idx ON Donation (DonorID);
 CREATE INDEX fieldentry_projectid_idx ON FieldEntry (ProjectID);
 CREATE INDEX fieldentry_staffid_idx ON FieldEntry (StaffID);
 CREATE INDEX fieldentrybeneficiary_beneficiaryid_idx ON FieldEntryBeneficiary (BeneficiaryID);
+
+-- ---------------------------------------------------------------------------
+-- Sign-in. Staff sign in with Google; Google handles passwords and 2-step
+-- verification (our MFA). An admin adds a staff member's email and access
+-- role here first. On their first Google sign-in, the app matches the email
+-- and stores Google's permanent account ID (GoogleSub), so a later change of
+-- email at Google can't hand their access to someone else.
+-- ---------------------------------------------------------------------------
+CREATE TABLE StaffAccount (
+    StaffID INTEGER PRIMARY KEY REFERENCES Staff(StaffID),
+    LoginEmail TEXT NOT NULL,
+    GoogleSub TEXT UNIQUE,
+    AccessRole TEXT NOT NULL CHECK (AccessRole IN ('admin', 'editor', 'viewer', 'field')),
+    IsActive BOOLEAN NOT NULL DEFAULT TRUE,      -- Retire access without deleting the record.
+    LastLoginAt TIMESTAMPTZ
+);
+-- Case-insensitive, so Jane@x.org and jane@x.org can't be two accounts.
+CREATE UNIQUE INDEX staffaccount_loginemail_uq ON StaffAccount (lower(LoginEmail));
+
+-- Login sessions, in the exact layout the connect-pg-simple package expects.
+-- Sessions live in the database, not in server memory, so every app server
+-- behind the load balancer sees the same logins. Field agents get 30-day
+-- sessions so they can keep working offline.
+CREATE TABLE session (
+    sid VARCHAR NOT NULL PRIMARY KEY,
+    sess JSON NOT NULL,
+    expire TIMESTAMP(6) NOT NULL
+);
+CREATE INDEX session_expire_idx ON session (expire);
