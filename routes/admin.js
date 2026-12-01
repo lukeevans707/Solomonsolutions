@@ -28,6 +28,9 @@ const PILLARS = ['Education', 'Basic needs', 'Job creation'];
 
 router.get('/', (req, res) => res.redirect('/admin/contacts'));
 
+// Staff access (admins only): add people, change roles, turn sign-in on/off.
+router.use('/staff', require('./staff-access'));
+
 // ---------- Contacts CRM ----------
 router.get('/contacts', (req, res) => {
   res.render('admin/contacts', {

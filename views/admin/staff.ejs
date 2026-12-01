@@ -1,0 +1,97 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<div class="ahead">
+  <div><h1>Staff access</h1><p>Who can sign in to the staff portal and field app, and what they can do. Access is turned off, never deleted.</p></div>
+</div>
+
+<% if (forbidden) { %>
+  <div class="empty"><strong>Admins only</strong>Only SRCA admins can manage staff access. Ask an admin if someone needs to be added.</div>
+<% } else { %>
+
+  <% if (notice) { %>
+    <div class="<%= notice.type === 'error' ? 'errors' : 'devnote' %>" role="<%= notice.type === 'error' ? 'alert' : 'status' %>" style="margin-bottom:18px"><span><%= notice.text %></span></div>
+  <% } %>
+
+  <% if (!dbReady) { %>
+    <div class="devnote" role="note"><span><b>No database connected.</b> Staff access is stored in the database, so it can't be managed here until one is connected.</span></div>
+  <% } %>
+
+  <div class="admin-grid">
+    <div class="tablebox">
+      <table>
+        <thead>
+          <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
+        </thead>
+        <tbody>
+          <% const rows = display.list(accounts); %>
+          <% if (rows.length === 0) { %>
+            <tr><td class="empty-row" colspan="4"><strong>No staff accounts yet</strong>Add the first person with the form.</td></tr>
+          <% } %>
+          <% rows.forEach(a => {
+               const name = [a.stafffirstname, a.stafflastname].filter(Boolean).join(' ');
+               const isMe = currentUser && currentUser.staffId === a.staffid; %>
+            <tr>
+              <td>
+                <b style="display:block"><%= display.text(name, 'Name not set') %><%= isMe ? ' (you)' : '' %></b>
+                <small style="color:var(--mute)"><%= a.loginemail %></small>
+                <% if (!a.linked) { %><br><small style="color:var(--mute)">Hasn't signed in yet</small><% } %>
+              </td>
+              <td>
+                <% if (isMe) { %>
+                  <span style="text-transform:capitalize"><%= a.accessrole %></span>
+                <% } else { %>
+                  <form method="post" action="/admin/staff/<%= a.staffid %>/role" style="display:flex;gap:8px;align-items:center">
+                    <label class="sr-only" for="role-<%= a.staffid %>">Role for <%= a.loginemail %></label>
+                    <select id="role-<%= a.staffid %>" name="role" style="min-height:40px;width:auto">
+                      <% roles.forEach(r => { %><option value="<%= r %>" <%= r === a.accessrole ? 'selected' : '' %>><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
+                    </select>
+                    <button class="btn" type="submit" style="min-height:40px;padding:0 12px">Save</button>
+                  </form>
+                <% } %>
+              </td>
+              <td>
+                <% if (a.isactive) { %>
+                  <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>On</span>
+                <% } else { %>
+                  <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Off</span>
+                <% } %>
+                <% if (!isMe) { %>
+                  <form method="post" action="/admin/staff/<%= a.staffid %>/access" style="display:inline">
+                    <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
+                    <button class="btn" type="submit" style="min-height:36px;padding:0 10px;margin-left:6px;font-size:14px"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
+                  </form>
+                <% } %>
+              </td>
+              <td class="nw"><%= display.date(a.lastloginat, 'Never') %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="aside-box">
+      <h2>Add a person</h2>
+      <p style="margin-bottom:14px">They sign in with the Google account for this email. Adding an email that already exists updates its role and turns access on.</p>
+      <form class="form" method="post" action="/admin/staff" style="gap:14px">
+        <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
+        <div class="grid-2" style="gap:12px">
+          <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" value="<%= values.firstName || '' %>"></div>
+          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" value="<%= values.lastName || '' %>"></div>
+        </div>
+        <fieldset class="field">
+          <legend>Role <span class="req">*</span></legend>
+          <% roles.forEach(r => { %>
+            <label class="check" style="align-items:flex-start;min-height:0;padding:4px 0">
+              <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %> style="margin-top:2px">
+              <span><%= roleLabels[r] %></span>
+            </label>
+          <% }) %>
+        </fieldset>
+        <div><button class="btn solid" type="submit" <%= dbReady ? '' : 'disabled' %>>Add person</button></div>
+      </form>
+    </aside>
+  </div>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

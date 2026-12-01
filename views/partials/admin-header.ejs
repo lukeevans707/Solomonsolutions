@@ -4,7 +4,9 @@
 <header class="atop wrap">
   <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
   <nav class="anav" aria-label="Admin">
-    <% [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['editor','/admin/editor','Editor']].forEach(([key, href, label]) => { %>
+    <% const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['editor','/admin/editor','Editor']];
+       if (currentUser && currentUser.role === 'admin') navItems.push(['staff','/admin/staff','Staff access']); %>
+    <% navItems.forEach(([key, href, label]) => { %>
       <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
     <% }) %>
   </nav>
