@@ -2,6 +2,8 @@
 const express = require('express');
 const content = require('../data/site-content');
 const database = require('../lib/database');
+const { loadAccountability } = require('../lib/accountability');
+const auth = require('../lib/auth');
 
 const router = express.Router();
 
@@ -75,14 +77,22 @@ router.get('/about', (req, res) => {
   });
 });
 
-router.get('/accountability', (req, res) => {
-  res.render('public/accountability', {
-    title: 'Accountability',
-    active: 'accountability',
-    funding: content.funding,
-    reports: content.reports,
-    governanceDocs: content.governanceDocs,
-  });
+// Donations and budget come from PostgreSQL (lib/accountability.js). Reports
+// and governance documents aren't in the database yet, so they still come
+// from data/site-content.js.
+router.get('/accountability', async (req, res, next) => {
+  try {
+    const finance = await loadAccountability();
+    res.render('public/accountability', {
+      title: 'Accountability',
+      active: 'accountability',
+      finance,
+      reports: content.reports,
+      governanceDocs: content.governanceDocs,
+    });
+  } catch (err) {
+    next(err); // only a template error can land here; loadAccountability never throws
+  }
 });
 
 router.get('/impact-map', async (req, res) => {
@@ -106,6 +116,20 @@ router.get('/impact-map', async (req, res) => {
 
 router.get('/contact', (req, res) => {
   res.render('public/contact', { title: 'Contact', active: 'contact' });
+});
+
+// Privacy policy. The date is set here rather than in the template so the
+// visible date and the machine-readable <time datetime> can't drift apart.
+// Update it whenever the policy text changes.
+const PRIVACY_UPDATED = { iso: '2026-12-01', label: '1 December 2026' };
+
+router.get('/privacy', (req, res) => {
+  res.render('public/privacy', {
+    title: 'Privacy policy',
+    active: 'privacy',
+    updated: PRIVACY_UPDATED.label,
+    updatedIso: PRIVACY_UPDATED.iso,
+  });
 });
 
 router.get('/get-involved', (req, res) => {
@@ -140,14 +164,16 @@ router.post('/get-involved', (req, res) => {
 });
 
 // Staff login lives on the public site so staff can reach it from the home page.
+// The button starts Google sign-in (lib/auth.js).
 router.get('/staff/login', (req, res) => {
-  res.render('public/staff-login', { title: 'Staff login' });
-});
-
-// TODO(auth): replace with Google OAuth + role lookup. Until the login slice
-// exists, the button goes straight to the admin portal.
-router.post('/staff/login', (req, res) => {
-  res.redirect('/admin/contacts');
+  const user = req.session && req.session.user;
+  if (user && auth.AREAS.staff.roles.includes(user.role)) return res.redirect('/admin');
+  res.render('public/staff-login', {
+    title: 'Staff login',
+    message: auth.takeLoginMessage(req),
+    next: auth.safeNext(req.query.next, 'staff'),
+    configured: auth.config().ready,
+  });
 });
 
 module.exports = router;

@@ -67,11 +67,48 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .errors ul { margin: 6px 0 0; padding-left: 20px; }
 .devnote { background: var(--mist); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; font-size: 15px; }
 
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-top: 1px solid var(--line); padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--line); padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 13px; font-weight: 700; color: var(--mute); text-decoration: none; min-height: 48px; justify-content: center; }
 .tabbar a.on { color: var(--blue); }
 .tabbar a b { width: 28px; height: 4px; border-radius: 2px; background: transparent; }
 .tabbar a.on b { background: var(--sun); }
+
+/* Visit form */
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 400; cursor: pointer; }
+.check input { width: 24px; height: 24px; flex: none; accent-color: var(--blue); }
+.checks { display: grid; gap: 4px; }
+.checklist { display: grid; gap: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.checklist h2 { font-size: 20px; }
+.q legend { font-weight: 700; margin-bottom: 8px; }
+.qn { color: var(--mute); }
+/* Answer buttons: real radio inputs, styled as a row of large buttons. The
+   input stays in the page (just transparent) so keyboards and screen readers
+   still treat each group as one radio group. */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.opt { position: relative; }
+.opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.opt span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; padding: 4px 6px; border: 1.5px solid #8a94a8; border-radius: 10px; font-weight: 700; font-size: 15px; line-height: 1.2; }
+.opt input:checked + span { border-width: 3px; }
+.opt input:checked + span::before { content: "\2713\00a0"; } /* tick, so the choice isn't shown by colour alone */
+.opt-yes input:checked + span { background: #e3f2e9; border-color: var(--green); color: var(--green); }
+.opt-no input:checked + span { background: #fbe9e7; border-color: #a3261b; color: #a3261b; }
+.opt-na input:checked + span { background: var(--mist); border-color: var(--navy); color: var(--navy); }
+.opt input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.consent { display: grid; gap: 4px; }
+.thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.thumbs li { display: grid; gap: 4px; justify-items: start; }
+.thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.thumbs .btn { min-height: 44px; padding: 0 12px; width: 100%; }
+input[type=file] { min-height: 48px; }
+.saved { display: flex; gap: 10px; align-items: center; background: #e3f2e9; color: var(--green); border-radius: 10px; padding: 12px 14px; font-weight: 700; }
+.outbox { border: 1.5px solid #e9c77d; background: #fffaf0; border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.outbox-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.outbox h2 { font-size: 18px; }
+.outbox-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.outbox-list > li { display: grid; gap: 6px; justify-items: start; border-top: 1px solid #f0dfb5; padding-top: 10px; }
+.outbox-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.outbox-list ul { margin: 0; padding-left: 20px; font-size: 14px; }
+.chip svg { flex: none; }
 
 /* Login */
 .login { min-height: 100vh; display: flex; flex-direction: column; background: var(--navy); color: #fff; padding-bottom: 0; }
@@ -92,3 +129,6 @@ fieldset { border: 0; padding: 0; margin: 0; }
 
 /* The hidden attribute must win over display rules above. */
 [hidden] { display: none !important; }
+
+/* Sign-out button in the top bar */
+.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 10px; min-height: 40px; padding: 0 12px; font-weight: 700; cursor: pointer; }

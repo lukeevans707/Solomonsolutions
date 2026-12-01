@@ -72,16 +72,11 @@ const leaders = [];
 // Success stories are published from the staff Blog (Edit) page.
 const stories = [];
 
-// Accountability: no financial data has been provided yet.
-const funding = {
-  totalReceived: null,
-  currency: 'USD',
-  periodLabel: null,
-  byPillar: [], // [{ pillar: 'Education', amount: 0 }]
-};
+// Accountability: donations and budgets now come from the database
+// (lib/accountability.js). Reports and governance documents have no table yet.
 const reports = []; // [{ title, year, url }]
 const governanceDocs = []; // [{ title, url }]
 
 module.exports = {
-  programStats, contact, pillars, leaders, stories, funding, reports, governanceDocs,
+  programStats, contact, pillars, leaders, stories, reports, governanceDocs,
 };
