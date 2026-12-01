@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRCA Screens</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday nonprofit product: warm public page, calm staff tools
+   IDEA the Solomon Islands flag in SRCA's own logo: royal blue, sun yellow, reef green, cut by one diagonal stripe
+   PICTURE real SRCA field photos, full-bleed hero on About, thumbnails on every record
+   COLOUR white ground, ink #18202f, flag blue #1b3a8c, sun #f2c230, reef green #1e7b45, mist #eef2f8
+   TYPE Atkinson Hyperlegible only (built for low-vision readers), 400 + 700
+   LAYOUT About: photo hero, navy band, zigzag pillar rows. Admin: table + detail panel. Field: two big tiles + sync rail */
+:root{--blue:#1b3a8c;--navy:#0f2557;--sun:#f2c230;--green:#1e7b45;--ink:#18202f;--mute:#4a5468;--mist:#eef2f8;--line:#d8dee9;--warn:#8a4b00;--warnbg:#fdf0d5;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#dfe3ea;color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3,h4,p{margin:0}
+button{font:inherit;cursor:pointer}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.screen{width:1440px;max-width:100%;margin:0 auto 40px;background:#fff;overflow:hidden}
+.board-label{width:1440px;max-width:100%;margin:24px auto 8px;padding:0 16px;font-weight:700;color:var(--mute)}
+.stripe{height:12px;background:linear-gradient(100deg,var(--blue) 0 46%,var(--sun) 46% 48.5%,var(--green) 48.5% 100%)}
+.wrap{padding-left:max(64px,5vw);padding-right:max(64px,5vw)}
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--blue);text-decoration:none;margin-right:auto;line-height:1.1}
+.mark svg{flex:none}
+.mark small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:8px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;font-size:16px;text-decoration:none}
+.btn.solid{background:var(--blue);color:#fff}
+.btn.sun{background:var(--sun);border-color:var(--sun);color:var(--navy)}
+.btn.ghost{border-color:#fff;color:#fff;background:transparent}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;border-radius:999px;padding:3px 10px 3px 8px;white-space:nowrap}
+.chip.ok{background:#e3f2e9;color:var(--green)}
+.chip.rev{background:var(--warnbg);color:var(--warn)}
+.chip svg{flex:none}
+
+/* ---------- About ---------- */
+.pnav{display:flex;align-items:center;gap:28px;height:84px}
+.pnav a.l{color:var(--ink);text-decoration:none;font-weight:700}
+.pnav a.l.on{box-shadow:inset 0 -4px 0 var(--sun);padding-bottom:6px}
+.hero img{display:block;width:100%;height:520px;object-fit:cover;object-position:50% 40%}
+.band{background:var(--navy);color:#fff;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:64px;padding-block:48px 52px;align-items:end}
+.band h1{font-size:64px;line-height:1.02;letter-spacing:-.02em;max-width:11ch}
+.band p{font-size:19px;line-height:1.55;color:#dfe6f5;max-width:46ch;margin-bottom:22px}
+.band .acts{display:flex;gap:12px;flex-wrap:wrap}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:64px;padding-block:72px 40px;align-items:start}
+.intro h2{font-size:40px;line-height:1.08;letter-spacing:-.015em}
+.intro p{font-size:18px;color:var(--mute);max-width:60ch}
+.pillar{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:64px;align-items:center;padding-block:36px}
+.pillar.flip .media{order:2}
+.pillar+.pillar{border-top:1px solid var(--line)}
+.media img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair figure{margin:0;position:relative}
+.pair img{aspect-ratio:3/4;height:auto}
+.pair figcaption{position:absolute;left:10px;bottom:10px;background:#fff;color:var(--ink);font-weight:700;font-size:14px;padding:2px 10px;border-radius:4px}
+.ptext h3{font-size:34px;line-height:1.1;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.ptext h3 i{width:14px;height:34px;border-radius:2px;flex:none}
+.fact{font-size:20px;font-weight:700;color:var(--blue);margin-bottom:10px}
+.ptext p{font-size:17px;color:var(--mute);max-width:52ch;margin-bottom:14px}
+.ptext ul{margin:0 0 22px;padding-left:20px;color:var(--ink)}
+.ptext li{margin:4px 0}
+.pfoot{background:var(--mist);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:48px;padding-block:44px;margin-top:40px}
+.pfoot h4{font-size:15px;margin-bottom:6px}
+.pfoot p{font-size:15px;color:var(--mute)}
+.pfoot .q{font-size:22px;font-weight:700;color:var(--navy);line-height:1.3}
+
+/* ---------- Admin ---------- */
+.atop{background:var(--navy);color:#fff;display:flex;align-items:center;gap:32px;height:68px}
+.atop .mark{color:#fff}.atop .mark small{color:#b8c4de}
+.atop a.l{color:#dfe6f5;text-decoration:none;font-weight:700;padding:22px 0}
+.atop a.l.on{color:#fff;box-shadow:inset 0 -4px 0 var(--sun)}
+.who{display:flex;align-items:center;gap:10px;font-size:14px;color:#dfe6f5;border-left:1px solid #2c4280;padding-left:24px}
+.who b{width:34px;height:34px;border-radius:50%;background:var(--sun);color:var(--navy);display:grid;place-items:center;font-size:14px}
+.apage{padding-block:32px 48px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start;background:#f7f9fc;min-height:760px}
+.ahead{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:20px;flex-wrap:wrap}
+.ahead h1{font-size:40px;letter-spacing:-.015em;line-height:1.1}
+.ahead p{color:var(--mute);margin-top:4px}
+.ahead .acts{display:flex;gap:10px}
+.tools{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.search{flex:1;min-width:240px;height:44px;border:1.5px solid #8a94a8;border-radius:8px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--mute)}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg span{padding:10px 14px;font-weight:700;font-size:15px;color:var(--mute);border-right:1.5px solid var(--line)}
+.seg span:last-child{border-right:0}
+.seg span.on{background:var(--mist);color:var(--blue)}
+.tablebox{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:700;padding:12px 14px;border-bottom:1.5px solid var(--line);background:#fbfcfe}
+td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.sel td{background:#f0f4fd}
+tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--blue)}
+.ev{display:flex;align-items:center;gap:12px}
+.ev img{width:64px;height:48px;object-fit:cover;border-radius:5px;flex:none}
+.ev b{display:block}.ev small{color:var(--mute);font-size:14px}
+td.nw{white-space:nowrap}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:sticky;top:0}
+.panel img{display:block;width:100%;height:230px;object-fit:cover}
+.pbody{padding:20px 22px 22px}
+.pbody h2{font-size:24px;line-height:1.2;margin:8px 0 4px}
+.pbody>p{color:var(--mute);font-size:15px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:16px 0;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;font-weight:700}
+.note{background:var(--mist);border-radius:8px;padding:12px 14px;font-size:15px;margin-bottom:18px}
+.pacts{display:flex;gap:10px}
+.pacts .btn{flex:1;justify-content:center}
+
+/* ---------- Field ---------- */
+.fpage{padding-block:36px 56px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:40px;align-items:start;min-height:760px}
+.offline{display:flex;gap:14px;align-items:center;background:var(--warnbg);border:1.5px solid #e9c77d;border-radius:10px;padding:14px 18px;margin-bottom:28px;font-size:17px}
+.offline svg{flex:none}
+.fhello h1{font-size:44px;letter-spacing:-.015em;line-height:1.08}
+.fhello p{color:var(--mute);font-size:18px;margin:6px 0 24px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tile{position:relative;text-align:left;border-radius:14px;min-height:270px;padding:28px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;border:2px solid var(--blue);background:#fff;color:var(--ink)}
+.tile .ic{position:absolute;top:28px;left:28px;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;background:var(--mist)}
+.tile strong{font-size:32px;line-height:1.1;letter-spacing:-.01em}
+.tile span{font-size:17px;color:var(--mute)}
+.tile.add{background:var(--blue);color:#fff}
+.tile.add span{color:#dfe6f5}
+.tile.add .ic{background:var(--sun)}
+.recent{margin-top:36px}
+.recent h2{font-size:22px;margin-bottom:12px}
+.rlist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.rcard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.rcard img{display:block;width:100%;height:130px;object-fit:cover}
+.rcard div{padding:12px 14px}
+.rcard b{display:block;font-size:16px}
+.rcard small{display:block;color:var(--mute);font-size:14px;margin-bottom:8px}
+.rail{background:var(--mist);border-radius:12px;padding:22px}
+.rail h2{font-size:20px;margin-bottom:4px}
+.rail>p{color:var(--mute);font-size:15px;margin-bottom:14px}
+.q li{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.q{padding:0;margin:0 0 18px}
+.q img{width:52px;height:52px;border-radius:6px;object-fit:cover;flex:none}
+.q b{display:block;font-size:15px}.q small{color:var(--mute);font-size:14px}
+.meter{height:10px;border-radius:999px;background:#d6deec;overflow:hidden;margin:6px 0 8px}
+.meter i{display:block;height:100%;width:0;background:var(--green)}
+.rail .tip{font-size:14px;color:var(--mute);margin-top:14px}
+
+.tabbar{display:none}
+@media(max-width:600px){
+.board-label{display:none}
+.screen{margin:0}
+#field .wrap{padding-left:16px;padding-right:16px}
+#field .atop{height:60px;gap:12px}
+#field .atop nav{display:none!important}
+#field .mark small{display:none}
+.rail{display:none}
+#field .who{border:0;padding:0}
+#field .who span{display:none}
+#field .mark{font-size:18px}
+.fpage{grid-template-columns:minmax(0,1fr);gap:20px;padding-block:16px 96px;min-height:0}
+.offline{font-size:15px;padding:12px 14px;margin-bottom:18px;gap:10px;align-items:flex-start}
+.fhello h1{font-size:30px}
+.fhello p{font-size:16px;margin:4px 0 16px}
+.tiles{gap:12px}
+.tile{min-height:190px;padding:16px;border-radius:12px}
+.tile{justify-content:flex-start}
+.tile .ic{position:static;width:52px;height:52px;border-radius:12px;margin-bottom:auto}
+.tile strong{font-size:22px}
+.tile span{font-size:14px;line-height:1.4}
+.recent{margin-top:24px}
+.recent h2{font-size:19px}
+.rlist{grid-template-columns:minmax(0,1fr);gap:10px}
+.rcard{display:grid;grid-template-columns:88px minmax(0,1fr)}
+.rcard img{height:100%;min-height:88px}
+.rcard div{padding:10px 12px}
+.tabbar{display:grid;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--mute);text-decoration:none;min-height:48px;justify-content:center}
+.tabbar a.on{color:var(--blue)}
+.tabbar a b{width:28px;height:4px;border-radius:2px;background:transparent}
+.tabbar a.on b{background:var(--sun)}
+}
+</style>
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#1b3a8c"/><path d="M1 26c8-7 22-9 38-4v4c-14-4-27-2-37 5z" fill="#f2c230"/><path d="M3 31c9-6 21-7 34-3-3 6-10 11-17 11-8 0-14-4-17-8z" fill="#1e7b45"/><circle cx="27" cy="12" r="5" fill="#fff"/><circle cx="27" cy="12" r="1.8" fill="#f2c230"/></symbol>
+  <symbol id="ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.2l2.2 2.2 4.8-4.8" stroke="#fff" stroke-width="2" fill="none"/></symbol>
+  <symbol id="rev" viewBox="0 0 16 16"><path d="M8 1l7.5 13h-15z" fill="currentColor"/><rect x="7.1" y="5.5" width="1.8" height="4.5" fill="#fff"/><rect x="7.1" y="11" width="1.8" height="1.8" fill="#fff"/></symbol>
+</svg>
+
+<!-- ================= ABOUT ================= -->
+<p class="board-label">About · public site</p>
+<section class="screen" id="about">
+  <nav class="pnav wrap" aria-label="Main">
+    <a class="mark" href="#"><svg width="40" height="40"><use href="#logo"/></svg><span>Solomon Rise &amp; Care<small>Rising together, caring forever</small></span></a>
+    <a class="l on" href="#" aria-current="page">About</a><a class="l" href="#">Impact</a><a class="l" href="#">Stories</a>
+    <a class="btn sun" href="#">Donate</a>
+  </nav>
+  <div class="hero"><img src="img/hero.webp" alt="SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach" width="1440" height="605"></div>
+  <div class="stripe"></div>
+  <div class="band wrap">
+    <h1>Rising together, caring forever.</h1>
+    <div>
+      <p>Solomon Rise &amp; Care helps families in the Solomon Islands live with dignity, faith and self-reliance, one family at a time.</p>
+      <div class="acts"><a class="btn sun" href="#">Donate</a><a class="btn ghost" href="#">See our impact</a></div>
+    </div>
+  </div>
+  <div class="intro wrap">
+    <h2>Three ways we help families</h2>
+    <p>Local Church leaders and Relief Society sisters tell us which families need help most. Local SRCA crews do the work, so every project also creates a job in the community.</p>
+  </div>
+  <div class="wrap">
+    <article class="pillar">
+      <div class="media"><img src="img/edu.webp" alt="Students in green school uniforms with SRCA staff outside their school" width="900" height="675"></div>
+      <div class="ptext">
+        <h3><i style="background:var(--blue)"></i>Education</h3>
+        <p class="fact">977 children in school this year</p>
+        <p>We pay school fees from nursery to Form 7, so no child stays home because their family can't pay.</p>
+        <ul><li>Tuition through Church P-13 funds</li><li>Uniforms and books for families with no income</li><li>Mentoring toward higher education and trades</li></ul>
+        <a class="btn" href="#">See education projects</a>
+      </div>
+    </article>
+    <article class="pillar flip">
+      <div class="media pair">
+        <figure><img src="img/before.webp" alt="A family's home before repair: rusted iron walls leaning on a broken frame" width="600" height="450"><figcaption>Before</figcaption></figure>
+        <figure><img src="img/after.webp" alt="The same family's home after repair: raised blue house with a new roof and veranda" width="600" height="450"><figcaption>After</figcaption></figure>
+      </div>
+      <div class="ptext">
+        <h3><i style="background:var(--green)"></i>Basic needs</h3>
+        <p class="fact">105 WASH stations built</p>
+        <p>Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.</p>
+        <ul><li>Water tanks and washing sinks for 450+ people</li><li>Home repairs and cyclone reinforcement</li><li>Food support for 65 widows and single mothers</li></ul>
+        <a class="btn" href="#">See basic needs projects</a>
+      </div>
+    </article>
+    <article class="pillar">
+      <div class="media"><img src="img/jobs.webp" alt="Women taking a small business class around a table in the SRCA office" width="900" height="675"></div>
+      <div class="ptext">
+        <h3><i style="background:var(--sun)"></i>Job creation</h3>
+        <p class="fact">110 local people employed</p>
+        <p>A job first, then a business. Local crews build every tank and home, and small business classes help people start their own work.</p>
+        <ul><li>Paid local build and repair crews</li><li>Small business classes in Honiara</li><li>Women's café and farming pilots</li></ul>
+        <a class="btn" href="#">See job creation projects</a>
+      </div>
+    </article>
+  </div>
+  <footer class="pfoot wrap">
+    <p class="q">Together, we rise with dignity and care with compassion.</p>
+    <div><h4>Visit</h4><p>Unit F, ACE Compound<br>Kukum Highway, Honiara</p></div>
+    <div><h4>Contact</h4><p>+677 715 0132<br>solomonriseandcare@gmail.com</p></div>
+  </footer>
+</section>
+
+<!-- ================= ADMIN EVENTS ================= -->
+<p class="board-label">Admin Events · staff site</p>
+<section class="screen" id="admin">
+  <header class="atop wrap">
+    <a class="mark" href="#"><svg width="36" height="36"><use href="#logo"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
+    <nav style="display:flex;gap:28px" aria-label="Admin"><a class="l" href="#">Donors</a><a class="l on" href="#" aria-current="page">Events</a><a class="l" href="#">Blog (Edit)</a></nav>
+    <div class="who"><b>MT</b><span>Mere T.<br>Editor · MFA on</span></div>
+  </header>
+  <div class="stripe" style="height:6px"></div>
+  <div class="apage wrap">
+    <div>
+      <div class="ahead">
+        <div><h1>Events</h1><p>Records sent in by field officers. Check new ones before they reach donor reports.</p></div>
+        <div class="acts"><button class="btn solid">+ Add records</button><button class="btn">Edit records</button></div>
+      </div>
+      <div class="tools">
+        <div class="search"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="7.5" cy="7.5" r="6" stroke="#4a5468" stroke-width="2" fill="none"/><path d="M12 12l5 5" stroke="#4a5468" stroke-width="2"/></svg>Search by place, officer or event</div>
+        <div class="seg" role="group" aria-label="Filter"><span>All 24</span><span class="on">Needs review 2</span><span>Synced 22</span></div>
+      </div>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>Field event</th><th>Pillar</th><th>Officer</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <aside class="panel" aria-label="Selected record">
+      <img src="img/tank3.webp" alt="New water tank and washing sink beside a family's home" width="800" height="600">
+      <div class="pbody">
+        <span class="chip rev"><svg width="14" height="14"><use href="#rev"/></svg>Needs review</span>
+        <h2>Water tank install</h2>
+        <p>Tuvaruhu, Honiara · 28 Nov</p>
+        <dl><dt>Pillar</dt><dd>Basic needs</dd><dt>People served</dt><dd>9</dd><dt>Officer</dt><dd>Lina K.</dd><dt>Photos</dt><dd>3</dd></dl>
+        <p class="note">"Tank and sink done. Family asked for a second tap near the garden."</p>
+        <div class="pacts"><button class="btn solid">Approve record</button><button class="btn">Edit</button></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= FIELD PORTAL ================= -->
+<p class="board-label">Field Agent Portal · offline app</p>
+<section class="screen" id="field">
+  <header class="atop wrap">
+    <a class="mark" href="#"><svg width="36" height="36"><use href="#logo"/></svg><span>SRCA Field<small>Works without signal</small></span></a>
+    <nav style="display:flex;gap:28px" aria-label="Field"><a class="l on" href="#" aria-current="page">Home</a><a class="l" href="#">My events</a></nav>
+    <div class="who"><b>LK</b><span>Lina K.<br>Field officer</span></div>
+  </header>
+  <div class="stripe" style="height:6px"></div>
+  <div class="fpage wrap">
+    <div>
+      <div class="offline" role="status"><svg width="28" height="28" viewBox="0 0 28 28"><path d="M3 10c6-6 16-6 22 0M7 14c4-4 10-4 14 0M11 18c2-2 4-2 6 0" stroke="#8a4b00" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="14" cy="22" r="2" fill="#8a4b00"/><path d="M4 4l20 20" stroke="#8a4b00" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>You're offline.</b> Keep working. New events and photos are saved on this device and upload when you have signal.</span></div>
+      <div class="fhello"><h1>Morning, Lina</h1><p>Tuvaruhu route · Tuesday 1 December</p></div>
+      <div class="tiles">
+        <button class="tile"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><rect x="4" y="5" width="22" height="4" rx="1" fill="#1b3a8c"/><rect x="4" y="13" width="22" height="4" rx="1" fill="#1b3a8c"/><rect x="4" y="21" width="14" height="4" rx="1" fill="#1b3a8c"/></svg></span><strong>View CRM fields</strong><span>Families, sites and projects. Last updated 28 Nov.</span></button>
+        <button class="tile add"><span class="ic"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 5v20M5 15h20" stroke="#0f2557" stroke-width="4" stroke-linecap="round"/></svg></span><strong>Add new event</strong><span>Take photos and notes. Saved even with no signal.</span></button>
+      </div>
+      <div class="recent"><h2>Your recent events</h2><div class="rlist" id="recent"></div></div>
+    </div>
+    <aside class="rail" aria-label="Upload queue">
+      <h2>Waiting to upload</h2>
+      <p>2 events · 5 photos · 1.4 MB</p>
+      <ul class="q">
+        <li><img src="img/tank.webp" alt="" width="52" height="52"><span><b>Water tank install</b><small>Tuvaruhu · 3 photos</small></span></li>
+        <li><img src="img/build.webp" alt="" width="52" height="52"><span><b>Home frame raised</b><small>White River · 2 photos</small></span></li>
+      </ul>
+      <p style="font-size:14px;color:var(--mute)">Last upload 28 Nov, 4:10 PM</p>
+      <p class="tip">Photos are shrunk on your phone before upload, so they use less data.</p>
+    </aside>
+  </div>
+  <nav class="tabbar" aria-label="Field app"><a class="on" href="#" aria-current="page"><b></b>Home</a><a href="#"><b></b>My events</a><a href="#"><b></b>Uploads (2)</a></nav>
+</section>
+
+<script>
+{
+const rows=[
+ {img:"tank",t:"Water tank install",p:"Tuvaruhu, Honiara",pil:"Basic needs",o:"Lina K.",d:"28 Nov",s:0,sel:1},
+ {img:"class",t:"School fees paid, 14 students",p:"Burns Creek",pil:"Education",o:"Peter A.",d:"27 Nov",s:0},
+ {img:"sink",t:"WASH sink finished",p:"Kukum",pil:"Basic needs",o:"Lina K.",d:"26 Nov",s:1},
+ {img:"build",t:"Home frame raised",p:"White River",pil:"Basic needs",o:"John T.",d:"25 Nov",s:1},
+ {img:"jobs",t:"Small business class",p:"SRCA office, Honiara",pil:"Job creation",o:"Ruth M.",d:"24 Nov",s:1}
+];
+const chip=s=>s?'<span class="chip ok"><svg width="14" height="14"><use href="#ok"/></svg>Synced</span>':'<span class="chip rev"><svg width="14" height="14"><use href="#rev"/></svg>Needs review</span>';
+document.getElementById('rows').innerHTML=rows.map(r=>`<tr${r.sel?' class="sel"':''}><td><div class="ev"><img src="img/${r.img}.webp" alt="" width="64" height="48"><span><b>${r.t}</b><small>${r.p}</small></span></div></td><td>${r.pil}</td><td class="nw">${r.o}</td><td class="nw">${r.d}</td><td>${chip(r.s)}</td></tr>`).join('');
+const rec=[{img:"tank",t:"Water tank install",p:"Tuvaruhu · 28 Nov",s:0},{img:"build",t:"Home frame raised",p:"White River · 25 Nov",s:0},{img:"sink",t:"WASH sink finished",p:"Kukum · 26 Nov",s:1}];
+document.getElementById('recent').innerHTML=rec.map(r=>`<div class="rcard"><img src="img/${r.img}.webp" alt=""><div><b>${r.t}</b><small>${r.p}</small>${r.s?chip(1):'<span class="chip rev"><svg width="14" height="14"><use href="#rev"/></svg>Waiting to upload</span>'}</div></div>`).join('');
+}
+</script>
+
+</body>
+</html>
