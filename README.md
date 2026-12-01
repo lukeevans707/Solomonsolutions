@@ -75,7 +75,17 @@ Staff and field agents sign in with Google (`lib/auth.js`). Google proves who so
 | `viewer` | Staff portal, read-only (form posts are blocked) |
 | `field` | Field app (`/field`), with a 30-day session for offline work |
 
-- **Give someone access:** `npm run staff:add -- person@example.com editor "First Last"`. They then sign in with the Google account for that email; their Google ID is linked on first sign-in. Turn access off (nothing is deleted): `npm run staff:add -- person@example.com off`.
+- **Give someone access:** admins use **Staff access** (`/admin/staff`) in the admin portal to:
+  - add a person, by email, name and role
+  - change a role
+  - turn access off or on (nothing is deleted)
+
+  The person then signs in with the Google account for that email; their Google ID is linked on first sign-in. The same rules apply from the command line: `npm run staff:add -- person@example.com editor "First Last"` (or `… off`).
+- **Safeguards:**
+  - There must always be at least one active admin.
+  - Admins can't change their own access.
+  - A changed role or turned-off access signs that person out right away.
+  - Every change is logged with who made it (server log / CloudWatch, prefixed `[staff-access]`).
 - **First admin:** `StaffAccount` starts empty. Put your email in `ADMIN_EMAILS` (`.env` locally, or the `srca-0203/app` secret on AWS) and sign in once; your account is created as admin. Remove the email afterwards.
 - **Local setup:**
   - Run `bash scripts/set-google-env.sh` to save the Google client ID and secret to `.env`.
