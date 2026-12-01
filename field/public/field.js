@@ -7,6 +7,24 @@
   window.addEventListener('offline', updateOnline);
   updateOnline();
 
+  // Offline support. Service workers only run on HTTPS (or localhost), so on
+  // the plain-HTTP Beanstalk URL this quietly does nothing; the queue in
+  // outbox.js still works while the page stays open.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/field/sw.js', { scope: '/field/' }).catch(function () {});
+    // The worker tells open pages when it has uploaded something in the background.
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'outbox-changed') window.dispatchEvent(new CustomEvent('outbox-changed'));
+    });
+  }
+  // Upload anything waiting whenever the app is opened or the signal comes
+  // back. The visit page does its own syncing (visit.js) so it can show progress.
+  if (window.SRCAOutbox && !document.getElementById('visit-form')) {
+    const trySync = () => { if (navigator.onLine) window.SRCAOutbox.sync().catch(() => {}); };
+    window.addEventListener('online', trySync);
+    trySync();
+  }
+
   // Event form: default the date to today on this phone.
   const dateInput = document.querySelector('[data-default-today]');
   if (dateInput && !dateInput.value) {

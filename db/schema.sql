@@ -12,6 +12,7 @@
 --     automatically, and the CRM and field screens join on these columns.
 --   * Fixed the spelling of BeneficiaryMessenger and StaffMessenger.
 --   * Added StaffAccount and session for Google sign-in (see the end of the file).
+--   * Added the field visit columns and checklist tables (migration 003).
 -- Unquoted names are folded to lowercase by PostgreSQL (DonorID -> donorid).
 -- Knex queries should use the lowercase names.
 --
@@ -91,8 +92,18 @@ CREATE TABLE FieldEntry (
     FieldEntryPhotoConsentSignature TEXT,
     FieldEntryReviewStatus TEXT,
     FieldEntryReceiptPath TEXT,
-    FieldEntrySpendAmount NUMERIC(12, 2)
+    FieldEntrySpendAmount NUMERIC(12, 2),
+    -- Field visit form (migration 003). The client ID is made on the phone so
+    -- an entry uploaded twice on a patchy connection is stored once.
+    FieldEntryClientID UUID,
+    FieldEntryLatitude NUMERIC(8, 5),
+    FieldEntryLongitude NUMERIC(8, 5),
+    FieldEntryStoryConsent BOOLEAN NOT NULL DEFAULT FALSE,
+    FieldEntryGuardianConsent BOOLEAN NOT NULL DEFAULT FALSE,
+    FieldEntryRecordedAt TIMESTAMPTZ,
+    FieldEntryReceivedAt TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX fieldentry_clientid_uq ON FieldEntry (FieldEntryClientID);
 
 CREATE TABLE FieldEntryBeneficiary (
     FieldEntryID INTEGER NOT NULL REFERENCES FieldEntry(FieldEntryID),
@@ -162,3 +173,24 @@ CREATE TABLE session (
     expire TIMESTAMP(6) NOT NULL
 );
 CREATE INDEX session_expire_idx ON session (expire);
+
+-- ---------------------------------------------------------------------------
+-- Field visit checklists (WASH and schooling). One row per answer keeps this
+-- in 3NF and lets reports group by question. The questions themselves are
+-- inserted by db/migrations/003_field_visits.sql, which is safe to run on a
+-- fresh database right after this file.
+-- ---------------------------------------------------------------------------
+CREATE TABLE ChecklistItem (
+    ChecklistItemCode TEXT PRIMARY KEY,
+    ChecklistName TEXT NOT NULL CHECK (ChecklistName IN ('WASH', 'Schooling')),
+    ChecklistItemPrompt TEXT NOT NULL,
+    ChecklistItemSortOrder INTEGER NOT NULL
+);
+
+CREATE TABLE FieldEntryChecklistAnswer (
+    FieldEntryID INTEGER NOT NULL REFERENCES FieldEntry(FieldEntryID),
+    ChecklistItemCode TEXT NOT NULL REFERENCES ChecklistItem(ChecklistItemCode),
+    ChecklistAnswer TEXT NOT NULL CHECK (ChecklistAnswer IN ('yes', 'no', 'na')),
+    PRIMARY KEY (FieldEntryID, ChecklistItemCode)
+);
+CREATE INDEX fieldentrychecklistanswer_code_idx ON FieldEntryChecklistAnswer (ChecklistItemCode);

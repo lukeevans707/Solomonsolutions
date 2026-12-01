@@ -7,11 +7,22 @@
 const path = require('path');
 const express = require('express');
 const display = require('../lib/display');
+const { getDb } = require('../lib/db');
+const { putFile } = require('../lib/storage');
+const visits = require('./visits');
 
 const router = express.Router();
 const view = (name) => path.join(__dirname, 'views', `${name}.ejs`);
 
 router.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+// The service worker is served from /field/ (not /field/static/) because a
+// worker can only control pages at or below its own URL. no-cache makes the
+// phone check for a new version on every visit; the worker itself decides
+// what to cache.
+router.get('/sw.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
 router.get('/manifest.webmanifest', (req, res) => {
   res.type('application/manifest+json').sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
 });
@@ -121,5 +132,132 @@ router.post('/events', (req, res) => {
   // with the recorded-by agent, so staff can approve it in the admin portal.
   res.render(view('event-new'), eventFormLocals(values, [], 'Development note: the event form works, but saving to the database isn\'t connected yet, so this event wasn\'t stored.'));
 });
+
+// ---------- Field visits (WASH + schooling checklists) ----------
+// Projects for the dropdown. A missing or unreachable database just means an
+// empty list; the visit can still be recorded and queued on the phone.
+async function loadProjects() {
+  const dbp = getDb();
+  if (!dbp) return [];
+  try {
+    const db = await dbp;
+    const rows = await db('project').select('projectid', 'projectname').orderBy('projectname');
+    return rows.map((r) => ({ id: r.projectid, name: r.projectname }));
+  } catch (err) {
+    console.error('Could not load projects for the visit form:', err.message);
+    return [];
+  }
+}
+
+function visitFormLocals(values, errors, notice, projects) {
+  return {
+    title: 'New visit',
+    tab: 'visit',
+    pageScript: 'visit.js',
+    checklists: visits.CHECKLISTS,
+    answerOptions: visits.ANSWERS,
+    maxPhotos: visits.MAX_PHOTOS,
+    projects,
+    values,
+    errors,
+    notice,
+    savedOk: false,
+  };
+}
+
+// A fresh form. The client ID here is only used when the phone has no
+// JavaScript (the plain form post). With JavaScript, visit.js replaces it
+// with a new ID every time the form is opened or saved, because the service
+// worker may show this same cached HTML many times.
+function blankVisit() {
+  return { clientId: visits.newClientId(), date: '', checks: [], answers: {} };
+}
+
+router.get('/visits/new', async (req, res) => {
+  const locals = visitFormLocals(blankVisit(), [], null, await loadProjects());
+  locals.savedOk = req.query.saved === '1';
+  res.render(view('visit-new'), locals);
+});
+
+// The urlencoded form sends each answer as its own field (a_<code>); gather
+// them into the same shape the JSON API uses before validating.
+function visitFromForm(body) {
+  const answers = {};
+  visits.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
+  return { ...body, answers };
+}
+
+// No-JavaScript path: post the form, save straight to the database.
+router.post('/visits', async (req, res) => {
+  const projects = await loadProjects();
+  const { values, errors } = visits.validateVisit(visitFromForm(req.body));
+  if (errors.length) return res.status(400).render(view('visit-new'), visitFormLocals(values, errors, null, projects));
+
+  const dbp = getDb();
+  if (!dbp) {
+    return res.status(503).render(view('visit-new'), visitFormLocals(values, [], 'Development note: the database isn\'t connected here, so this visit wasn\'t stored.', projects));
+  }
+  try {
+    await visits.saveVisit(await dbp, values);
+  } catch (err) {
+    console.error('Saving a field visit failed:', err);
+    return res.status(500).render(view('visit-new'), visitFormLocals(values, ['The visit couldn\'t be saved. Please try again.'], null, projects));
+  }
+  // Post/redirect/get, so refreshing the page can't post the visit again.
+  res.redirect(303, '/field/visits/new?saved=1');
+});
+
+// ---------- Sync API used by the offline queue (field/public/outbox.js) ----------
+const api = express.Router();
+api.use(express.json({ limit: '64kb' }));
+
+// Status codes are chosen for the phone's retry logic:
+//   201/200 = stored (200 means it was already stored: a safe duplicate),
+//   400     = the entry itself is wrong; retrying won't help, show the agent,
+//   503/500 = server or database problem; keep it queued and retry later.
+api.post('/visits', async (req, res) => {
+  const { values, errors } = visits.validateVisit(req.body);
+  if (errors.length) return res.status(400).json({ errors });
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    const result = await visits.saveVisit(await dbp, values);
+    res.status(result.duplicate ? 200 : 201).json(result);
+  } catch (err) {
+    console.error('Sync of a field visit failed:', err);
+    res.status(500).json({ error: 'Could not save' });
+  }
+});
+
+// One photo per request: on slow 3G a failed upload only re-sends that photo.
+// PUT with the photo's own client ID makes the upload idempotent too.
+api.put('/visits/:clientId/photos/:photoId',
+  express.raw({ type: ['image/jpeg', 'image/webp'], limit: '3mb' }),
+  async (req, res) => {
+    const { clientId, photoId } = req.params;
+    if (!visits.UUID_RE.test(photoId)) return res.status(400).json({ error: 'Bad photo ID' });
+    const image = visits.sniffImage(req.body);
+    if (!image) return res.status(400).json({ error: 'Photos must be JPEG or WebP' });
+
+    const dbp = getDb();
+    if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+    try {
+      const db = await dbp;
+      const entry = await visits.findPendingByClientId(db, clientId);
+      // 404 = the visit itself hasn't arrived yet; the phone tries again later.
+      if (!entry) return res.status(404).json({ error: 'Visit not found' });
+      const key = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}.${image.ext}`;
+      await putFile(key, req.body, image.type);
+      await visits.savePhotoRecord(db, entry.fieldentryid, key);
+      res.status(201).json({ ok: true });
+    } catch (err) {
+      console.error('Photo upload failed:', err);
+      res.status(500).json({ error: 'Could not save photo' });
+    }
+  });
+
+// TODO(auth): require a signed-in field agent for these routes. Until then
+// anything posted here is held as "pending" and can't go public without staff review.
+router.use('/api', api);
 
 module.exports = router;
