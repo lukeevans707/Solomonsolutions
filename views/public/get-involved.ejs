@@ -1,0 +1,123 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Get involved</h1>
+  <p>Choose the path that fits you. Each one ends at the same short form, and a real person on our team will reply.</p>
+</section>
+
+<section class="block wrap" aria-labelledby="paths">
+  <h2 class="sr-only" id="paths">Ways to help</h2>
+  <div class="cards four">
+    <% paths.forEach(p => { %>
+      <article class="card path"><div class="body">
+        <h3><%= p.title %></h3>
+        <p><%= p.text %></p>
+        <a class="btn <%= values.inquiryType === p.type ? 'solid' : '' %>" href="/get-involved?type=<%= p.type %>#inquiry">Start here</a>
+      </div></article>
+    <% }) %>
+  </div>
+</section>
+
+<section class="block wrap" aria-labelledby="contact-us">
+  <div class="split">
+    <div>
+      <h2 class="sec-title" id="inquiry">Send us a message</h2>
+      <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
+
+      <% if (errors.length) { %>
+        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+      <% } %>
+
+      <form class="form" method="post" action="/get-involved#inquiry" novalidate>
+        <input type="hidden" name="sourcePage" value="/get-involved<%= values.inquiryType ? '?type=' + values.inquiryType : '' %>">
+
+        <div class="field">
+          <label for="inquiryType">I am a <span class="req">*</span></label>
+          <select id="inquiryType" name="inquiryType" required>
+            <option value="">Choose one</option>
+            <% options.INQUIRY_TYPES.forEach(t => { %><option value="<%= t.value %>" <%= values.inquiryType === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" required value="<%= values.name || '' %>"></div>
+          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
+          <div class="field" data-show-for="funder university business other">
+            <label for="organization">Organization and role <span class="req">*</span></label>
+            <input id="organization" name="organization" type="text" autocomplete="organization" value="<%= values.organization || '' %>">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="country">Country <span class="req">*</span></label>
+          <select id="country" name="country" required>
+            <option value="">Choose a country</option>
+            <% options.COUNTRIES.forEach(c => { %><option <%= values.country === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+        </div>
+
+        <fieldset class="field">
+          <legend>Pillars you're interested in <span class="req">*</span></legend>
+          <div class="checks"><% options.PILLARS.forEach(p => { %><label class="check"><input type="checkbox" name="pillars" value="<%= p %>" <%= (values.pillars || []).includes(p) ? 'checked' : '' %>><%= p %></label><% }) %></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend>Type of support <span class="req">*</span></legend>
+          <div class="checks"><% options.SUPPORT_TYPES.forEach(s => { %><label class="check"><input type="checkbox" name="supportTypes" value="<%= s %>" <%= (values.supportTypes || []).includes(s) ? 'checked' : '' %>><%= s %></label><% }) %></div>
+        </fieldset>
+
+        <div class="field" data-show-for="donor funder">
+          <label for="givingRange">Giving range <span class="req">*</span></label>
+          <select id="givingRange" name="givingRange">
+            <option value="">Choose a range</option>
+            <% options.GIVING_RANGES.forEach(g => { %><option <%= values.givingRange === g ? 'selected' : '' %>><%= g %></option><% }) %>
+          </select>
+        </div>
+
+        <div class="field" data-show-for="university">
+          <label for="university">University and program <span class="req">*</span></label>
+          <input id="university" name="university" type="text" value="<%= values.university || '' %>">
+        </div>
+
+        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
+
+        <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>>Send me SRCA's newsletter</label>
+        <label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this inquiry <span class="req">*</span></label>
+
+        <div><button class="btn solid" type="submit">Send message</button></div>
+      </form>
+    </div>
+
+    <aside class="panel-box" style="align-self:start">
+      <h3 id="contact-us">Contact us directly</h3>
+      <p style="margin-bottom:12px"><b>Your contact person:</b> <span class="<%= display.isMissing(contact.namedContact) ? 'missing' : '' %>"><%= display.text(contact.namedContact, 'Name to be added') %></span></p>
+      <p><b>Phone</b><br><a href="tel:<%= contact.phone.replace(/\s/g,'') %>"><%= contact.phone %></a></p>
+      <p style="margin-top:10px"><b>Email</b><br><a href="mailto:<%= contact.email %>"><%= contact.email %></a></p>
+      <p style="margin-top:10px"><b>Office</b><br><% contact.addressLines.forEach(l => { %><%= l %><br><% }) %></p>
+    </aside>
+  </div>
+</section>
+
+<script>
+  // Show only the fields that apply to the chosen inquiry type.
+  // Without JavaScript every field stays visible, and the server still validates.
+  (function () {
+    const select = document.getElementById('inquiryType');
+    const blocks = document.querySelectorAll('[data-show-for]');
+    function update() {
+      blocks.forEach((el) => {
+        const show = el.dataset.showFor.split(' ').includes(select.value);
+        el.hidden = !show;
+      });
+    }
+    select.addEventListener('change', update);
+    update();
+  })();
+</script>
+
+<%- include('../partials/public-footer') %>

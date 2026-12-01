@@ -1,0 +1,11 @@
+</main>
+<footer class="pfoot wrap">
+  <div>
+    <p class="q">Together, we rise with dignity and care with compassion.</p>
+    <p class="links" style="margin-top:14px"><a href="/get-involved">Contact us</a><a href="/accountability">Accountability</a><a href="/staff/login">Staff login</a></p>
+  </div>
+  <div><h4>Visit</h4><p><% contact.addressLines.forEach(line => { %><%= line %><br><% }) %></p></div>
+  <div><h4>Contact</h4><p><a href="tel:<%= contact.phone.replace(/\s/g,'') %>"><%= contact.phone %></a><br><a href="mailto:<%= contact.email %>"><%= contact.email %></a></p></div>
+</footer>
+</body>
+</html>

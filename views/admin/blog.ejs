@@ -1,0 +1,34 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<div class="ahead">
+  <div><h1>Blog (Edit)</h1><p>Write success stories for the public home page. Stories are saved as drafts, then published by an editor or admin.</p></div>
+  <div class="acts"><a class="btn solid" href="/admin/blog/new">+ New story</a></div>
+</div>
+
+<div class="admin-grid">
+  <div class="tablebox" style="padding:4px 18px">
+    <% const rows = display.list(posts); %>
+    <% if (rows.length === 0) { %>
+      <div style="padding:36px 0;text-align:center;color:var(--mute)"><strong style="display:block;color:var(--ink);font-size:17px">No stories yet</strong>Write the first success story with “New story”.</div>
+    <% } else { %>
+      <ul class="postlist">
+        <% rows.forEach(p => { %>
+          <li>
+            <span><b><%= display.text(p.title, 'Untitled story') %></b><br><small style="color:var(--mute)"><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
+            <span style="display:flex;gap:10px;align-items:center">
+              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Draft</span><% } %>
+              <a class="btn" href="/admin/blog/<%= p.id %>/edit">Edit</a>
+            </span>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </div>
+  <aside class="aside-box">
+    <h2>Before you publish</h2>
+    <p>Every story and photo needs a record of who gave consent and when. Photos of children need a guardian's consent.</p>
+  </aside>
+</div>
+
+<%- include('../partials/admin-footer') %>

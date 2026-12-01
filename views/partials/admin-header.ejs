@@ -1,0 +1,15 @@
+<body class="admin-body">
+<a class="skip" href="#main">Skip to content</a>
+<%- include('icons') %>
+<header class="atop wrap">
+  <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
+  <nav class="anav" aria-label="Admin">
+    <% [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['blog','/admin/blog','Blog (Edit)']].forEach(([key, href, label]) => { %>
+      <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
+    <% }) %>
+  </nav>
+  <%# Staff sign-in (Google OAuth) isn't connected yet, so there is no user to show. %>
+  <div class="who"><b><%= display.initials(staffUser && staffUser.name) %></b><span><%= display.text(staffUser && staffUser.name, 'Not signed in') %><br><a href="/staff/login">Sign in</a></span></div>
+</header>
+<div class="stripe thin"></div>
+<main id="main" class="apage wrap">

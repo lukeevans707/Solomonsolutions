@@ -1,0 +1,21 @@
+<%# CRM table shell. Column headings are deliberately a placeholder until the ERD is final. %>
+<div class="tablebox">
+  <table>
+    <thead>
+      <tr><th class="placeholder-col" scope="col">Columns will be added once the ERD is final</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody>
+      <% const rows = display.list(records); %>
+      <% if (rows.length === 0) { %>
+        <tr><td class="empty-row" colspan="2"><strong><%= emptyTitle %></strong><%= emptyText %></td></tr>
+      <% } else { %>
+        <% rows.forEach(r => { %>
+          <tr>
+            <td>Record <%= display.text(r.id, '(no ID)') %></td>
+            <td style="text-align:right"><a class="btn" href="<%= editBase %>/<%= r.id %>/edit">Edit</a></td>
+          </tr>
+        <% }) %>
+      <% } %>
+    </tbody>
+  </table>
+</div>

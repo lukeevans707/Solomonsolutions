@@ -1,0 +1,12 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Thank you<%= display.isMissing(name) ? '' : ', ' + name %>.</h1>
+  <p>Your message has been sent to the SRCA team. A staff member will reply by email.</p>
+</section>
+<section class="block wrap">
+  <div class="devnote" role="note"><svg width="18" height="18" aria-hidden="true" style="color:var(--blue);flex:none;margin-top:3px"><use href="#info"/></svg><span><b>Development note:</b> the form checks your answers, but inquiries aren't saved to the database yet.</span></div>
+  <a class="btn" href="/">Back to home</a>
+</section>
+<%- include('../partials/public-footer') %>
