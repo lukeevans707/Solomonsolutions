@@ -118,8 +118,6 @@ body:has(.pillar-dialog[open]) { overflow: hidden; }
 }
 @media (max-height: 600px) { .pillar-dialog-content img { max-height: 30vh; max-height: 30dvh; } }
 .pillar-dialog .pillar-dialog-content p { margin: 12px 0 0; font-size: 16px; line-height: 1.45; }
-.pillar-dialog-content .pillar-story-fact { padding: 8px 10px; background: var(--mist); border-radius: 8px; }
-.pillar-dialog-content p.pillar-story-source, .pillar-example .pillar-story-source { margin-top: 6px; font-size: 14px; }
 
 .pillar-example { box-sizing: content-box; max-width: 720px; margin-inline: auto; padding-top: 24px; padding-bottom: 48px; }
 .pillar-example h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 12px 0 20px; }
