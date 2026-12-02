@@ -7,11 +7,15 @@ document.addEventListener('click', function (e) {
   if (!btn) return;
   var el = document.getElementById(btn.getAttribute('data-copy'));
   if (!el) return;
-  var done = function () {
+  var status = function (message) {
     var live = document.getElementById('copy-status');
-    if (live) { live.textContent = 'Copied.'; setTimeout(function () { live.textContent = ''; }, 2500); }
+    if (live) { live.textContent = message; setTimeout(function () { live.textContent = ''; }, 2500); }
+  };
+  var fallback = function () {
+    el.select();
+    status(document.execCommand('copy') ? 'Copied.' : 'Copy failed. Select and copy the text by hand.');
   };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(el.value).then(done, function () { el.select(); document.execCommand('copy'); done(); });
-  } else { el.select(); document.execCommand('copy'); done(); }
+    navigator.clipboard.writeText(el.value).then(function () { status('Copied.'); }, fallback);
+  } else { fallback(); }
 });

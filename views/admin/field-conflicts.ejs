@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
-<div class="ahead"><div><h1>Field conflicts</h1><p>Review conflicting field event versions and choose which one to publish.</p></div></div>
-<% if (resolved) { %><p class="devnote" role="status">Conflict resolved. All versions and photos remain stored.</p><% } %>
+<div class="ahead"><div><h1>Field records to review</h1><p>Some field events have different versions. Compare them and choose the approved field record.</p></div></div>
+<% if (resolved) { %><p class="devnote" role="status">Record approved. All versions and photos remain stored.</p><% } %>
 <% if (!events.length) { %>
   <div class="empty"><strong>No conflicts to review</strong></div>
 <% } else { %>
@@ -9,7 +9,7 @@
     <% events.forEach(event => { %>
       <li class="formbox" style="max-width:none;margin-bottom:12px;overflow-wrap:anywhere">
         <h2 class="section-title"><a href="/admin/field-conflicts/<%= event.event_id %>"><%= display.text(eventTypeLabel(event.fieldentrytype), 'Field event') %> — <%= display.text(event.fieldentrylocation, 'No site') %></a></h2>
-        <p>Event date: <%= event.fieldentrydate ? display.date(event.fieldentrydate) : 'Not recorded' %> · Revision <%= event.revision %></p>
+        <p>Event date: <%= event.fieldentrydate ? display.date(event.fieldentrydate) : 'Not recorded' %></p>
       </li>
     <% }) %>
   </ul>

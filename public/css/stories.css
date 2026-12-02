@@ -1,6 +1,5 @@
 .story-form { max-width: 900px; }
 .story-form section h2 { margin-top: 0; }
-.story-form textarea { resize: vertical; }
 .story-form #summary { min-height: 0; }
 .story-consent { margin: 2rem 0; padding: 1.25rem; border: 1px solid var(--green); border-radius: 8px; background: var(--mist); }
 .story-consent > legend { padding: 0 .5rem; font-weight: 800; font-size: 1.2rem; }
@@ -12,7 +11,7 @@
 .story-options input, .story-confirm input { width: 20px; height: 20px; flex: none; accent-color: var(--green); }
 .story-options label:has(input:checked), .story-confirm:has(input:checked) { outline: 2px solid var(--green); }
 .story-confirm { align-items: flex-start; }
-.story-errors { border-left: 4px solid #a12622; padding: 1rem; margin-bottom: 1.5rem; background: #fff2f0; }
+.story-errors { border-left: 4px solid var(--error); padding: 1rem; margin-bottom: 1.5rem; background: var(--errorbg); }
 .story-errors ul { margin-bottom: 0; }
 .story-article { max-width: 75ch; padding-top: 2rem; padding-bottom: 4rem; }
 .story-article .story-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }

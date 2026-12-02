@@ -27,7 +27,7 @@
           <li>
             <span><b><%= display.text(p.title, 'Untitled story') %></b><br><small style="color:var(--mute)"><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
             <span style="display:flex;gap:10px;align-items:center">
-              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Withdrawn</span><% } %>
+              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg><%= p.status === 'draft' ? 'Draft' : 'Withdrawn' %></span><% } %>
               <% if (canManageStories) { %><a class="btn" href="/admin/editor/<%= p.id %>/edit">Edit</a><% } %>
             </span>
           </li>

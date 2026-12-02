@@ -17,7 +17,7 @@ const express = require('express');
 const display = require('../lib/display');
 const { getDb } = require('../lib/db');
 const auth = require('../lib/auth');
-const { putFile } = require('../lib/storage');
+const { putFileIfAbsent, getFile } = require('../lib/storage');
 const events = require('./events');
 const audit = require('../lib/audit');
 
@@ -226,8 +226,20 @@ api.put(['/events/:clientId/photos/:photoId', '/visits/:clientId/photos/:photoId
       const entry = await events.findEntryByClientId(db, clientId);
       // 404 = the event itself hasn't arrived yet; the phone tries again later.
       if (!entry) return res.status(404).json({ error: 'Event not found' });
-      const key = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}.${image.ext}`;
-      await putFile(key, req.body, image.type);
+      const base = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}`;
+      const legacy = await db('photo').where('fieldentryid', entry.fieldentryid)
+        .whereIn('fieldentryphotospath', [`${base}.jpg`, `${base}.webp`]).select('fieldentryphotospath');
+      // One key per photo ID, regardless of image format; readers sniff the bytes.
+      let key = `${base}.jpg`;
+      if (legacy.length) {
+        key = null;
+        for (const row of legacy) {
+          if ((await getFile(row.fieldentryphotospath)).equals(req.body)) { key = row.fieldentryphotospath; break; }
+        }
+        if (!key) return res.status(409).json({ error: 'Photo ID already contains different data' });
+      } else if (!await putFileIfAbsent(key, req.body, image.type)) {
+        if (!(await getFile(key)).equals(req.body)) return res.status(409).json({ error: 'Photo ID already contains different data' });
+      }
       if (await events.savePhotoRecord(db, entry.fieldentryid, key)) {
         audit.log(req, {
           action: 'field.photo_uploaded', targetType: 'fieldentry', targetId: entry.fieldentryid,

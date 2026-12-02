@@ -17,3 +17,4 @@
 #site-image-dialog label, #site-image-review-dialog label { display: block; margin-top: 12px; }
 #site-image-dialog select, #site-image-review-dialog select, #site-image-review-dialog input:not([type="checkbox"]) { display: block; width: 100%; min-height: 44px; }
 #site-image-dialog img, #site-image-review-dialog img { display: block; max-width: 100%; max-height: 200px; object-fit: contain; margin-top: 10px; }
+#site-image-picker { display: block; width: 100%; height: min(65vh, 40rem); border: 1px solid var(--navy); margin-bottom: 12px; }

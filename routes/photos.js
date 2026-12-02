@@ -94,11 +94,11 @@ admin.get('/:id/preview', async (req, res, next) => {
   try {
     if (!validId(req.params.id)) return res.sendStatus(404);
     const db = await database();
-    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key');
-    if (!photo || !photos.safeKey(photo.object_key)) return res.sendStatus(404);
-    const data = await storage.getFile(photo.object_key), image = sniffImage(data);
-    if (!image || data.length > MAX) return res.sendStatus(404);
+    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key', 'object_etag');
+    if (!photo || !(photos.safeKey(photo.object_key) || photo.object_etag)) return res.sendStatus(404);
+    const data = await photos.getFile(photo), image = sniffImage(data) || (photo.object_etag && data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? { type: 'image/png' } : null);
     res.set('X-Content-Type-Options', 'nosniff');
+    if (!image || data.length > MAX) return res.sendStatus(404);
     return res.type(image.type).send(data);
   } catch (err) { next(err); }
 });
@@ -146,7 +146,7 @@ admin.post('/:id/withdraw', async (req, res, next) => {
     const found = await db.transaction(async (trx) => {
       const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
       if (!row) return false;
-      await trx('photo_library').where({ id: row.id }).update({ status: 'withdrawn' });
+      await trx('photo_library').where({ object_key: row.object_key }).update({ status: 'withdrawn' });
       await audit.record(trx, req, { action: 'photo.withdrawn', targetType: 'photo', targetId: row.id });
       return true;
     });
@@ -171,8 +171,8 @@ media.get('/media/:id', async (req, res, next) => {
     if (!validId(req.params.id)) return res.sendStatus(404);
     const db = await database();
     if (!await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
-    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key');
-    const data = await storage.getFile(photo.object_key), image = sniffImage(data);
+    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key', 'object_etag');
+    const data = await photos.getFile(photo), image = sniffImage(data) || (photo.object_etag && data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? { type: 'image/png' } : null);
     if (!image || data.length > MAX || !await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
     res.set('X-Content-Type-Options', 'nosniff');
     return res.type(image.type).send(data);

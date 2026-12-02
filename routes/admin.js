@@ -36,6 +36,7 @@ router.use('/staff', require('./staff-access'));
 // Admins read the audit log; the mounted route checks that role.
 router.use('/audit', require('./audit'));
 router.use('/field-conflicts', require('./field-conflicts'));
+router.use('/donor-corrections', require('./donor-corrections'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.
@@ -287,6 +288,7 @@ router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async
 router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
+    const aiTriageAvailable = ai.enabled();
     const filters = inquiries.parseFilters(req.query);
     const data = await withDb((db) => inquiries.listInquiries(db, filters), {
       inquiries: [], pager: list.pager(0, 1), counts: { new: 0, replied: 0, closed: 0, all: 0 },
@@ -294,7 +296,7 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
     });
     res.render('admin/inquiries', {
       title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS,
-      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, ...data, flash: takeFlash(req),
+      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiTriageAvailable, ...data, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -461,6 +463,28 @@ router.get('/editor/:id/edit', requirePermission('stories:write'), async (req, r
     res.render('admin/editor-story', { title: 'Edit story', active: 'editor', post, pillars: stories.PILLARS, errors: [] });
   } catch (err) { next(err); }
 });
+router.post('/editor/:id/:action(unpublish|delete)', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    if (!db) return res.status(503).render('admin/not-found', { title: 'Stories unavailable', active: 'editor' });
+    const post = await stories.find(db, req.params.id);
+    if (!post) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+    const deleting = req.params.action === 'delete';
+    const render = (status, error) => res.status(status).render('admin/editor-story', {
+      title: 'Edit story', active: 'editor', post, pillars: stories.PILLARS, errors: [error],
+    });
+    if (req.body.confirm !== 'yes') return render(400, 'Confirm this action before continuing.');
+    if (post.status !== (deleting ? 'draft' : 'published')) return render(409, deleting ? 'Only a draft can be deleted.' : 'Only a published story can be unpublished.');
+    const changed = await db.transaction(async (trx) => {
+      const result = await (deleting ? stories.deleteDraft(trx, post.id) : stories.unpublish(trx, post.id));
+      if (result) await audit.record(trx, req, { action: deleting ? 'story.delete_draft' : 'story.unpublish', targetType: 'story', targetId: post.id });
+      return result;
+    });
+    if (!changed) return render(409, 'This story changed. Reload the page and try again.');
+    return res.redirect(303, '/admin/editor');
+  } catch (err) { next(err); }
+});
+
 
 router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
   const post = stories.values(req.body);

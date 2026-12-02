@@ -158,7 +158,7 @@ function validateEvent(raw) {
   }
   if (!values.eventType) errors.push('Choose what kind of event this was.');
 
-  if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date))) {
+  if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date)) || new Date(values.date).toISOString().slice(0, 10) !== values.date) {
     errors.push('Enter the date of the event.');
   } else {
     // Allow one day ahead: Solomon Islands time is UTC+11, ahead of the server.

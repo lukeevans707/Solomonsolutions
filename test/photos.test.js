@@ -58,3 +58,32 @@ test('public eligibility ends with withdrawal, field conflicts or superseded evi
     await admin.destroy();
   }
 });
+
+test('legacy website photos keep consent, version and placements in the shared library', { skip: !url }, async () => {
+  const schema = `photo_migration_${randomUUID().replaceAll('-', '')}`;
+  const admin = knex({ client: 'pg', connection: url });
+  const db = knex({ client: 'pg', connection: url, searchPath: [schema] });
+  try {
+    await admin.schema.createSchema(schema);
+    await db.raw(readFileSync(join(__dirname, '../db/schema.sql'), 'utf8'));
+    for (const file of ['015_photo_library.sql', '015_site_images.sql']) await db.raw(readFileSync(join(__dirname, '../db/migrations', file), 'utf8'));
+    await db('siteimageasset').insert([
+      { objectkey: 'old/photo.png', objectetag: 'version', alttext: 'Family', consentby: 'Parent', consentdate: '2025-01-02', includeschild: true, guardianby: 'Parent', guardiandate: '2025-01-02' },
+      { objectkey: 'old/withdrawn.jpg', objectetag: 'version-2', alttext: 'Other', consentby: 'Person', consentdate: '2025-01-02', includeschild: false, withdrawn: true },
+    ]);
+    await db('siteimage').insert({ imagekey: 'home.hero', objectkey: 'old/photo.png' });
+    await db.raw(readFileSync(join(__dirname, '../db/migrations/021_shared_photo_library.sql'), 'utf8'));
+    const slot = await db('siteimage').where({ imagekey: 'home.hero' }).first();
+    const photo = await db('photo_library').where({ id: slot.photoid }).first();
+    assert.equal(photo.object_key, 'old/photo.png');
+    assert.equal(photo.object_etag, 'version');
+    assert.equal(photo.guardian_name, 'Parent');
+    assert.equal(await photos.isUsable(db, photo.id), true);
+    const withdrawn = await db('photo_library').where({ object_key: 'old/withdrawn.jpg' }).first();
+    assert.equal(await photos.isUsable(db, withdrawn.id), false);
+  } finally {
+    await db.destroy();
+    await admin.schema.dropSchemaIfExists(schema, true);
+    await admin.destroy();
+  }
+});

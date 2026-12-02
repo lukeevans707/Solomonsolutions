@@ -1,8 +1,8 @@
-<body>
+<body class="public-body">
 <a class="skip" href="#main">Skip to content</a>
 <% if (siteTextEditing) { %>
   <div id="site-text-toolbar" data-token="<%= siteTextToken %>">
-    <strong>Editing website text</strong>
+    <strong>Editing website</strong>
     <span>Choose outlined text or photos to edit them.</span>
     <form class="site-text-exit" action="/admin" method="get"><button class="btn" type="submit" data-site-text-exit>Exit editing</button></form>
   </div>
@@ -51,8 +51,7 @@
 <% if (siteTextEditing) { %>
   <section class="site-edit-actions" aria-labelledby="site-edit-actions-title">
     <h2 id="site-edit-actions-title">Editing actions</h2>
-    <button class="btn" id="site-image-review" type="button">Review photos</button>
-    <button class="btn sun" id="site-text-save" type="button" <%= siteTextAvailable ? '' : 'disabled' %>>Save changes</button>
+    <button class="btn sun" id="site-text-save" type="button" disabled data-available="<%= siteTextAvailable ? 'true' : 'false' %>">Save changes</button>
     <span id="site-text-status" role="status"><%= siteTextAvailable ? '' : 'Database unavailable. Changes cannot be saved.' %></span>
   </section>
 <% } %>

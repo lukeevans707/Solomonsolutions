@@ -10,7 +10,7 @@
    } %>
 <header class="atop wrap">
   <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
-  <%# Desktop: links in the top bar. Phones: the same links become a bottom tab bar (CSS). %>
+  <%# All sections remain visible and wrap on narrow screens. %>
   <nav class="anav" aria-label="Admin">
     <% navItems.forEach(([key, href, label]) => { %>
       <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= label %></a>

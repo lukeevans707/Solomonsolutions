@@ -117,3 +117,31 @@ test('rejected photo stays on the phone for recovery', async () => {
   assert.equal(entry.sent, true);
   assert.equal(await entry.photos[0].blob.text(), 'keep');
 });
+
+test('photo ID conflict keeps the photo for staff recovery', async () => {
+  const { api } = offlineClient(async (url) => url.includes('/photos/') ? response({}, 409) : response({ eventId: 'event-3' }));
+  await api.add({ clientId: 'event-3', date: '2020-01-01' }, [{ id: 'photo', blob: new Blob(['keep']) }]);
+  await api.sync();
+  const [entry] = await api.all();
+  assert.equal(entry.status, 'error');
+  assert.equal(await entry.photos[0].blob.text(), 'keep');
+});
+
+test('late upload cannot overwrite or remove a replacement queue item', async () => {
+  let release;
+  let started;
+  const waiting = new Promise((resolve) => { started = resolve; });
+  const { api } = offlineClient(async () => {
+    started();
+    return new Promise((resolve) => { release = resolve; });
+  });
+  await api.add({ clientId: 'same', note: 'old' }, []);
+  const sync = api.sync();
+  await waiting;
+  await api.add({ clientId: 'same', note: 'corrected' }, []);
+  release(response({ eventId: 'same' }));
+  await sync;
+  const [entry] = await api.all();
+  assert.equal(entry.data.note, 'corrected');
+  assert.equal(entry.sent, false);
+});

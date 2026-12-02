@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="/static/css/stories.css">
 <p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
 <div class="ahead"><div><h1><%= title %></h1></div></div>
-<% if (errors.length) { %><div class="story-errors" role="alert"><strong>Story not published</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
+<% if (errors.length) { %><div class="story-errors" role="alert"><strong>Action not completed</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
 <% const aiDraft = locals.aiDraft; %>
 <% if (aiDraft) { %>
   <div class="devnote" role="note" style="margin-bottom:16px"><span><b>This story was first written by an AI from your notes.</b> It can be wrong. Read every line against your notes before you publish.
@@ -49,5 +49,13 @@
   </fieldset>
   <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately.</p>
 </form>
+<% if (post.id && (post.status === 'published' || post.status === 'draft')) { %>
+  <form class="formbox form" method="post" action="/admin/editor/<%= post.id %>/<%= post.status === 'published' ? 'unpublish' : 'delete' %>">
+    <h2><%= post.status === 'published' ? 'Unpublish story' : 'Delete draft' %></h2>
+    <p><%= post.status === 'published' ? 'This removes the story from the public website and keeps it as a draft.' : 'This permanently deletes the draft. This cannot be undone.' %></p>
+    <label><input type="checkbox" name="confirm" value="yes" required> <%= post.status === 'published' ? 'I want to unpublish this story.' : 'I want to permanently delete this draft.' %></label>
+    <button class="btn" type="submit"><%= post.status === 'published' ? 'Unpublish story' : 'Delete draft' %></button>
+  </form>
+<% } %>
 <script src="/static/js/story-photo.js" defer></script>
 <%- include('../partials/admin-footer') %>

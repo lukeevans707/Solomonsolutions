@@ -6,7 +6,7 @@ INTEX Fall 2026, team 02-03. This project serves Solomon Rise & Care Association
 
 ## Requirements and local setup
 
-Install Node.js 20 or newer and npm. A database is optional for local development; without one, the impact map shows a development note.
+Install Node.js 20 or newer and npm. A database is optional for local development; without one, public results show a development note.
 
 ```bash
 npm install
@@ -25,13 +25,13 @@ One Express app (Node + EJS) serves three separate areas:
 
 | Area | URL | Code |
 |---|---|---|
-| Public website (donors, partners) | `/`, `/stories`, `/impact`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
+| Public website (donors, partners) | `/`, `/stories`, `/impact`, `/get-involved` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/inquiries`, `/admin/editor` | `routes/admin.js`, `views/admin/`, `lib/crm.js`, `lib/inquiries.js` |
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
-- **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours, Montserrat headings with Atkinson Hyperlegible body text) and the layouts in `design/`.
+- **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours and Montserrat headings), with Atkinson Hyperlegible body text when available and a system font fallback.
 - **Conventions** for the team and AI agents are in [AGENTS.md](AGENTS.md).
 
 ### Project layout
@@ -47,9 +47,7 @@ One Express app (Node + EJS) serves three separate areas:
 
 `PORT` changes the listening port. `FORCE_HTTPS=true` redirects HTTP to HTTPS behind the configured load balancer. For local PostgreSQL, configure `DATABASE_URL` in `.env`; `npm run dev` loads it. On AWS, the shared database connection reads credentials from `DB_SECRET_ARN` and uses the stack's `DB_HOST`, `DB_PORT` and `DB_NAME`. See [infra/README.md](infra/README.md). Never commit credentials or `.env` files.
 
-The impact map reads approved field entries with coordinates from the PostgreSQL schema in `db/schema.sql`. It rounds coordinates before sending them to browsers. Rounded locations and 2 km circles do not guarantee anonymity or show exact project boundaries.
-
-Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. **Review photos** lists images in the private S3 bucket for review; a staff member must record permission and a description before an image can be selected. Withdrawing permission removes the photo from website positions. JPEG, PNG and WebP files up to 500 KB are supported. Website editing requires PostgreSQL, and the photo library also requires `S3_BUCKET` and S3 read/list permissions.
+Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. Choose an outlined photo to browse the shared story and website photo library or upload a JPEG or WebP image up to 3 MB. Before a photo can be used, staff must record its description and public-use consent, including guardian consent for children. Withdrawing permission removes it from both stories and website positions. Website editing requires PostgreSQL; AWS photo storage requires `S3_BUCKET` and S3 read, write and delete permissions.
 
 ## Behavioral requirements
 
@@ -59,12 +57,11 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 
 | Requirement | Status | Evidence or remaining work |
 | --- | --- | --- |
-| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and three pillars and links to the impact map. |
-| Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
+| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and three pillars and links to the impact page. |
+| Privacy and inquiries | Complete | Visitors can send privacy requests through the inquiry form. |
 | Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form. |
 | Inquiry storage, spam protection and duplicate matching | Not complete | New inquiries contain a name, email and message, and staff read them at `/admin/inquiries`. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
-| Impact page | Complete | One page for results, donations and the map (it replaced Impact map and Accountability; the old addresses redirect). Results come from approved field checklists, comparing each family's first and latest visit ([lib/impact.js](lib/impact.js)); figures for fewer than 5 families are hidden. Money comes from donations and budgets ([lib/accountability.js](lib/accountability.js)). The gift picker's payment window is a demo: nothing is sent or saved. |
-| Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
+| Impact page | Complete | Results come from approved field checklists, comparing each family's first and latest visit ([lib/impact.js](lib/impact.js)); figures for fewer than 5 families are hidden. Money comes from donations and budgets ([lib/accountability.js](lib/accountability.js)). The gift picker shows that online payments are unavailable. |
 | Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
 | Responsive public site | Complete | The team accepted the mobile site check. The public menu was also checked at phone and desktop widths. |
 | WCAG 2.2 AA and Lighthouse accessibility 90+ on every page | Not complete | All 10 live pages available without sign-in scored 100 on desktop and mobile. The 404 page received a manual keyboard check. Signed-in staff and field pages still need an audit. [Public keyboard fixes](https://github.com/lukeevans707/Solomonsolutions/pull/17). |

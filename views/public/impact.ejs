@@ -1,10 +1,14 @@
-<%- include('../partials/head', { title, extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="">' }) %>
+<%- include('../partials/head', { title }) %>
 <%- include('../partials/public-header') %>
 
 <%
   // impact comes from lib/impact.js, finance from lib/accountability.js.
   // Any value can be null (no database, or too few families to show safely).
   const cur = finance.currency;
+  const money = (value, fallback = 'Not yet published') => {
+    const formatted = display.money(value, cur, fallback);
+    return formatted === fallback ? fallback : `${formatted} USD`;
+  };
   const f = finance.funding;
   const budget = finance.budget;
   const measure = (key) => impact.measures.find((m) => m.key === key);
@@ -15,16 +19,16 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1 data-site-text="impact.heading"><%= siteText('impact.heading') %></h1>
-  <p data-site-text="impact.intro"><%= siteText('impact.intro') %></p>
+  <p data-site-text="impact.overview"><%= siteText('impact.overview') %></p>
   <nav class="jump" aria-label="On this page">
-    <a href="#results">Results</a><a href="#donations">Donations</a><a href="#where">Map</a>
+    <a href="#results">Results</a><a href="#donations">Donations</a>
   </nav>
 </section>
 
 <%# ---------- 1. Results for families ---------- %>
 <section class="block wrap" aria-labelledby="results">
   <h2 class="sec-title" id="results" data-site-text="impact.results"><%= siteText('impact.results') %></h2>
-  <p class="sec-intro" data-site-text="impact.resultsIntro"><%= siteText('impact.resultsIntro') %></p>
+  <p class="sec-intro" data-site-text="impact.resultsSummary"><%= siteText('impact.resultsSummary') %></p>
   <% if (impact.status === 'error') { %>
     <div class="devnote" role="status"><span>Results are temporarily unavailable. Please check back soon.</span></div>
   <% } else if (impact.status === 'not-configured') { %>
@@ -42,7 +46,7 @@
       <div class="istat-body">
         <p>Everyone in SRCA's records who has received help: students, parents, widows, the elderly and the crews SRCA employs.</p>
         <ul class="istat-facts">
-          <li><b><%= display.number(impact.visits) %></b> field visits checked by staff</li>
+          <li><b><%= display.number(impact.visits) %></b> field visits</li>
           <li><b><%= display.number(impact.villages) %></b> villages and towns on <b><%= display.number(impact.islands) %></b> islands</li>
           <% if (impact.lastUpdated) { %><li>Latest visit <b><%= display.date(impact.lastUpdated) %></b></li><% } %>
         </ul>
@@ -57,13 +61,13 @@
         <% if (m.percent !== null) { %>
           <span class="istat-value"><%= pctText(m.percent) %></span>
         <% } else { %>
-          <span class="iistat-value istat-none">Not enough data yet</span>
+          <span class="istat-value istat-none">Not enough data yet</span>
         <% } %>
         <span class="istat-more" aria-hidden="true"></span>
       </summary>
       <div class="istat-body">
         <p><b>How we measure it.</b> <%= m.standard %></p>
-        <p>We use each family's most recent visit<%= m.families ? ` (${display.number(m.families)} families checked so far)` : '' %>. Visits where an item wasn't checked are left out.</p>
+        <p>We use each family's most recent visit<%= m.families >= impact.minGroup ? ` (${display.number(m.families)} families checked so far)` : '' %>. Visits where an item wasn't checked are left out.</p>
         <% if (m.trend) { %>
           <h3 class="trend-title">First visit to latest visit</h3>
           <p class="trend-note">The <%= m.trend.families %> families visited more than once</p>
@@ -87,18 +91,18 @@
         <% if (impact.jobs.percent !== null) { %>
           <span class="istat-value"><%= pctText(impact.jobs.percent) %></span>
         <% } else { %>
-          <span class="iistat-value istat-none">Not enough data yet</span>
+          <span class="istat-value istat-none">Not enough data yet</span>
         <% } %>
         <span class="istat-more" aria-hidden="true"></span>
       </summary>
       <div class="istat-body">
         <p><b>How we measure it.</b> The share of families SRCA has visited where someone works on an SRCA crew, in an SRCA business (like the cafe or farming pilots) or in a business SRCA supports.</p>
-        <p>Based on <%= display.number(impact.jobs.reached) %> families visited so far. SRCA's job projects started in 2026, so this is a new measure.</p>
+        <p><% if (impact.jobs.reached >= impact.minGroup) { %>Based on <%= display.number(impact.jobs.reached) %> families visited so far. <% } %>SRCA's job projects started in 2026, so this is a new measure.</p>
         <% if (impact.jobs.percent === null) { %><p class="missing"><%= notEnough %>, so no family can be identified.</p><% } %>
       </div>
     </details>
   </div>
-  <p class="source">Only visits reviewed and approved by SRCA staff are counted. Figures based on fewer than <%= impact.minGroup %> families are not shown, to protect privacy.</p>
+  <p class="source">Figures based on fewer than <%= impact.minGroup %> families are not shown, to protect privacy.</p>
 </section>
 
 <%# ---------- 2. Donations ---------- %>
@@ -114,9 +118,9 @@
         <summary>
           <span class="istat-label">Total money received</span>
           <% if (f.donationCount > 0 && !display.isMissing(f.total)) { %>
-            <span class="istat-value"><%= display.money(f.total, cur) %></span>
+            <span class="istat-value"><%= money(f.total) %></span>
           <% } else { %>
-            <span class="iistat-value istat-none">Not yet published</span>
+            <span class="istat-value istat-none">Not yet published</span>
           <% } %>
           <span class="istat-more" aria-hidden="true"></span>
         </summary>
@@ -124,7 +128,7 @@
           <p>Every gift recorded by SRCA<% if (f.firstDate && f.lastDate) { %>, <%= display.date(f.firstDate) %> to <%= display.date(f.lastDate) %><% } %>, from <%= display.number(f.donationCount) %> donation<%= f.donationCount === 1 ? '' : 's' %>.</p>
           <% if (display.list(f.byYear).length) { %>
             <ul class="istat-facts">
-              <% f.byYear.forEach((y) => { %><li><%= display.text(y.year, 'Year not recorded') %>: <b><%= display.money(y.total, cur, '—') %></b></li><% }) %>
+              <% f.byYear.forEach((y) => { %><li><%= display.text(y.year, 'Year not recorded') %>: <b><%= money(y.total, '—') %></b></li><% }) %>
             </ul>
           <% } %>
         </div>
@@ -137,9 +141,9 @@
           <span class="istat-more" aria-hidden="true"></span>
         </summary>
         <div class="istat-body">
-          <p><%= display.money(budget.spentTotal, cur, 'Nothing reported') %> spent of a <%= display.money(budget.totalAmount, cur) %> budget.</p>
+          <p><%= money(budget.spentTotal, 'Nothing reported') %> spent of a <%= money(budget.totalAmount) %> budget.</p>
           <ul class="istat-facts">
-            <% budget.categories.forEach((c) => { %><li><%= display.text(c.name, 'Uncategorized') %>: <b><%= display.money(c.spent, cur, '—') %></b> of <%= display.money(c.budgeted, cur, '—') %></li><% }) %>
+            <% budget.categories.forEach((c) => { %><li><%= display.text(c.name, 'Uncategorized') %>: <b><%= money(c.spent, '—') %></b> of <%= money(c.budgeted, '—') %></li><% }) %>
           </ul>
         </div>
       </details>
@@ -149,11 +153,11 @@
     <div class="pie-box">
       <h3 data-site-text="impact.split"><%= siteText('impact.split') %></h3>
       <% if (slices.length) { %>
-        <p class="pie-sub">From the <%= budget.fiscalYear || 'latest' %> budget of <%= display.money(budget.totalAmount, cur) %></p>
+        <p class="pie-sub">From the <%= budget.fiscalYear || 'latest' %> budget of <%= money(budget.totalAmount) %></p>
         <div class="pie">
           <svg viewBox="0 0 200 200" role="img" aria-labelledby="pie-desc">
-            <desc id="pie-desc">Pie chart of the budget. <%= slices.map((s) => `${s.name}: ${s.percent} cents of each dollar`).join('. ') %>.</desc>
-            <% slices.forEach((s) => { %><path d="<%= s.path %>" fill="<%= s.colour %>" stroke="#fff" stroke-width="2"><title><%= s.name %>: <%= s.percent %>¢ of each dollar (<%= display.money(s.amount, cur) %>)</title></path><% }) %>
+            <desc id="pie-desc">Pie chart of the budget. <%= slices.map((s) => `${s.name}: ${s.percent} cents of each US dollar`).join('. ') %>.</desc>
+            <% slices.forEach((s) => { %><path d="<%= s.path %>" fill="<%= s.colour %>" stroke="#fff" stroke-width="2"><title><%= s.name %>: <%= s.percent %>¢ of each US dollar (<%= money(s.amount) %>)</title></path><% }) %>
           </svg>
           <ul class="pie-legend">
             <% slices.forEach((s) => { %>
@@ -168,9 +172,9 @@
   </div>
 
   <%# Giving Machine-style gift picker (public/js/give.js). Payments aren't connected. %>
-  <div class="give" id="give">
+  <div class="give" id="give" data-currency="<%= cur %>">
     <h3 class="give-title" data-site-text="impact.give"><%= siteText('impact.give') %></h3>
-    <p data-site-text="impact.giveIntro"><%= siteText('impact.giveIntro') %></p>
+    <p data-site-text="impact.giveDescription"><%= siteText('impact.giveDescription') %></p>
     <div class="give-grid">
       <% givingOptions.forEach((g) => { %>
         <article class="gift" data-gift="<%= g.key %>" data-name="<%= g.gift %>" data-amount="<%= g.amount %>">
@@ -179,7 +183,7 @@
             <p class="gift-project"><%= g.project %></p>
             <h4><%= g.gift %></h4>
             <p><%= g.text %></p>
-            <p class="gift-price"><%= display.money(g.amount, cur) %></p>
+            <p class="gift-price"><%= money(g.amount) %></p>
             <div class="gift-qty js-only" hidden>
               <button type="button" class="qty-btn" data-step="-1" aria-label="Remove one <%= g.gift %>" disabled>−</button>
               <output aria-live="polite" aria-label="<%= g.gift %> in your gift">0</output>
@@ -190,34 +194,12 @@
       <% }) %>
     </div>
     <div class="give-total js-only" hidden>
-      <p><span id="give-summary">Choose a gift above.</span> <b id="give-amount"><%= display.money(0, cur) %></b></p>
-      <button type="button" class="btn sun" id="give-open" disabled>Submit donation</button>
+      <p><span id="give-summary">Choose a gift above.</span> <b id="give-amount"><%= money(0) %></b></p>
     </div>
-    <noscript><p class="missing">Choosing gifts needs JavaScript. You can also <a href="/get-involved">tell us how you'd like to give</a>.</p></noscript>
+    <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
+    <noscript><p class="missing">Choosing gifts needs JavaScript.</p></noscript>
   </div>
 
-  <dialog class="pay" id="pay-dialog" aria-labelledby="pay-title">
-    <form method="dialog" id="pay-form" novalidate>
-      <div class="pay-banner" role="note"><b>Demo only.</b> Payments are not set up yet. Nothing you type here is sent, saved or charged.</div>
-      <h2 id="pay-title">Your donation</h2>
-      <ul class="pay-lines" id="pay-lines"></ul>
-      <p class="pay-total">Total <b id="pay-total"></b></p>
-      <div id="pay-fields">
-        <%# No name attributes and method="dialog": these values can never be submitted anywhere. %>
-        <div class="pay-field"><label for="pay-name">Name on card</label><input id="pay-name" type="text" autocomplete="off"></div>
-        <div class="pay-field"><label for="pay-card">Card number</label><input id="pay-card" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 5678 9012 3456"></div>
-        <div class="pay-row">
-          <div class="pay-field"><label for="pay-exp">Expiry</label><input id="pay-exp" type="text" inputmode="numeric" autocomplete="off" placeholder="MM/YY"></div>
-          <div class="pay-field"><label for="pay-cvc">Security code</label><input id="pay-cvc" type="text" inputmode="numeric" autocomplete="off" placeholder="123"></div>
-        </div>
-      </div>
-      <p class="pay-done" id="pay-done" role="status" hidden></p>
-      <div class="pay-actions">
-        <button type="button" class="btn" id="pay-cancel">Close</button>
-        <button type="submit" class="btn solid" id="pay-submit">Donate <span id="pay-submit-amount"></span></button>
-      </div>
-    </form>
-  </dialog>
 
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>
     <h3 class="docs-title">Reports and governance</h3>
@@ -228,27 +210,6 @@
   <% } %>
 </section>
 
-<%# ---------- 3. Map ---------- %>
-<section class="block wrap" aria-labelledby="where">
-  <h2 class="sec-title" id="where" data-site-text="impact.where"><%= siteText('impact.where') %></h2>
-  <% if (mapStatus === 'unconfigured') { %>
-    <p class="devnote">Development note: the map database is not connected yet.</p>
-  <% } else if (mapStatus === 'error') { %>
-    <p class="devnote" role="alert">Project locations are temporarily unavailable. Please try again later.</p>
-  <% } %>
-  <div class="mapbox">
-    <div id="map" role="region" aria-label="Map of SRCA project locations in the Solomon Islands"></div>
-  </div>
-  <p class="source">Locations are approximate (within about 10 km). Select a marker to zoom in, then select a shaded area for project details. Hold Shift and scroll to zoom. Map data © OpenStreetMap contributors.</p>
-  <% if (!display.list(locations).length && !mapStatus) { %>
-    <div class="empty">Approved project locations will appear here when available.</div>
-  <% } %>
-</section>
-
-<script type="application/json" id="map-data"><%- JSON.stringify(display.list(locations)).replace(/</g, '\\u003c') %></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin=""></script>
-<script src="/static/js/impact-map.js?v=<%= assetVersion %>"></script>
 <script src="/static/js/give.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/public-footer') %>

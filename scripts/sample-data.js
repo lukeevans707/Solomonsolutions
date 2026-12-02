@@ -24,7 +24,7 @@ async function counts(conn) {
     (select count(*) from staff     where staffemail like '%@sample.srca.test')                      as field_agents,
     (select count(*) from beneficiary where beneficiaryaddress like '%[sample]')                    as beneficiaries,
     (select count(*) from fieldentry where fieldentryclientid::text like '5a3e0000-0000-4000-8000-%') as field_entries,
-    (select count(*) from fieldentry where fieldentryclientid::text like '5a3e0000-0000-4000-8000-%' and fieldentryreviewstatus = 'approved') as approved_on_map,
+    (select count(*) from fieldentry where fieldentryclientid::text like '5a3e0000-0000-4000-8000-%' and fieldentryreviewstatus = 'approved') as approved_field_entries,
     (select count(*) from donor     where donoremail like '%@sample.srca.test')                      as donors,
     (select count(*) from donation  where donationnote = 'Sample data')                              as donations,
     (select coalesce(sum(donationamount), 0) from donation where donationnote = 'Sample data')       as donations_total_usd,

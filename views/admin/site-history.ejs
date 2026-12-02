@@ -12,8 +12,7 @@
     <p><strong>New text</strong><br><%= entry.textvalue %></p>
     <form method="post" action="/site-history/<%= entry.revisionid %>/restore">
       <input type="hidden" name="token" value="<%= token %>">
-      <p>Restoring publishes the previous text immediately.</p>
-      <button class="btn" type="submit">Restore previous text</button>
+      <button class="btn" type="submit">Replace current website text with previous text</button>
     </form>
   </article>
 <% }) %>

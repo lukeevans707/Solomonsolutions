@@ -35,7 +35,7 @@
       <li><a href="#keep">How long we keep it</a></li>
       <li><a href="#safe">How we keep it safe</a></li>
       <li><a href="#rights">Your choices</a></li>
-      <li><a href="#contact">Contact us</a></li>
+      <li><a href="#privacy-requests">Privacy requests</a></li>
     </ol>
   </nav>
 
@@ -51,7 +51,7 @@
     <p data-site-text="privacy.visitText"><%= siteText('privacy.visitText') %></p>
 
     <h3 data-site-text="privacy.message"><%= siteText('privacy.message') %></h3>
-    <p>The <a href="/get-involved">Get involved</a> form asks for:</p>
+    <p>The <a href="/get-involved#inquiry">Get involved</a> form asks for:</p>
     <ul>
       <li data-site-text="privacy.collect2"><%= siteText('privacy.collect2') %></li>
     </ul>
@@ -70,7 +70,6 @@
       <li data-site-text="privacy.field5"><%= siteText('privacy.field5') %></li>
     </ul>
     <p data-site-text="privacy.consent"><%= siteText('privacy.consent') %></p>
-    <p>The public impact map may show the event type and a rounded location when a field officer records GPS coordinates.</p>
   </section>
 
   <section aria-labelledby="ai">
@@ -94,11 +93,10 @@
           <tr><th scope="row">Amazon Web Services (AWS)</th><td data-site-text="privacy.aws"><%= siteText('privacy.aws') %></td></tr>
           <tr><th scope="row">Google</th><td data-site-text="privacy.google"><%= siteText('privacy.google') %></td></tr>
           <tr><th scope="row">Anthropic</th><td data-site-text="privacy.anthropic"><%= siteText('privacy.anthropic') %></td></tr>
-          <tr><th scope="row">OpenStreetMap</th><td>Shows the map on our <a href="/impact">Impact</a> page.</td></tr>
         </tbody>
       </table>
     </div>
-    <p data-site-text="privacy.shareText"><%= siteText('privacy.shareText') %></p>
+    <p data-site-text="privacy.shareInfo"><%= siteText('privacy.shareInfo') %></p>
   </section>
 
   <section aria-labelledby="cookies">
@@ -144,15 +142,12 @@
       <li><b>remove</b> your information, or a photo or story about you</li>
       <li><b>stop</b> sending you emails or the newsletter</li>
     </ul>
-    <p data-site-text="privacy.rightsText"><%= siteText('privacy.rightsText') %></p>
+    <p>We reply within 30 days, at no cost.</p>
   </section>
 
-  <section aria-labelledby="contact">
-    <h2 id="contact" data-site-text="privacy.contact"><%= siteText('privacy.contact') %></h2>
-    <p data-site-text="privacy.contactIntro"><%= siteText('privacy.contactIntro') %></p>
-    <p class="contact-lines">
-      <% if (contact.email) { %><b>Email:</b> <a href="mailto:<%= contact.email %>?subject=Privacy%20request"><%= contact.email %></a><% } %>
-    </p>
+  <section aria-labelledby="privacy-requests">
+    <h2 id="privacy-requests">Privacy requests</h2>
+    <p>For privacy questions or requests about your information, <a href="/get-involved#inquiry">send us a message</a>.</p>
     <p data-site-text="privacy.contactText"><%= siteText('privacy.contactText') %></p>
   </section>
 </section>

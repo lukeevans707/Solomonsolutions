@@ -10,7 +10,7 @@
   <%- include('_form-errors') %>
   <% if (mode === 'edit') { %>
     <div class="facts-row">
-      <div><span>Total given</span><b><%= display.money(record.given, 'USD', '$0') %></b></div>
+      <div><span>Total given</span><b><%= display.money(record.given, 'USD', '$0.00', 2) %></b></div>
       <div><span>Gifts</span><b><%= record.gifts || 0 %></b></div>
       <div><span>Last gift</span><b><%= display.date(record.lastGift, 'Never') %></b></div>
       <div><span>Follow-up</span><b><%= record.needsFollowUp ? 'Needed' : 'Not needed' %></b></div>
@@ -58,7 +58,7 @@
           <thead><tr><th scope="col">Date</th><th scope="col">Amount</th></tr></thead>
           <tbody>
             <% gifts.forEach(g => { %>
-              <tr><td class="crm-main"><b><%= display.date(g.date) %></b></td><td><span class="crm-label" aria-hidden="true">Amount</span><%= display.money(g.amount, 'USD', '—') %></td></tr>
+              <tr><td class="crm-main"><b><%= display.date(g.date) %></b></td><td><span class="crm-label" aria-hidden="true">Amount</span><%= display.money(g.amount, 'USD', '—', 2) %></td></tr>
             <% }) %>
           </tbody>
         </table></div>

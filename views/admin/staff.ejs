@@ -85,13 +85,28 @@
                 <% } %>
                 <% if (!isMe) { %>
                   <div class="staff-access-actions">
-                    <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
-                      <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
-                      <button class="btn" type="submit" aria-label="<%= a.isactive ? 'Turn off' : 'Turn on' %> access for <%= a.loginemail %>"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
-                    </form>
-                    <form method="post" action="/admin/staff/<%= a.staffid %>/remove<%= actionQuery %>">
-                      <button class="btn staff-remove" type="submit" aria-label="Remove <%= a.loginemail %>">Remove</button>
-                    </form>
+                    <% if (a.isactive) { %>
+                      <details>
+                        <summary class="btn" aria-label="Turn off access for <%= a.loginemail %>">Turn off</summary>
+                        <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
+                          <input type="hidden" name="active" value="off">
+                          <label class="check"><input type="checkbox" name="confirm" value="yes" required> Confirm turning off access for <%= a.loginemail %></label>
+                          <button class="btn" type="submit">Turn off access</button>
+                        </form>
+                      </details>
+                    <% } else { %>
+                      <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
+                        <input type="hidden" name="active" value="on">
+                        <button class="btn" type="submit" aria-label="Turn on access for <%= a.loginemail %>">Turn on</button>
+                      </form>
+                    <% } %>
+                    <details>
+                      <summary class="btn staff-remove" aria-label="Remove <%= a.loginemail %>">Remove</summary>
+                      <form method="post" action="/admin/staff/<%= a.staffid %>/remove<%= actionQuery %>">
+                        <label class="check"><input type="checkbox" name="confirm" value="yes" required> Confirm removing access for <%= a.loginemail %></label>
+                        <button class="btn staff-remove" type="submit">Remove account</button>
+                      </form>
+                    </details>
                   </div>
                 <% } %>
               </td>
@@ -125,7 +140,12 @@
           <% roles.forEach(r => { %>
             <label class="check">
               <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %> style="margin-top:2px">
-              <span><%= roleLabels[r] %></span>
+              <span><%= {
+                admin: 'Admin: manage beneficiaries, donors, inquiries, stories, photos, staff access and website; approve gift corrections, export donors and review field conflicts and audit log.',
+                editor: 'Editor: view beneficiaries, donors and inquiries; request gift corrections; create, edit and publish stories and manage photos. An admin must approve gift corrections.',
+                viewer: 'Viewer: view beneficiaries, donors, inquiries and stories; cannot make changes.',
+                field: 'Field agent: field app only; no staff portal access.'
+              }[r] %></span>
             </label>
           <% }) %>
         </fieldset>

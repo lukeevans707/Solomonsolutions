@@ -39,7 +39,7 @@ const pillars = [
     color: 'var(--blue)',
     fact: { value: programStats.childrenInSchool, label: 'children in school this year' },
     summary: "We pay school fees from nursery to Form 7, so no child stays home because their family can't pay.",
-    points: ['Tuition through Church P-13 funds', 'Uniforms and books for families with no income', 'Mentoring toward higher education and trades'],
+    points: ['School fees supported through Church funds', 'Uniforms and books for families with no income', 'Mentoring toward higher education and trades'],
     image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school', width: 900, height: 675 },
     example: {
       title: 'A place at the classroom desk',
@@ -51,7 +51,7 @@ const pillars = [
     slug: 'basic-needs',
     name: 'Basic needs',
     color: 'var(--green)',
-    fact: { value: programStats.washStations, label: 'WASH stations built' },
+    fact: { value: programStats.washStations, label: 'water and sanitation stations built' },
     summary: 'Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.',
     points: ['Water tanks and washing sinks for 450+ people', 'Home repairs and cyclone reinforcement', 'Food support for 65 widows and single mothers'],
     example: {

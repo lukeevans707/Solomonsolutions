@@ -21,4 +21,4 @@
 <button type="submit">Approve for public use</button></form>
 <% if (photo.status === 'approved') { %><form method="post" action="/admin/photos/<%= photo.id %>/withdraw" class="photo-withdraw"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>"><button type="submit">Withdraw photo</button><p>Withdrawn photos stop appearing on the public site.</p></form><% } %>
 </div></div>
-<% if (picker) { %></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>
+<% if (picker) { %><script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>

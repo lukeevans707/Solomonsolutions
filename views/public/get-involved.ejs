@@ -11,35 +11,39 @@
       <h2 class="sec-title" id="inquiry">Send us a message</h2>
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
       <% if (!inquiryStorageConfigured) { %>
-        <p class="devnote"><span>Development note: inquiry storage isn't configured. Please <a href="/contact">contact SRCA by email</a> instead.</span></p>
-      <% } else { %>
-        <p class="hint">Your message will be saved for SRCA staff to read.</p>
+        <p class="devnote">Messages cannot be sent right now. Please try again later.</p>
       <% } %>
 
+      <% const errorTargets = {
+        'Enter your name.': 'name',
+        'Enter a valid email address.': 'email',
+        'Write a short message.': 'message',
+        'Complete the verification again before sending your inquiry.': 'verification',
+      };
+      for (const [label, field, limit] of [['Name', 'name', 200], ['Email', 'email', 200], ['Message', 'message', 5000]]) {
+        errorTargets[`${label} must be ${limit} characters or fewer.`] = field;
+        errorTargets[`${label} contains an invalid character.`] = field;
+      }
+      const firstInvalid = ['name', 'email', 'message', 'verification'].find(field => errors.some(error => errorTargets[error] === field));
+      %>
       <% if (errors.length) { %>
-        <% const errorTargets = {
-          'Enter your name.': '#name',
-          'Enter a valid email address.': '#email',
-          'Write a short message.': '#message',
-          'Complete the verification again before sending your inquiry.': '#verification',
-        }; %>
-        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="<%= errorTargets[e] || '#inquiry' %>"><%= e %></a></li><% }) %></ul></div>
+        <div id="inquiry-errors" class="errors" role="alert" tabindex="-1" <%- firstInvalid ? '' : 'autofocus' %> style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="#<%= errorTargets[e] || 'inquiry-errors' %>"><%= e %></a></li><% }) %></ul></div>
       <% } %>
 
-      <form class="form" method="post" action="/get-involved#inquiry" novalidate>
+      <form class="form" method="post" action="/get-involved" novalidate>
         <div class="grid-2">
-          <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" maxlength="200" required value="<%= values.name || '' %>"></div>
-          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= values.email || '' %>"></div>
+          <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" maxlength="200" required <%- firstInvalid === 'name' ? 'autofocus' : '' %> value="<%= values.name || '' %>"></div>
+          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required <%- firstInvalid === 'email' ? 'autofocus' : '' %> value="<%= values.email || '' %>"></div>
         </div>
-        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required><%= values.message || '' %></textarea></div>
+        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required <%- firstInvalid === 'message' ? 'autofocus' : '' %>><%= values.message || '' %></textarea></div>
 
         <p class="hint">Read our <a href="/privacy">privacy policy</a>.</p>
 
-        <div id="verification" class="field">
+        <div id="verification" class="field" tabindex="-1" <%- firstInvalid === 'verification' ? 'autofocus' : '' %>>
           <span><b>Spam verification</b> <span class="req">*</span></span>
           <altcha-widget challenge="/captcha/challenge" name="altcha" workers="1"></altcha-widget>
-          <p class="hint">If verification fails, try again or <a href="/contact">contact SRCA by email</a>. Verification requires HTTPS or localhost.</p>
-          <noscript><p>JavaScript is required for spam verification. Enable JavaScript or <a href="/contact">contact SRCA by email</a>.</p></noscript>
+          <p class="hint">If verification fails, try again. Verification requires HTTPS or localhost.</p>
+          <noscript><p>JavaScript is required for spam verification. Enable JavaScript and try again.</p></noscript>
         </div>
         <script async type="module" src="/static/altcha.js"></script>
 

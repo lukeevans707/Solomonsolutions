@@ -305,6 +305,9 @@
   photoInput.addEventListener('change', function () {
     var files = Array.prototype.slice.call(photoInput.files, 0, MAX_PHOTOS - photos.length);
     var photoHint = document.getElementById('photo-hint');
+    var saveButton = document.getElementById('save-btn');
+    saveButton.disabled = true;
+    photoInput.disabled = true;
     photoHint.textContent = 'Shrinking photos…';
     // One at a time keeps memory low on cheap phones.
     files.reduce(function (chain, f) {
@@ -316,6 +319,7 @@
     }).then(function () {
       photoInput.value = '';
       renderThumbs();
+      saveButton.disabled = false;
     });
   });
 
@@ -408,6 +412,7 @@
   // Keep the original queue item or shared copy until a replacement is saved.
   if (fixId || editId) {
     var saveButton = document.getElementById('save-btn');
+    photoInput.disabled = true;
     saveButton.disabled = true;
     (fixId ? SRCAOutbox.take(fixId) : SRCAOutbox.getEvent(editId)).then(function (item) {
       if (!item || (fixId && item.sent)) throw new Error('missing');
