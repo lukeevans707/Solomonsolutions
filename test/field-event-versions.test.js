@@ -1,0 +1,126 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID, randomBytes } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const knex = require('knex');
+const events = require('../field/events');
+
+function event(overrides = {}) {
+  const raw = {
+    clientId: randomUUID(), eventType: 'home_checkin', date: '2025-01-02', site: 'Village',
+    contactIds: [], newContacts: [], answers: {}, note: 'Original', lat: '-9.12345', lng: '160.12345',
+    photoConsent: true, storyConsent: true, guardianConsent: false, consentBy: 'Witness',
+    recordedAt: '2025-01-02T12:00:00.000Z', ...overrides,
+  };
+  const validated = events.validateEvent(raw);
+  assert.deepEqual(validated.errors, []);
+  return validated.values;
+}
+
+test('event validation rejects malformed version keys and preserves legacy visits', () => {
+  const raw = { clientId: randomUUID(), eventType: 'home_checkin', date: '2025-01-02' };
+  for (const version of [
+    { eventId: randomUUID() }, { baseRevision: 1 }, { eventId: 'bad', baseRevision: 1 },
+    { eventId: randomUUID(), baseRevision: '1' }, { eventId: randomUUID(), baseRevision: 0 },
+    { eventId: randomUUID(), baseRevision: 2147483648 },
+  ]) assert.ok(events.validateEvent({ ...raw, ...version }).errors.length);
+  assert.ok(events.validateEvent({ ...raw, clientId: `${raw.clientId}x` }).errors.length);
+  assert.ok(events.validateEvent({ ...raw, contactIds: ['not-a-person'] }).errors.length);
+  const answers = Object.fromEntries(events.CHECKLISTS[0].items.map((item) => [item.code, 'na']));
+  const legacy = events.validateEvent({ ...raw, eventType: undefined, checks: ['wash'], answers });
+  assert.deepEqual(legacy.errors, []);
+  assert.equal(legacy.values.eventType, 'visit');
+  assert.deepEqual(legacy.values.answers, answers);
+  const changedType = events.validateEvent({ ...raw, answers });
+  assert.deepEqual(changedType.errors, []);
+  assert.deepEqual(changedType.values.answers, answers);
+  assert.ok(events.validateEvent({ ...raw, answers: { unknown_question: 'yes' } }).errors.length);
+});
+
+const url = process.env.TEST_DATABASE_URL;
+test('migration and concurrent versions retain retries, conflicts, people, consent and delayed photos', { skip: !url }, async () => {
+  const schema = `field_test_${randomBytes(8).toString('hex')}`;
+  const admin = knex({ client: 'pg', connection: url });
+  const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 4 } });
+  try {
+    await admin.schema.createSchema(schema);
+    await db.raw(readFileSync(join(__dirname, '../db/schema.sql'), 'utf8'));
+    await db.raw(`
+      DROP TABLE field_event_revision;
+      ALTER TABLE fieldentry DROP COLUMN event_id, DROP COLUMN base_revision,
+        DROP COLUMN base_entry_id, DROP COLUMN submitted_conflict;
+      DROP TABLE field_event;
+    `);
+    const legacyId = randomUUID();
+    const [old] = await db('fieldentry').insert({ fieldentryclientid: legacyId, fieldentryreviewstatus: 'pending' }).returning('fieldentryid');
+    const migration = readFileSync(join(__dirname, '../db/migrations/015_field_event_versions.sql'), 'utf8');
+    await db.raw(migration);
+    await db.raw(migration);
+    assert.equal((await db('field_event').where('event_id', legacyId).first()).head_entry_id, old.fieldentryid);
+    assert.equal((await db('fieldentry').where('fieldentryid', old.fieldentryid).first()).fieldentryreviewstatus, 'pending');
+    await db('checklistitem').insert(events.CHECKLISTS[0].items.map((item, index) => ({
+      checklistitemcode: item.code, checklistname: 'WASH', checklistitemprompt: item.prompt, checklistitemsortorder: index + 1,
+    })));
+    const answers = Object.fromEntries(events.CHECKLISTS[0].items.map((item) => [item.code, 'na']));
+
+    const initial = event({ eventType: 'water', answers, newContacts: [{ first: 'Ada', last: 'Example' }] });
+    const [first, retry] = await Promise.all([events.saveEvent(db, initial), events.saveEvent(db, initial)]);
+    assert.equal(first.fieldEntryId, retry.fieldEntryId);
+    assert.deepEqual([first.duplicate, retry.duplicate].sort(), [false, true]);
+    assert.equal(await db('beneficiary').count('* as n').first().then((r) => Number(r.n)), 1);
+    const oldTZ = process.env.TZ;
+    let shared;
+    let snapshot;
+    try {
+      process.env.TZ = 'Pacific/Guadalcanal';
+      shared = await events.listEvents(db);
+      snapshot = await events.getEvent(db, initial.clientId);
+    } finally {
+      if (oldTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = oldTZ;
+    }
+    assert.equal(shared.events.length, 1);
+    assert.deepEqual(shared.events[0], {
+      eventId: initial.clientId, revision: 1,
+      summary: { eventType: 'water', date: '2025-01-02', site: 'Village' },
+    });
+    assert.equal(snapshot.data.date, '2025-01-02');
+    assert.equal(snapshot.eventId, initial.clientId);
+    assert.equal(snapshot.revision, 1);
+    assert.deepEqual(snapshot.data.contactNames, ['Ada Example']);
+    assert.deepEqual(snapshot.data.answers, answers);
+    assert.equal(snapshot.data.photoConsent, true);
+    assert.equal(snapshot.data.storyConsent, true);
+    assert.equal(snapshot.data.consentBy, 'Witness');
+    assert.equal(snapshot.data.lat, '-9.12345');
+
+    const editA = event({ ...snapshot.data, clientId: randomUUID(), eventId: snapshot.eventId, baseRevision: 1, note: 'A' });
+    const editB = event({ ...snapshot.data, clientId: randomUUID(), eventId: snapshot.eventId, baseRevision: 1, note: 'B' });
+    const results = await Promise.all([events.saveEvent(db, editA), events.saveEvent(db, editB)]);
+    assert.equal(results.filter((r) => r.conflict).length, 1);
+    const duplicate = await events.saveEvent(db, results[0].conflict ? editA : editB);
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(duplicate.conflict, true);
+    assert.equal((await events.listEvents(db)).events.length, 0);
+    assert.deepEqual((await events.listEvents(db)).conflictedEventIds, [snapshot.eventId]);
+    await assert.rejects(events.getEvent(db, snapshot.eventId), (err) => err.status === 409);
+    assert.equal(await events.getEvent(db, randomUUID()), null);
+    const versions = await db('fieldentry').where('event_id', snapshot.eventId).orderBy('fieldentryid');
+    assert.deepEqual(versions.map((v) => v.fieldentryreviewstatus).sort(), ['conflict', 'conflict', 'superseded']);
+    assert.deepEqual(versions.map((v) => v.fieldentrynotes).sort(), ['A', 'B', 'Original']);
+    const photo = `field-entries/${first.fieldEntryId}/${randomUUID()}.jpg`;
+    assert.equal(await events.savePhotoRecord(db, first.fieldEntryId, photo), true);
+    assert.equal(await events.savePhotoRecord(db, first.fieldEntryId, photo), false);
+    const photos = await db('photo').where('fieldentryphotospath', photo).orderBy('fieldentryid');
+    assert.deepEqual(photos.map((p) => p.fieldentryid), versions.map((v) => v.fieldentryid));
+    assert.equal((await events.findEntryByClientId(db, initial.clientId)).fieldentryid, first.fieldEntryId);
+    assert.equal(await db('auditlog').whereIn('auditaction', ['field.event_approved', 'field.event_conflict']).count('* as n').first().then((r) => Number(r.n)), 3);
+    await assert.rejects(events.saveEvent(db, event({ eventId: randomUUID(), baseRevision: 1 })), (err) => err.status === 404);
+    await assert.rejects(events.saveEvent(db, event({ eventId: snapshot.eventId, baseRevision: 999 })), (err) => err.status === 400);
+  } finally {
+    await db.destroy();
+    await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
+    await admin.destroy();
+  }
+});

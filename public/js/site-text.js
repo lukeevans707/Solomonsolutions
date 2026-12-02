@@ -54,7 +54,7 @@
   const textDialog = document.getElementById('site-text-dialog');
   const textInput = document.getElementById('site-text-input');
   const textError = document.getElementById('site-text-error');
-  document.querySelectorAll('[data-site-text]').forEach((element) => {
+  document.querySelectorAll('#main [data-site-text]').forEach((element) => {
     if (Object.hasOwn(draft.changes, element.dataset.siteText)) element.textContent = draft.changes[element.dataset.siteText];
     element.tabIndex = 0;
     element.setAttribute('role', 'button');
@@ -68,7 +68,7 @@
     event.preventDefault();
     if (!textInput.value.trim()) { textError.textContent = 'Enter some text.'; return; }
     draft.changes[target.dataset.siteText] = textInput.value;
-    document.querySelectorAll('[data-site-text]').forEach((el) => { if (el.dataset.siteText === target.dataset.siteText) { el.textContent = textInput.value; el.setAttribute('aria-label', `Edit text: ${textInput.value}`); } });
+    document.querySelectorAll('#main [data-site-text]').forEach((el) => { if (el.dataset.siteText === target.dataset.siteText) { el.textContent = textInput.value; el.setAttribute('aria-label', `Edit text: ${textInput.value}`); } });
     store(); notice(); textDialog.close(); target.focus();
   });
 
@@ -162,7 +162,7 @@
 
   document.querySelectorAll('a[href]').forEach((link) => {
     const url = new URL(link.href, location.href);
-    if (url.origin === location.origin && !url.pathname.startsWith('/admin') && !url.pathname.startsWith('/auth') && !url.pathname.startsWith('/staff') && !url.pathname.startsWith('/field') && !link.hasAttribute('download') && !link.hasAttribute('data-site-text-exit')) {
+    if (url.origin === location.origin && !url.pathname.startsWith('/admin') && !url.pathname.startsWith('/auth') && !url.pathname.startsWith('/staff') && !url.pathname.startsWith('/field') && !link.hasAttribute('download')) {
       url.searchParams.set('edit', '1'); link.href = url.href;
     }
   });

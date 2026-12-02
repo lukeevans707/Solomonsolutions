@@ -13,12 +13,29 @@
     <div class="field"><label for="summary">Short summary <span class="req">*</span></label><span class="hint" id="summary-hint">One or two sentences for the stories page.</span><textarea id="summary" name="summary" rows="3" required maxlength="500" aria-describedby="summary-hint"><%= post.summary || '' %></textarea></div>
     <div class="field"><label for="body">Story <span class="req">*</span></label><textarea id="body" name="body" required maxlength="50000" rows="10"><%= post.body || '' %></textarea></div>
   </section>
+  <section class="story-photo">
+    <h2>Story photo</h2>
+    <p>Choose an approved photo or upload one for review.</p>
+    <input type="hidden" name="photoId" id="photoId" value="<%= post.photoId || '' %>">
+    <div id="story-photo-preview" <%= post.photoId ? '' : 'hidden' %>>
+      <p id="story-photo-unavailable" <%= post.photoUsable === false ? '' : 'hidden' %>>This photo is no longer approved for publication. Choose another photo or remove it.</p>
+      <img id="story-photo-image" <%= post.photoUsable === false ? 'hidden' : '' %> <% if (post.photoId && post.photoUsable !== false) { %>src="/media/<%= encodeURIComponent(post.photoId) %>"<% } %> alt="<%= post.photoAlt || '' %>">
+      <label><input type="checkbox" name="removePhoto" value="yes" id="removePhoto"> Remove photo</label>
+    </div>
+    <button class="btn" type="button" id="choose-story-photo">Choose or upload photo</button>
+    <noscript><p>Turn on JavaScript to choose a photo. You can publish a story without one.</p></noscript>
+  </section>
+  <dialog class="story-photo-dialog" id="story-photo-dialog" aria-labelledby="story-photo-dialog-title">
+    <div class="story-photo-dialog-head"><h2 id="story-photo-dialog-title">Choose a photo</h2><button class="btn" type="button" id="close-story-photo">Close</button></div>
+    <iframe id="story-photo-picker" title="Photo library"></iframe>
+  </dialog>
   <fieldset class="story-consent"><legend>Permission to publish</legend><p>Record permission from the person who shared this story. If it includes a child, also record their parent or guardian's permission.</p>
     <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" required value="<%= post.consentDate || '' %>"></div></div>
     <fieldset class="story-choice"><legend>Does this story include a child? <span class="req">*</span></legend><div class="story-options"><label><input type="radio" name="child" value="yes" required <%= post.child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="child" value="no" required <%= post.child === 'no' ? 'checked' : '' %>> No</label></div></fieldset>
     <div class="grid-2"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
     <label class="story-confirm"><input type="checkbox" name="consentConfirmed" value="yes" required <%= post.consentConfirmed === 'yes' ? 'checked' : '' %>><span>I confirm that permission to publish this story has been given<%= post.child === 'yes' ? ', including by a parent or guardian' : '' %>.</span></label>
   </fieldset>
-  <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately. Photo upload is not available.</p>
+  <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately.</p>
 </form>
+<script src="/static/js/story-photo.js" defer></script>
 <%- include('../partials/admin-footer') %>

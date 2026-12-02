@@ -1,5 +1,8 @@
 #site-text-toolbar { background: var(--navy); color: white; padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-#site-text-toolbar a { color: white; min-height: 44px; display: inline-flex; align-items: center; }
+#site-text-toolbar .site-text-exit { margin-left: auto; }
+.site-edit-actions { padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.site-edit-actions h2 { font-size: 1.125rem; margin: 0; }
+.site-edit-actions #site-text-status { flex-basis: 100%; }
 [data-site-text][role="button"] { outline: 2px dashed var(--blue); outline-offset: 3px; cursor: pointer; }
 [data-site-text][role="button"]:focus-visible { outline: 3px solid var(--green); }
 #site-text-dialog { max-width: min(90vw, 36rem); width: 100%; border: 2px solid var(--navy); padding: 24px; }

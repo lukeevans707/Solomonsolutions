@@ -1,0 +1,60 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const knex = require('knex');
+const photos = require('../lib/photos');
+const { multipart } = require('../routes/photos');
+
+const valid = { alt_text: 'A water tank', consent_name: 'Person', consent_date: '2025-01-02', includes_child: 'no', confirm: 'yes' };
+test('photo consent requires a real date, named consent, explicit child answer and guardian', () => {
+  assert.deepEqual(photos.reviewValues(valid).errors, []);
+  for (const change of [{ consent_name: '' }, { consent_date: '2025-02-30' }, { includes_child: '' }, { includes_child: 'yes', guardian_name: '' }, { includes_child: 'yes', guardian_name: 'Guardian', guardian_consent_date: '2025-02-30' }, { confirm: '' }]) {
+    assert.ok(photos.reviewValues({ ...valid, ...change }).errors.length);
+  }
+  assert.deepEqual(photos.reviewValues({ ...valid, includes_child: 'yes', guardian_name: 'Guardian', guardian_consent_date: '2025-01-03' }).errors, []);
+});
+
+test('multipart parser preserves image bytes and rejects duplicate fields', () => {
+  const boundary = 'test-boundary';
+  const image = Buffer.from([255, 216, 255, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const field = (name, value) => Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n`), value, Buffer.from('\r\n')]);
+  const make = (...parts) => ({ get: () => `multipart/form-data; boundary=${boundary}`, body: Buffer.concat([...parts, Buffer.from(`--${boundary}--\r\n`)]) });
+  const token = field('csrfToken', Buffer.from('token'));
+  const file = field('image', image);
+  assert.deepEqual(multipart(make(token, file)).image, image);
+  assert.equal(multipart(make(token, token, file)), null);
+});
+
+const url = process.env.TEST_DATABASE_URL;
+test('public eligibility ends with withdrawal, field conflicts or superseded evidence', { skip: !url }, async () => {
+  const schema = `photo_test_${randomUUID().replaceAll('-', '')}`;
+  const admin = knex({ client: 'pg', connection: url });
+  const db = knex({ client: 'pg', connection: url, searchPath: [schema] });
+  try {
+    await admin.schema.createSchema(schema);
+    await db.raw(readFileSync(join(__dirname, '../db/schema.sql'), 'utf8'));
+    await db.raw(readFileSync(join(__dirname, '../db/migrations/015_photo_library.sql'), 'utf8'));
+    const eventId = randomUUID(), id = randomUUID();
+    await db('field_event').insert({ event_id: eventId, revision: 1 });
+    const [entry] = await db('fieldentry').insert({ event_id: eventId, fieldentryreviewstatus: 'approved', fieldentryphotoconsent: true, fieldentryguardianconsent: true }).returning('fieldentryid');
+    await db('field_event').where({ event_id: eventId }).update({ head_entry_id: entry.fieldentryid });
+    const key = `field-entries/${entry.fieldentryid}/${randomUUID()}.jpg`;
+    await db('photo').insert({ fieldentryid: entry.fieldentryid, fieldentryphotospath: key });
+    await db('photo_library').insert({ id, object_key: key, field_entry_id: entry.fieldentryid, status: 'approved', alt_text: 'Water tank', consent_name: 'Person', consent_date: '2025-01-02', includes_child: true, guardian_name: 'Guardian', guardian_consent_date: '2025-01-03' });
+    assert.equal(await photos.isUsable(db, id), true);
+    await db('field_event').where({ event_id: eventId }).update({ conflicted: true });
+    assert.equal(await photos.isUsable(db, id), false);
+    await db('field_event').where({ event_id: eventId }).update({ conflicted: false, head_entry_id: null });
+    assert.equal(await photos.isUsable(db, id), false);
+    await db('field_event').where({ event_id: eventId }).update({ head_entry_id: entry.fieldentryid });
+    await db('photo_library').where({ id }).update({ status: 'withdrawn' });
+    assert.equal(await photos.isUsable(db, id), false);
+    assert.equal(await photos.isUsable(db, 'bad-id'), false);
+  } finally {
+    await db.destroy();
+    await admin.schema.dropSchemaIfExists(schema, true);
+    await admin.destroy();
+  }
+});

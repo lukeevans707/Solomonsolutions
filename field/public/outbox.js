@@ -17,6 +17,7 @@
   var STORE = 'outbox';
   var RECEIPTS = 'receipts';
   var CONTACTS = 'contacts'; // offline copy of people, for the event form's search
+  var EVENTS = 'events';
   var META = 'meta'; // small facts: when we last synced, when contacts were downloaded
 
   // crypto.randomUUID only exists on HTTPS pages; getRandomValues works on
@@ -36,7 +37,7 @@
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise(function (resolve, reject) {
-        var req = indexedDB.open(DB_NAME, 3);
+        var req = indexedDB.open(DB_NAME, 4);
         req.onupgradeneeded = function (event) {
           if (event.oldVersion < 1) req.result.createObjectStore(STORE, { keyPath: 'clientId' });
           // Existing queues keep all of their unsent events through every upgrade.
@@ -45,6 +46,7 @@
             req.result.createObjectStore(CONTACTS, { keyPath: 'id' });
             req.result.createObjectStore(META, { keyPath: 'key' });
           }
+          if (event.oldVersion < 4) req.result.createObjectStore(EVENTS, { keyPath: 'eventId' });
         };
         req.onsuccess = function () {
           var db = req.result;
@@ -95,6 +97,10 @@
         pending.delete(entry.clientId);
         tx.objectStore(RECEIPTS).put({
           clientId: entry.clientId,
+          conflict: !!entry.conflict,
+          eventId: entry.eventId || entry.data.eventId || entry.clientId,
+          date: entry.data.date,
+          site: entry.data.site,
           photoRejected: entry.photos.some(function (photo) { return photo.rejected; }),
         });
       };
@@ -105,11 +111,16 @@
     return withTransaction([RECEIPTS], 'readwrite', function (tx) {
       var store = tx.objectStore(RECEIPTS);
       var receipts = store.getAll();
-      receipts.onsuccess = function () { store.clear(); };
+      receipts.onsuccess = function () {
+        receipts.result.forEach(function (receipt) { if (!receipt.conflict) store.delete(receipt.clientId); });
+      };
       return receipts;
-    });
+    }).then(function (receipts) { return receipts.filter(function (receipt) { return !receipt.conflict; }); });
   }
-  function remove(clientId) { return withStore('readwrite', function (s) { s.delete(clientId); }); }
+  function conflicts() {
+    return withTransaction([RECEIPTS], 'readonly', function (tx) { return tx.objectStore(RECEIPTS).getAll(); })
+      .then(function (rows) { return rows.filter(function (receipt) { return receipt.conflict; }); });
+  }
   function all() {
     return withStore('readonly', function (s) { return s.getAll(); }).then(function (rows) {
       return (rows || []).sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; });
@@ -162,8 +173,12 @@
         }
         if (res.status === 401) throw { signin: true }; // session expired: keep it queued
         if (!res.ok) throw new Error('Server ' + res.status);
-        entry.sent = true; // 201 created, or 200 = it was already there (a safe duplicate)
-        return saveProgress(entry);
+        return res.json().then(function (body) {
+          entry.sent = true;
+          entry.conflict = !!body.conflict;
+          if (body.eventId) entry.eventId = body.eventId;
+          return saveProgress(entry);
+        });
       });
     }
     return step.then(function () {
@@ -177,7 +192,11 @@
             body: photo.blob,
             credentials: 'same-origin',
           }).then(function (res) {
-            if (res.status === 400) { photo.uploaded = true; photo.rejected = true; return saveProgress(entry); } // unreadable image: don't retry forever
+            if (res.status === 400) {
+              entry.status = 'error';
+              entry.errors = ['A photo was not accepted. It remains on this phone; contact staff for help.'];
+              return saveProgress(entry).then(function () { throw { parked: true }; });
+            }
             if (res.status === 401) throw { signin: true };
             if (!res.ok) throw new Error('Photo ' + res.status);
             photo.uploaded = true;
@@ -224,9 +243,7 @@
 
   /** Let the agent fix a parked entry by loading it back into the form. */
   function take(clientId) {
-    return withStore('readonly', function (s) { return s.get(clientId); }).then(function (entry) {
-      return entry ? remove(clientId).then(function () { return entry; }) : null;
-    });
+    return withStore('readonly', function (s) { return s.get(clientId); });
   }
 
   // ---------- Small facts (last sync time, etc.) ----------
@@ -273,6 +290,53 @@
     });
   }
 
+  function allEvents() {
+    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).getAll(); });
+  }
+  function getEvent(eventId) {
+    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).get(eventId); });
+  }
+  function downloadEvents() {
+    return fetch('/field/api/events', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) throw { signin: true };
+      if (!res.ok) throw new Error('Events ' + res.status);
+      return res.json();
+    }).then(function (body) {
+      if (!Array.isArray(body.events)) throw new Error('Invalid events');
+      if (!Array.isArray(body.conflictedEventIds)) throw new Error('Invalid conflicts');
+      if (body.events.some(function (event) {
+        return !event || typeof event.eventId !== 'string' || !Number.isSafeInteger(event.revision) ||
+          event.revision < 1 || !event.summary || typeof event.summary !== 'object';
+      })) throw new Error('Invalid event');
+      return withTransaction([RECEIPTS], 'readwrite', function (tx) {
+        var receipts = tx.objectStore(RECEIPTS);
+        var resolved = new Set(body.events.map(function (event) { return event.eventId; }));
+        var allReceipts = receipts.getAll();
+        allReceipts.onsuccess = function () {
+          allReceipts.result.forEach(function (receipt) {
+            if (receipt.conflict && resolved.has(receipt.eventId)) receipts.delete(receipt.clientId);
+          });
+        };
+      }).then(function () { return body.events; });
+    });
+  }
+
+  function downloadEvent(eventId) {
+    return fetch('/field/api/events/' + encodeURIComponent(eventId), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (res) {
+        if (res.status === 401) throw { signin: true };
+        if (!res.ok) throw new Error('Event ' + res.status);
+        return res.json();
+      }).then(function (body) {
+        var event = body.event;
+        if (!event || event.eventId !== eventId || !Number.isSafeInteger(event.revision) ||
+            event.revision < 1 || !event.data || typeof event.data !== 'object') throw new Error('Invalid event');
+        return withTransaction([EVENTS], 'readwrite', function (tx) {
+          tx.objectStore(EVENTS).put(event);
+        }).then(function () { return event; });
+      });
+  }
+
   /**
    * The Sync button: upload everything waiting, then download people for
    * offline search. Never tries without a connection.
@@ -282,23 +346,26 @@
     if (root.navigator && root.navigator.onLine === false) return Promise.resolve({ offline: true });
     return sync().then(function (up) {
       if (up.signin) return up;
-      return downloadContacts().then(function (n) {
-        up.contacts = n;
-        return up;
-      }, function (err) {
-        if (err && err.signin) up.signin = true;
-        up.contactsFailed = true;
-        return up;
-      });
+      return Promise.all([
+        downloadContacts().then(function (n) { up.contacts = n; }, function (err) {
+          if (err && err.signin) up.signin = true;
+          up.contactsFailed = true;
+        }),
+        downloadEvents().then(function (events) { up.events = events; }, function (err) {
+          if (err && err.signin) up.signin = true;
+          up.eventsFailed = true;
+        }),
+      ]).then(function () { return up; });
     }).then(function (r) {
-      if (r.ok && !r.signin) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
+      if (r.ok && !r.signin && !r.contactsFailed && !r.eventsFailed) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
       return r;
     });
   }
 
   root.SRCAOutbox = {
-    newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, notify: notify,
+    newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, conflicts: conflicts, notify: notify,
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
+    allEvents: allEvents, getEvent: getEvent, downloadEvent: downloadEvent,
     getMeta: getMeta, setMeta: setMeta,
   };
 })(self);

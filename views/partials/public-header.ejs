@@ -4,10 +4,7 @@
   <div id="site-text-toolbar" data-token="<%= siteTextToken %>">
     <strong>Editing website text</strong>
     <span>Choose outlined text or photos to edit them.</span>
-    <button class="btn" id="site-image-review" type="button">Review photos</button>
-    <button class="btn sun" id="site-text-save" type="button" <%= siteTextAvailable ? '' : 'disabled' %>>Save changes</button>
-    <a href="<%= siteTextExit %>" data-site-text-exit>Exit editing</a>
-    <span id="site-text-status" role="status"><%= siteTextAvailable ? '' : 'Database unavailable. Changes cannot be saved.' %></span>
+    <form class="site-text-exit" action="/admin" method="get"><button class="btn" type="submit" data-site-text-exit>Exit editing</button></form>
   </div>
   <noscript><p>JavaScript is required to edit text. The public site remains available.</p></noscript>
 <% } %>
@@ -51,3 +48,11 @@
   </nav>
 </header>
 <main id="main">
+<% if (siteTextEditing) { %>
+  <section class="site-edit-actions" aria-labelledby="site-edit-actions-title">
+    <h2 id="site-edit-actions-title">Editing actions</h2>
+    <button class="btn" id="site-image-review" type="button">Review photos</button>
+    <button class="btn sun" id="site-text-save" type="button" <%= siteTextAvailable ? '' : 'disabled' %>>Save changes</button>
+    <span id="site-text-status" role="status"><%= siteTextAvailable ? '' : 'Database unavailable. Changes cannot be saved.' %></span>
+  </section>
+<% } %>

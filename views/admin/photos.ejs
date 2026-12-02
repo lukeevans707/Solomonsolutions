@@ -1,0 +1,27 @@
+<%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/photos.css?v=${encodeURIComponent(assetVersion)}">` }) %>
+<% if (!picker) { %><%- include('../partials/admin-header') %><% } else { %><body class="admin-body"><main class="photo-picker" id="main"><% } %>
+<div class="photo-heading"><div><h1>Photo library</h1><p>Choose photos with recorded permission for public use.</p></div><% if (picker) { %><a href="/admin/photos?picker=1">Review all photos</a><% } %></div>
+<% if (unavailable) { %>
+<div class="photo-errors" role="alert"><p>The photo library is unavailable. Please try again.</p><p><a href="<%= picker ? '/admin/photos/picker' : '/admin/photos' %>">Try again</a></p></div>
+<% } else { %>
+<form class="photo-upload" action="/admin/photos/upload" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>">
+  <label for="image">Add a JPEG or WebP photo, up to 3 MB</label>
+  <div><input id="image" name="image" type="file" accept="image/jpeg,image/webp" required><button type="submit">Upload photo</button></div>
+  <p>After upload, review and record consent before using the photo.</p>
+</form>
+<% if (!rows.length) { %><div class="empty">No <%= picker ? 'approved ' : '' %>photos yet. Upload a photo or review a field photo.</div><% } else { %>
+<ul class="photo-grid">
+<% rows.forEach(photo => { %><li class="photo-card">
+  <% if (picker && photo.usable) { %>
+    <button type="button" class="photo-select photo-choice" data-id="<%= photo.id %>" data-alt="<%= photo.alt_text %>">
+      <img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text %>" loading="lazy">
+      <span>Choose photo</span>
+    </button>
+  <% } else { %><img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo awaiting review' %>" loading="lazy"><% } %>
+  <div><p><strong><%= photo.alt_text || 'Photo awaiting review' %></strong></p>
+  <p><%= photo.usable ? 'Approved for public use' : photo.status === 'withdrawn' ? 'Withdrawn' : photo.status === 'approved' ? 'Not currently available' : 'Needs review' %><%= photo.field_entry_id ? ' · Field photo' : '' %></p>
+  <a href="/admin/photos/<%= photo.id %><%= picker ? '?picker=1' : '' %>">Review photo</a></div>
+</li><% }) %></ul><% } %>
+<% } %>
+<% if (picker) { %><script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>

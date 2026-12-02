@@ -108,6 +108,7 @@ input[type=file] { min-height: 48px; }
 .outbox-list > li { display: grid; gap: 6px; justify-items: start; border-top: 1px solid #f0dfb5; padding-top: 10px; }
 .outbox-title { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .outbox-list ul { margin: 0; padding-left: 20px; font-size: 14px; }
+.shared-events { display: grid; gap: 10px; }
 .chip svg { flex: none; }
 
 /* Login */

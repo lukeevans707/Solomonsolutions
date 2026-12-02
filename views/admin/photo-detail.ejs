@@ -1,0 +1,24 @@
+<%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/photos.css?v=${encodeURIComponent(assetVersion)}">` }) %>
+<% if (!picker) { %><%- include('../partials/admin-header') %><% } else { %><body class="admin-body"><main class="photo-picker" id="main"><% } %>
+<p><a href="/admin/photos<%= picker ? '?picker=1' : '' %>">Back to photo library</a><% if (picker) { %> · <a href="/admin/photos/picker">Back to approved photos</a><% } %></p>
+<h1>Review photo</h1>
+<div class="photo-review">
+<div><img class="photo-review-image" src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo for review' %>">
+<p><strong>Status:</strong> <%= usable ? 'Approved for public use' : photo.status === 'withdrawn' ? 'Withdrawn' : photo.status === 'approved' ? 'Not currently available' : 'Needs review' %></p>
+<% if (field) { %><section aria-labelledby="evidence"><h2 id="evidence">Field record</h2><dl>
+<dt>Event</dt><dd><%= display.text(field.fieldentrytype) %></dd><dt>Location</dt><dd><%= display.text(field.fieldentrylocation) %></dd><dt>Date</dt><dd><%= field.fieldentrydate ? display.date(field.fieldentrydate) : 'Not recorded' %></dd>
+<dt>Photo consent recorded</dt><dd><%= field.fieldentryphotoconsent ? 'Yes' : 'No' %></dd><dt>Recorded consent name</dt><dd><%= display.text(field.fieldentryphotoconsentsignature) %></dd><dt>Guardian consent recorded</dt><dd><%= field.fieldentryguardianconsent ? 'Yes' : 'No' %></dd><dt>Field review</dt><dd><%= display.text(field.fieldentryreviewstatus) %></dd></dl></section><% } %></div>
+<div><% if (errors.length) { %><div class="photo-errors" role="alert"><h2>Check the following</h2><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
+<form method="post" action="/admin/photos/<%= photo.id %>/review" class="photo-form">
+<input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>">
+<label for="alt_text">Describe the photo for people who cannot see it</label><input id="alt_text" name="alt_text" type="text" maxlength="250" required value="<%= values.alt_text || '' %>">
+<label for="consent_name">Who consented to public use of this photo?</label><input id="consent_name" name="consent_name" type="text" maxlength="200" required value="<%= values.consent_name || '' %>">
+<label for="consent_date">Date consent was given</label><input id="consent_date" type="date" name="consent_date" required value="<%= values.consent_date instanceof Date ? values.consent_date.toISOString().slice(0, 10) : (values.consent_date || '').slice(0, 10) %>">
+<fieldset><legend>Does this photo include a child?</legend><label><input type="radio" name="includes_child" value="yes" required <%= values.includes_child === true || values.includes_child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="includes_child" value="no" <%= values.includes_child === false || values.includes_child === 'no' ? 'checked' : '' %>> No</label></fieldset>
+<label for="guardian_name">Consenting guardian's name, if a child appears</label><input id="guardian_name" name="guardian_name" type="text" maxlength="200" value="<%= values.guardian_name || '' %>">
+<label for="guardian_consent_date">Date the guardian consented, if a child appears</label><input id="guardian_consent_date" type="date" name="guardian_consent_date" value="<%= values.guardian_consent_date instanceof Date ? values.guardian_consent_date.toISOString().slice(0, 10) : (values.guardian_consent_date || '').slice(0, 10) %>">
+<label><input type="checkbox" name="confirm" value="yes" required> I confirm this consent covers public use of this specific photo.</label>
+<button type="submit">Approve for public use</button></form>
+<% if (photo.status === 'approved') { %><form method="post" action="/admin/photos/<%= photo.id %>/withdraw" class="photo-withdraw"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>"><button type="submit">Withdraw photo</button><p>Withdrawn photos stop appearing on the public site.</p></form><% } %>
+</div></div>
+<% if (picker) { %></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>

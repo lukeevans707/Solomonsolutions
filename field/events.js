@@ -8,6 +8,7 @@
 // Both go through the same validateEvent() and saveEvent(), so the rules
 // can't drift apart.
 const crypto = require('crypto');
+const audit = require('../lib/audit');
 
 // Keep codes in step with db/migrations/003_field_visits.sql (ChecklistItem).
 const CHECKLISTS = [
@@ -103,23 +104,28 @@ function validateEvent(raw) {
   const errors = [];
 
   const legacyChecks = toArray(input.checks).filter((k) => CHECKLISTS.some((c) => c.key === k));
-  const legacy = !input.eventType && legacyChecks.length > 0;
+  const legacy = (!input.eventType && legacyChecks.length > 0) || input.eventType === 'visit';
   const type = typeOf(str(input.eventType, 40));
   const checks = legacy ? legacyChecks : (type && type.checklist ? [type.checklist] : []);
 
   const answersIn = input.answers && typeof input.answers === 'object' ? input.answers : {};
   const answers = {};
-  CHECKLISTS.filter((c) => checks.includes(c.key)).forEach((c) => {
+  CHECKLISTS.forEach((c) => {
     c.items.forEach((item) => {
       const a = answersIn[item.code];
       if (ANSWERS.some((x) => x.value === a)) answers[item.code] = a;
     });
   });
+  if (Object.entries(answersIn).some(([code, answer]) => answer != null && answer !== '' && answers[code] !== answer)) {
+    errors.push('A checklist answer is invalid. Sync and try again.');
+  }
 
   const contactIds = [...new Set(toArray(input.contactIds).map(String).filter((id) => /^\d{1,9}$/.test(id)))];
 
   const values = {
     clientId: str(input.clientId, 36).toLowerCase(),
+    eventId: typeof input.eventId === 'string' ? input.eventId.toLowerCase() : '',
+    baseRevision: input.baseRevision,
     eventType: legacy ? 'visit' : (type ? type.value : ''),
     date: str(input.date, 10),
     site: str(input.site, 200),
@@ -137,7 +143,19 @@ function validateEvent(raw) {
     recordedAt: str(input.recordedAt, 40),
   };
 
-  if (!UUID_RE.test(values.clientId)) errors.push('This event is missing its ID. Reload the page and try again.');
+  if (typeof input.clientId !== 'string' || !UUID_RE.test(input.clientId)) errors.push('This event is missing its ID. Reload the page and try again.');
+  if ((input.eventId !== undefined || input.baseRevision !== undefined) &&
+      (!UUID_RE.test(values.eventId) || !Number.isSafeInteger(input.baseRevision) || input.baseRevision < 1 || input.baseRevision > 2147483647)) {
+    errors.push('The event version is invalid. Sync and try again.');
+  }
+  if (legacy && !checks.length) errors.push('Choose a checklist for this visit.');
+  if (toArray(input.newContacts).some((person) =>
+    typeof person === 'string' ? !person.trim() : !person || typeof person.first !== 'string' || !person.first.trim())) {
+    errors.push('Enter a first name for each new person.');
+  }
+  if (toArray(input.contactIds).some((id) => !/^\d{1,9}$/.test(String(id)) || Number(id) < 1)) {
+    errors.push('A selected person has an invalid ID.');
+  }
   if (!values.eventType) errors.push('Choose what kind of event this was.');
 
   if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date))) {
@@ -178,65 +196,99 @@ function validateEvent(raw) {
   return { values, errors };
 }
 
-/**
- * Saves a validated event as a pending field entry, with its checklist
- * answers and the people it was with, in one transaction. New people typed
- * on the phone become Beneficiary rows. If an entry with this client ID
- * already exists (the phone retried after the first upload worked but the
- * reply was lost), nothing new is written and the existing ID comes back,
- * so a retry can never create the same new person twice either.
- */
-async function saveEvent(db, v, { staffId = null } = {}) {
+/** Save one immutable snapshot and update its group atomically. */
+async function saveEvent(db, v, { staffId = null, req = null } = {}) {
   return db.transaction(async (trx) => {
-    const inserted = await trx('fieldentry')
-      .insert({
-        fieldentryclientid: v.clientId,
-        projectid: null,
-        staffid: staffId, // the signed-in agent who sent it (null for a local no-database admin)
-        fieldentrydate: v.date,
-        fieldentrylocation: v.site || null,
-        fieldentrytype: v.eventType,
-        fieldentrynotes: v.note || null,
-        fieldentrylatitude: v.lat ? Number(v.lat) : null,
-        fieldentrylongitude: v.lng ? Number(v.lng) : null,
-        fieldentryphotoconsent: v.photoConsent,
-        fieldentrystoryconsent: v.storyConsent,
-        fieldentryguardianconsent: v.guardianConsent,
-        fieldentryphotoconsentsignature: v.consentBy || null,
-        fieldentryreviewstatus: 'pending', // staff approve it in the admin portal
-        fieldentryrecordedat: v.recordedAt || null,
-      })
-      .onConflict('fieldentryclientid')
-      .ignore() // ON CONFLICT DO NOTHING: the dedupe happens here, in one atomic step
-      .returning('fieldentryid');
-
-    if (inserted.length === 0) {
-      const existing = await trx('fieldentry').where('fieldentryclientid', v.clientId).first('fieldentryid');
-      return { fieldEntryId: existing.fieldentryid, duplicate: true };
+    // Serialize retries even when both transactions start before the group exists.
+    await trx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [v.clientId]);
+    const existing = await trx('fieldentry').where('fieldentryclientid', v.clientId)
+      .first('fieldentryid', 'event_id', 'submitted_conflict');
+    if (existing) {
+      return { fieldEntryId: existing.fieldentryid, eventId: existing.event_id, duplicate: true, conflict: existing.submitted_conflict };
     }
-    const fieldEntryId = inserted[0].fieldentryid;
 
+    const eventId = v.eventId || v.clientId;
+    if (!v.eventId) {
+      await trx('field_event').insert({ event_id: eventId, revision: 1 }).onConflict('event_id').ignore();
+    }
+    const group = await trx('field_event').where('event_id', eventId).forUpdate().first();
+    if (!group || (!v.eventId && group.head_entry_id)) {
+      const err = new Error('Event not found');
+      err.status = 404;
+      throw err;
+    }
+    let baseEntryId = null;
+    if (v.eventId) {
+      const base = await trx('field_event_revision').where({ event_id: eventId, revision: v.baseRevision }).first('fieldentryid');
+      if (!base) {
+        const err = new Error('Event version not found');
+        err.status = 400;
+        throw err;
+      }
+      baseEntryId = base.fieldentryid;
+    }
+    const conflict = !!v.eventId && (group.conflicted || group.revision !== v.baseRevision);
+    const [inserted] = await trx('fieldentry').insert({
+      fieldentryclientid: v.clientId,
+      event_id: eventId,
+      base_revision: v.eventId ? v.baseRevision : null,
+      base_entry_id: baseEntryId,
+      submitted_conflict: conflict,
+      projectid: null,
+      staffid: staffId,
+      fieldentrydate: v.date,
+      fieldentrylocation: v.site || null,
+      fieldentrytype: v.eventType,
+      fieldentrynotes: v.note || null,
+      fieldentrylatitude: v.lat ? Number(v.lat) : null,
+      fieldentrylongitude: v.lng ? Number(v.lng) : null,
+      fieldentryphotoconsent: v.photoConsent,
+      fieldentrystoryconsent: v.storyConsent,
+      fieldentryguardianconsent: v.guardianConsent,
+      fieldentryphotoconsentsignature: v.consentBy || null,
+      fieldentryreviewstatus: conflict ? 'conflict' : 'approved',
+      fieldentryrecordedat: v.recordedAt || null,
+    }).returning('fieldentryid');
+    const fieldEntryId = inserted.fieldentryid;
     const rows = Object.entries(v.answers).map(([code, answer]) => ({
       fieldentryid: fieldEntryId, checklistitemcode: code, checklistanswer: answer,
     }));
     if (rows.length) await trx('fieldentrychecklistanswer').insert(rows);
-
-    // People: existing contacts that really exist, plus any new ones.
     const people = v.contactIds.length
       ? (await trx('beneficiary').whereIn('beneficiaryid', v.contactIds.map(Number)).select('beneficiaryid')).map((r) => r.beneficiaryid)
       : [];
+    if (people.length !== v.contactIds.length) {
+      const err = new Error('A selected person no longer exists');
+      err.status = 400;
+      throw err;
+    }
     for (const p of v.newContacts) {
       const [row] = await trx('beneficiary')
         .insert({ beneficiaryfirstname: p.first, beneficiarylastname: p.last || null, beneficiaryaddress: v.site || null })
         .returning('beneficiaryid');
-      people.push(row.beneficiaryid ?? row);
+      people.push(row.beneficiaryid);
     }
     if (people.length) {
-      await trx('fieldentrybeneficiary')
-        .insert([...new Set(people)].map((id) => ({ fieldentryid: fieldEntryId, beneficiaryid: id })))
-        .onConflict(['fieldentryid', 'beneficiaryid']).ignore();
+      await trx('fieldentrybeneficiary').insert([...new Set(people)].map((id) => ({ fieldentryid: fieldEntryId, beneficiaryid: id })));
     }
-    return { fieldEntryId, duplicate: false, newPeople: v.newContacts.length };
+    if (baseEntryId) {
+      await trx.raw('INSERT INTO photo (fieldentryid, fieldentryphotospath) SELECT ?, fieldentryphotospath FROM photo WHERE fieldentryid = ? ON CONFLICT DO NOTHING', [fieldEntryId, baseEntryId]);
+    }
+    if (conflict) {
+      await trx('fieldentry').where('fieldentryid', group.head_entry_id).update({ fieldentryreviewstatus: 'conflict' });
+      await trx('field_event').where('event_id', eventId).update({ conflicted: true });
+    } else {
+      if (group.head_entry_id) await trx('fieldentry').where('fieldentryid', group.head_entry_id).update({ fieldentryreviewstatus: 'superseded' });
+      const revision = v.eventId ? group.revision + 1 : 1;
+      await trx('field_event').where('event_id', eventId).update({ head_entry_id: fieldEntryId, revision });
+      await trx('field_event_revision').insert({ event_id: eventId, revision, fieldentryid: fieldEntryId });
+    }
+    await audit.record(trx, req, {
+      action: conflict ? 'field.event_conflict' : 'field.event_approved',
+      targetType: 'fieldentry', targetId: fieldEntryId,
+      message: conflict ? 'Field event conflict stored' : 'Field event automatically approved',
+    });
+    return { fieldEntryId, eventId, duplicate: false, conflict };
   });
 }
 
@@ -256,12 +308,74 @@ async function listContacts(db) {
   }));
 }
 
-/** Finds a pending entry by the phone's client ID (photos can only be added while pending). */
-async function findPendingByClientId(db, clientId) {
+/** Download only the information needed to choose a shared event. */
+async function listEvents(db) {
+  return db.transaction(async (trx) => {
+    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    const heads = await trx('field_event as g')
+      .join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
+      .where({ 'g.conflicted': false, 'e.fieldentryreviewstatus': 'approved' })
+      .select('g.event_id', 'g.revision', 'e.fieldentrytype', 'e.fieldentrylocation',
+        trx.raw("to_char(e.fieldentrydate, 'YYYY-MM-DD') as event_date"));
+    const conflicts = await trx('field_event').where('conflicted', true).pluck('event_id');
+    return {
+      events: heads.map((row) => ({
+        eventId: row.event_id, revision: row.revision,
+        summary: { eventType: row.fieldentrytype, date: row.event_date || '', site: row.fieldentrylocation || '' },
+      })),
+      conflictedEventIds: conflicts,
+    };
+  });
+}
+
+/** Download one selected head from a consistent snapshot. */
+async function getEvent(db, eventId) {
+  return db.transaction(async (trx) => {
+    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    const group = await trx('field_event').where('event_id', eventId).first();
+    if (!group) return null;
+    if (group.conflicted) {
+      const err = new Error('Event is conflicted');
+      err.status = 409;
+      throw err;
+    }
+    const entry = await trx('fieldentry').where({
+      fieldentryid: group.head_entry_id, fieldentryreviewstatus: 'approved',
+    }).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
+    if (!entry) return null;
+    const answers = await trx('fieldentrychecklistanswer').where('fieldentryid', entry.fieldentryid);
+    const people = await trx('fieldentrybeneficiary as eb')
+      .join('beneficiary as b', 'b.beneficiaryid', 'eb.beneficiaryid')
+      .where('eb.fieldentryid', entry.fieldentryid)
+      .select('b.beneficiaryid', 'b.beneficiaryfirstname', 'b.beneficiarylastname')
+      .orderBy('b.beneficiaryid');
+    const data = {
+      eventType: entry.fieldentrytype,
+      date: entry.event_date || '',
+      site: entry.fieldentrylocation || '',
+      contactIds: people.map((p) => String(p.beneficiaryid)),
+      contactNames: people.map((p) => [p.beneficiaryfirstname, p.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed'),
+      answers: Object.fromEntries(answers.map((a) => [a.checklistitemcode, a.checklistanswer])),
+      note: entry.fieldentrynotes || '',
+      lat: entry.fieldentrylatitude == null ? '' : String(entry.fieldentrylatitude),
+      lng: entry.fieldentrylongitude == null ? '' : String(entry.fieldentrylongitude),
+      photoConsent: entry.fieldentryphotoconsent,
+      storyConsent: entry.fieldentrystoryconsent,
+      guardianConsent: entry.fieldentryguardianconsent,
+      consentBy: entry.fieldentryphotoconsentsignature || '',
+      recordedAt: entry.fieldentryrecordedat ? new Date(entry.fieldentryrecordedat).toISOString() : '',
+    };
+    if (data.eventType === 'visit') {
+      data.checks = CHECKLISTS.filter((c) => c.items.some((item) => data.answers[item.code])).map((c) => c.key);
+    }
+    return { eventId: group.event_id, revision: group.revision, data };
+  });
+}
+
+/** Delayed photos may target any saved version. */
+async function findEntryByClientId(db, clientId) {
   if (!UUID_RE.test(clientId)) return null;
-  return db('fieldentry')
-    .where({ fieldentryclientid: clientId.toLowerCase(), fieldentryreviewstatus: 'pending' })
-    .first('fieldentryid');
+  return db('fieldentry').where('fieldentryclientid', clientId.toLowerCase()).first('fieldentryid');
 }
 
 /**
@@ -277,12 +391,23 @@ function sniffImage(buf) {
 
 /** Returns true if this photo is new, false if a retry re-sent one already stored. */
 async function savePhotoRecord(db, fieldEntryId, key) {
-  const inserted = await db('photo')
-    .insert({ fieldentryid: fieldEntryId, fieldentryphotospath: key })
-    .onConflict(['fieldentryid', 'fieldentryphotospath'])
-    .ignore()
-    .returning('fieldentryid');
-  return inserted.length > 0;
+  return db.transaction(async (trx) => {
+    const entry = await trx('fieldentry').where('fieldentryid', fieldEntryId).first('event_id');
+    if (entry.event_id) await trx('field_event').where('event_id', entry.event_id).forUpdate().first();
+    const inserted = await trx('photo')
+      .insert({ fieldentryid: fieldEntryId, fieldentryphotospath: key })
+      .onConflict(['fieldentryid', 'fieldentryphotospath']).ignore().returning('fieldentryid');
+    await trx.raw(`
+      WITH RECURSIVE descendants AS (
+        SELECT fieldentryid FROM fieldentry WHERE fieldentryid = ?
+        UNION ALL
+        SELECT e.fieldentryid FROM fieldentry e JOIN descendants d ON e.base_entry_id = d.fieldentryid
+      )
+      INSERT INTO photo (fieldentryid, fieldentryphotospath)
+      SELECT fieldentryid, ? FROM descendants ON CONFLICT DO NOTHING
+    `, [fieldEntryId, key]);
+    return inserted.length > 0;
+  });
 }
 
 module.exports = {
@@ -296,7 +421,9 @@ module.exports = {
   validateEvent,
   saveEvent,
   listContacts,
-  findPendingByClientId,
+  listEvents,
+  getEvent,
+  findEntryByClientId,
   sniffImage,
   savePhotoRecord,
 };

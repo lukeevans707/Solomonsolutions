@@ -1,0 +1,187 @@
+const crypto = require('crypto');
+const express = require('express');
+const { getDb } = require('../lib/db');
+const { requireStaff, requirePermission } = require('../lib/admin-access');
+const { UUID_RE, sniffImage } = require('../field/events');
+const photos = require('../lib/photos');
+const storage = require('../lib/storage');
+const audit = require('../lib/audit');
+
+const admin = express.Router();
+const media = express.Router();
+const MAX = 3 * 1024 * 1024;
+
+function token(req) {
+  if (!req.session.photoToken) req.session.photoToken = crypto.randomBytes(32).toString('hex');
+  return req.session.photoToken;
+}
+function csrf(req, value) {
+  return req.get('origin') === `${req.protocol}://${req.get('host')}` && typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) && typeof req.session.photoToken === 'string' && crypto.timingSafeEqual(Buffer.from(value, 'hex'), Buffer.from(req.session.photoToken, 'hex'));
+}
+async function database() {
+  const db = getDb();
+  if (!db) { const err = new Error('Database unavailable. Please try again.'); err.status = 503; throw err; }
+  return db;
+}
+function validId(id) { return typeof id === 'string' && UUID_RE.test(id); }
+
+// Multipart data is bounded before parsing; only the expected named fields are accepted.
+function multipart(req) {
+  const match = /^multipart\/form-data;\s*boundary=(?:"([^"\r\n]+)"|([^;\s]+))$/i.exec(req.get('content-type') || '');
+  if (!match || !Buffer.isBuffer(req.body)) return null;
+  const boundary = match[1] || match[2];
+  if (boundary.length > 70) return null;
+  const marker = Buffer.from(`--${boundary}`), separator = Buffer.from(`\r\n--${boundary}`);
+  if (!req.body.subarray(0, marker.length).equals(marker)) return null;
+  const fields = {};
+  let pos = marker.length;
+  while (req.body.subarray(pos, pos + 2).toString() === '\r\n') {
+    pos += 2;
+    const headerEnd = req.body.indexOf('\r\n\r\n', pos);
+    if (headerEnd < 0 || headerEnd - pos > 2048) return null;
+    const header = req.body.subarray(pos, headerEnd).toString('utf8');
+    const name = /(?:^|\r\n)content-disposition:\s*form-data;\s*name="(csrfToken|picker|image)"(?:;[^\r\n]*)?\r?$/im.exec(header);
+    const end = req.body.indexOf(separator, headerEnd + 4);
+    if (!name || end < 0 || Object.hasOwn(fields, name[1])) return null;
+    const value = req.body.subarray(headerEnd + 4, end);
+    fields[name[1]] = name[1] === 'image' ? value : value.toString('utf8');
+    pos = end + separator.length;
+  }
+  if (req.body.subarray(pos, pos + 2).toString() !== '--') return null;
+  return fields;
+}
+
+admin.use(requireStaff, requirePermission('stories:write'));
+admin.use((req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  res.set('Content-Security-Policy', "frame-ancestors 'self'");
+  res.set('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
+
+async function listing(req, res, next) {
+  try {
+    const db = await database();
+    await photos.importCandidates(db);
+    let rows = await db('photo_library').orderBy('created_at', 'desc').select('id', 'alt_text', 'status', 'field_entry_id');
+    for (const row of rows) row.usable = await photos.isUsable(db, row.id);
+    if (req.path === '/picker') rows = rows.filter((row) => row.usable);
+    res.render('admin/photos', { title: 'Photo library', active: 'photos', rows, picker: req.path === '/picker' || req.query.picker === '1', csrfToken: token(req), unavailable: false });
+  } catch (err) { next(err); }
+}
+admin.get(['/', '/picker'], listing);
+
+admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb' }), async (req, res, next) => {
+  try {
+    const form = multipart(req);
+    if (!form || !csrf(req, form.csrfToken)) return res.status(403).send('Your session expired or the upload was invalid. Reload and try again.');
+    const image = sniffImage(form.image);
+    if (!image || form.image.length > MAX) return res.status(400).send('Choose a JPEG or WebP image no larger than 3 MB.');
+    const db = await database();
+    const id = crypto.randomUUID(), key = `library/${id}.${image.ext}`;
+    await storage.putFile(key, form.image, image.type);
+    try {
+      await db.transaction(async (trx) => {
+        await trx('photo_library').insert({ id, object_key: key });
+        await audit.record(trx, req, { action: 'photo.uploaded', targetType: 'photo', targetId: id });
+      });
+    } catch (err) { await storage.deleteFile(key).catch(() => {}); throw err; }
+    return res.redirect(`/admin/photos/${id}${form.picker === '1' ? '?picker=1' : ''}`);
+  } catch (err) { next(err); }
+});
+
+admin.get('/:id/preview', async (req, res, next) => {
+  try {
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const db = await database();
+    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key');
+    if (!photo || !photos.safeKey(photo.object_key)) return res.sendStatus(404);
+    const data = await storage.getFile(photo.object_key), image = sniffImage(data);
+    if (!image || data.length > MAX) return res.sendStatus(404);
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.type(image.type).send(data);
+  } catch (err) { next(err); }
+});
+
+async function detail(req, res, next, errors = [], values = null, status = 200) {
+  try {
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const db = await database();
+    const photo = await db('photo_library').where({ id: req.params.id }).first();
+    if (!photo) return res.sendStatus(404);
+    const field = photo.field_entry_id ? await db('fieldentry').where({ fieldentryid: photo.field_entry_id }).first('fieldentrydate', 'fieldentrylocation', 'fieldentrytype', 'fieldentryphotoconsent', 'fieldentryphotoconsentsignature', 'fieldentryguardianconsent', 'fieldentryreviewstatus') : null;
+    return res.status(status).render('admin/photo-detail', { title: 'Review photo', active: 'photos', photo, field, errors, values: values || photo, csrfToken: token(req), picker: req.query.picker === '1' || req.body && req.body.picker === '1', usable: await photos.isUsable(db, photo.id) });
+  } catch (err) { return next(err); }
+}
+admin.get('/:id', detail);
+admin.post('/:id/review', async (req, res, next) => {
+  try {
+    if (!csrf(req, req.body.csrfToken)) return res.status(403).send('Your session expired. Reload and try again.');
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const { errors, values } = photos.reviewValues(req.body);
+    if (errors.length) return detail(req, res, next, errors, req.body, 400);
+    const db = await database();
+    const result = await db.transaction(async (trx) => {
+      const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
+      if (!row) return 'missing';
+      if (row.field_entry_id) {
+        const entry = await trx('fieldentry').where({ fieldentryid: row.field_entry_id }).first();
+        const event = entry && await trx('field_event').where({ event_id: entry.event_id }).forUpdate().first();
+        if (!event || event.conflicted || event.head_entry_id !== row.field_entry_id || entry.fieldentryreviewstatus !== 'approved' || !entry.fieldentryphotoconsent || (values.includes_child && !entry.fieldentryguardianconsent)) return 'field';
+      }
+      await trx('photo_library').where({ id: row.id }).update({ ...values, status: 'approved' });
+      await audit.record(trx, req, { action: 'photo.approved', targetType: 'photo', targetId: row.id });
+      return 'ok';
+    });
+    if (result === 'missing') return res.sendStatus(404);
+    if (result === 'field') return detail(req, res, next, ['The current field record must be conflict-free and record photo consent and, for children, guardian consent.'], req.body, 409);
+    return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
+  } catch (err) { next(err); }
+});
+admin.post('/:id/withdraw', async (req, res, next) => {
+  try {
+    if (!csrf(req, req.body.csrfToken)) return res.status(403).send('Your session expired. Reload and try again.');
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const db = await database();
+    const found = await db.transaction(async (trx) => {
+      const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
+      if (!row) return false;
+      await trx('photo_library').where({ id: row.id }).update({ status: 'withdrawn' });
+      await audit.record(trx, req, { action: 'photo.withdrawn', targetType: 'photo', targetId: row.id });
+      return true;
+    });
+    if (!found) return res.sendStatus(404);
+    return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
+  } catch (err) { next(err); }
+});
+admin.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.status === 413) return res.status(413).send('Choose a JPEG or WebP image no larger than 3 MB.');
+  console.error('Photo library unavailable:', err.message);
+  if (req.path.endsWith('/preview')) return res.status(503).send('Photo unavailable. Please try again.');
+  return res.status(503).render('admin/photos', {
+    title: 'Photo library', active: 'photos', rows: [], csrfToken: token(req), unavailable: true,
+    picker: req.path === '/picker' || req.query.picker === '1' || Boolean(req.body && req.body.picker === '1'),
+  });
+});
+
+media.get('/media/:id', async (req, res, next) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const db = await database();
+    if (!await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
+    const photo = await db('photo_library').where({ id: req.params.id }).first('object_key');
+    const data = await storage.getFile(photo.object_key), image = sniffImage(data);
+    if (!image || data.length > MAX || !await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.type(image.type).send(data);
+  } catch (err) { next(err); }
+});
+media.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  console.error('Photo delivery unavailable:', err.message);
+  return res.status(503).send('Photo unavailable. Please try again.');
+});
+
+module.exports = { admin, media, multipart };

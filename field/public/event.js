@@ -18,6 +18,11 @@
   var errorsList = document.getElementById('form-errors-list');
   var dateInput = document.getElementById('date');
   var types = form.querySelectorAll('input[name="eventType"]');
+  var params = new URLSearchParams(location.search);
+  var fixId = params.get('fix');
+  var editId = params.get('edit');
+  var base = null;
+  var legacyChecks = [];
 
   function today() {
     var now = new Date();
@@ -35,7 +40,9 @@
     var t = chosenType();
     var key = t ? t.getAttribute('data-checklist') : '';
     form.querySelectorAll('[data-checklist-for]').forEach(function (sec) {
-      sec.hidden = sec.getAttribute('data-checklist-for') !== key;
+      sec.hidden = t && t.value === 'visit'
+        ? legacyChecks.indexOf(sec.getAttribute('data-checklist-for')) === -1
+        : sec.getAttribute('data-checklist-for') !== key;
     });
   }
   types.forEach(function (t) { t.addEventListener('change', showChecklist); });
@@ -101,7 +108,7 @@
 
   if (lat.value && lng.value) {
     showLocation();
-  } else if (navigator.permissions && navigator.permissions.query) {
+  } else if (!fixId && !editId && navigator.permissions && navigator.permissions.query) {
     navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
       if (lat.value) return;
       if (p.state === 'granted') locate();
@@ -316,14 +323,11 @@
   function readForm() {
     var fd = new FormData(form);
     var t = chosenType();
-    var key = t ? t.getAttribute('data-checklist') : '';
-    var answers = {};
-    if (key) {
-      form.querySelectorAll('[data-checklist-for="' + key + '"] input:checked').forEach(function (r) {
-        answers[r.name.slice(2)] = r.value;
-      });
-    }
-    return {
+    var answers = Object.assign({}, base && base.answers);
+    form.querySelectorAll('[data-checklist-for]:not([hidden]) input:checked').forEach(function (r) {
+      answers[r.name.slice(2)] = r.value;
+    });
+    var data = {
       clientId: clientIdInput.value,
       eventType: t ? t.value : '',
       typeLabel: t ? t.parentNode.textContent.trim() : '', // only for the phone's queue list
@@ -340,8 +344,11 @@
       storyConsent: fd.get('storyConsent') === 'true',
       guardianConsent: fd.get('guardianConsent') === 'true',
       consentBy: (fd.get('consentBy') || '').trim(),
-      recordedAt: new Date().toISOString(),
+      recordedAt: base && base.recordedAt || new Date().toISOString(),
     };
+    if (base && base.eventId) { data.eventId = base.eventId; data.baseRevision = base.baseRevision; }
+    if (t && t.value === 'visit') data.checks = legacyChecks.slice();
+    return data;
   }
 
   // Same rules as validateEvent() on the server, so agents find problems
@@ -351,15 +358,11 @@
     if (!v.eventType) errors.push('Choose what kind of event this was.');
     if (!v.date) errors.push('Enter the date of the event.');
     else if (v.date > today()) errors.push('The date can\'t be in the future.');
-    var t = chosenType();
-    var key = t ? t.getAttribute('data-checklist') : '';
-    if (key) {
-      var left = 0;
-      form.querySelectorAll('[data-checklist-for="' + key + '"] .q').forEach(function (q) {
-        if (!q.querySelector('input:checked')) left += 1;
-      });
-      if (left) errors.push('Answer every checklist question (' + left + ' left). Use "Not checked" if you couldn\'t see it.');
-    }
+    var left = 0;
+    form.querySelectorAll('[data-checklist-for]:not([hidden]) .q').forEach(function (q) {
+      if (!q.querySelector('input:checked')) left += 1;
+    });
+    if (left) errors.push('Answer every checklist question (' + left + ' left). Use "Not checked" if you couldn\'t see it.');
     if ((v.photoConsent || v.storyConsent || v.guardianConsent) && !v.consentBy) errors.push('Write the names of the people who gave consent.');
     return errors;
   }
@@ -377,6 +380,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (document.getElementById('save-btn').disabled) return;
     var v = readForm();
     var errors = check(v);
     showErrors(errors);
@@ -401,34 +405,57 @@
       });
   });
 
-  // ---------- Fix mode: the Sync page sends rejected events back here ----------
-  var fixId = new URLSearchParams(location.search).get('fix');
-  if (fixId) {
-    SRCAOutbox.take(fixId).then(function (entry) {
-      if (!entry) return;
-      var d = entry.data;
-      clientIdInput.value = d.clientId; // same ID: the server never stored it
+  // Keep the original queue item or shared copy until a replacement is saved.
+  if (fixId || editId) {
+    var saveButton = document.getElementById('save-btn');
+    saveButton.disabled = true;
+    (fixId ? SRCAOutbox.take(fixId) : SRCAOutbox.getEvent(editId)).then(function (item) {
+      if (!item || (fixId && item.sent)) throw new Error('missing');
+      var d = item.data;
+      base = Object.assign({}, d);
+      if (editId) { base.eventId = item.eventId; base.baseRevision = item.revision; }
+      if (fixId) clientIdInput.value = d.clientId;
+      legacyChecks = d.checks || [];
+      var eventType = d.eventType || (legacyChecks.length ? 'visit' : '');
+      if (eventType === 'visit') {
+        var label = document.createElement('label');
+        label.className = 'type-opt';
+        var radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'eventType';
+        radio.value = 'visit';
+        radio.addEventListener('change', showChecklist);
+        var text = document.createElement('span');
+        text.textContent = 'Visit';
+        label.append(radio, text);
+        form.querySelector('.type-grid').appendChild(label);
+        types = form.querySelectorAll('input[name="eventType"]');
+      }
       ['date', 'site', 'note', 'lat', 'lng', 'consentBy'].forEach(function (k) {
-        if (form.elements[k]) form.elements[k].value = d[k] || '';
+        if (form.elements[k]) form.elements[k].value = d[k] == null ? '' : d[k];
       });
       ['photoConsent', 'storyConsent', 'guardianConsent'].forEach(function (k) { form.elements[k].checked = !!d[k]; });
-      types.forEach(function (t) { t.checked = t.value === d.eventType; });
-      Object.keys(d.answers || {}).forEach(function (code) {
-        var r = form.querySelector('input[name="a_' + code + '"][value="' + d.answers[code] + '"]');
-        if (r) r.checked = true;
+      types.forEach(function (t) { t.checked = t.value === eventType; });
+      form.querySelectorAll('[data-checklist-for] input').forEach(function (r) {
+        r.checked = d.answers && d.answers[r.name.slice(2)] === r.value;
       });
       (d.contactIds || []).forEach(function (id, i) {
         chosen.push({ id: id, name: (d.contactNames && d.contactNames[i]) || 'Person #' + id, place: '' });
       });
       added = (d.newContacts || []).map(function (p) { return typeof p === 'string' ? { first: p, last: '' } : p; });
-      entry.photos.forEach(function (p) { if (p.blob) addPhoto(p.blob, p.id); });
-      if (d.lat && d.lng) showLocation();
+      (item.photos || []).forEach(function (p) { if (p.blob) addPhoto(p.blob, p.id); });
+      if (lat.value && lng.value) showLocation();
       renderThumbs();
       renderChosen();
       showChecklist();
-      showErrors(entry.errors);
-      SRCAOutbox.notify();
-      history.replaceState(null, '', location.pathname); // a refresh shouldn't try to take it again
+      if (fixId) showErrors(item.errors || []);
+      document.getElementById('event-heading').textContent = editId ? 'Edit shared event' : 'Fix event';
+      var info = document.getElementById('edit-info');
+      info.textContent = editId ? 'Editing the copy saved on this phone. Another update may need staff review.' : 'The original stays on this phone until you save your changes.';
+      info.hidden = false;
+      saveButton.disabled = false;
+    }).catch(function () {
+      showErrors(['This event could not be opened. Return to Sync and try again.']);
     });
   }
 })();

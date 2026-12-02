@@ -6,16 +6,19 @@
   if (!window.SRCAOutbox || !('indexedDB' in window)) { text.textContent = 'This browser can\'t save events offline.'; return; }
 
   function show() {
-    return SRCAOutbox.all().then(function (entries) {
+    return Promise.all([SRCAOutbox.all(), SRCAOutbox.conflicts()]).then(function (data) {
+      var entries = data[0];
+      var conflicts = data[1].length;
       var bad = entries.filter(function (e) { return e.status === 'error'; }).length;
       var waiting = entries.length - bad;
       var parts = [];
       if (waiting) parts.push(waiting + (waiting === 1 ? ' event' : ' events') + ' waiting to upload' + (navigator.onLine ? '.' : ' (no signal now).'));
       if (bad) parts.push(bad + ' need' + (bad === 1 ? 's' : '') + ' fixing.');
+      if (conflicts) parts.push(conflicts + (conflicts === 1 ? ' conflict needs' : ' conflicts need') + ' staff review.');
       if (!parts.length) parts.push('All events uploaded.');
       return SRCAOutbox.getMeta('lastSync').then(function (at) {
         text.textContent = parts.join(' ');
-        text.className = 'status-line ' + (entries.length ? 'off' : 'ok');
+        text.className = 'status-line ' + (entries.length || conflicts ? 'off' : 'ok');
         if (at) {
           var d = new Date(at);
           text.textContent += ' Last synced ' + d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + '.';
@@ -43,8 +46,8 @@
     SRCAOutbox.takeReceipts().then(function (receipts) {
       if (!receipts.length) return;
       savedText.textContent = receipts.length === 1
-        ? 'Event received by SRCA. Staff will review it.'
-        : receipts.length + ' events received by SRCA. Staff will review them.';
+        ? 'Event received by SRCA.'
+        : receipts.length + ' events received by SRCA.';
       if (receipts.some(function (r) { return r.photoRejected; })) savedText.textContent += ' Some photos were not accepted.';
       savedBox.hidden = false;
     }).catch(function () {});
