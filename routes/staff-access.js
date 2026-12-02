@@ -52,7 +52,6 @@ async function db() {
 }
 function listUrl(query) {
   const params = new URLSearchParams();
-  if (query.show === 'all') params.set('show', 'all');
   if (typeof query.q === 'string' && query.q.trim()) params.set('q', query.q.trim());
   if (toId(query.page)) params.set('page', String(toId(query.page)));
   const suffix = params.toString();
@@ -63,7 +62,6 @@ router.get('/', async (req, res) => {
   const msg = req.session.staffNotice || null;
   delete req.session.staffNotice;
   const values = req.session.staffForm || {};
-  const showRetired = req.query.show === 'all';
   const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   let page = toId(req.query.page) || 1;
   let pages = 1;
@@ -74,17 +72,17 @@ router.get('/', async (req, res) => {
   let accounts = [];
   if (conn) {
     try {
-      ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, showRetired, page }));
+      ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, page }));
     } catch (err) {
       console.error('Staff access: could not load accounts:', err.message);
       return res.status(500).render('admin/staff', {
         title: 'Staff access', active: 'staff', forbidden: false, accounts: [], roles: access.ROLES, roleLabels: access.ROLE_LABELS,
-        notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: true, showRetired, search, page, pages, total,
+        notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: true, search, page, pages, total,
       });
     }
   }
   res.render('admin/staff', {
-    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), showRetired, search, page, pages, total,
+    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, page, pages, total,
   });
 });
 
@@ -143,11 +141,25 @@ router.post('/:id/access', async (req, res) => {
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setActive(conn, targetId(req), turnOn, req);
-    notice(req, 'ok', turnOn ? 'Access restored.' : 'Person removed from the active list and signed out.');
+    notice(req, 'ok', turnOn ? 'Access turned on.' : 'Access turned off. They have been signed out.');
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);
     notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not save. Please try again.');
+  }
+  res.redirect(listUrl(req.query));
+});
+
+router.post('/:id/remove', async (req, res) => {
+  const conn = await db();
+  try {
+    if (!conn) throw new access.AccessError('No database is connected.');
+    await access.removeAccount(conn, targetId(req), req);
+    notice(req, 'ok', 'Person removed from the list and signed out.');
+  } catch (err) {
+    auditRefusal(req, err);
+    if (!(err instanceof access.AccessError)) console.error('Staff access: remove failed:', err.message);
+    notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not remove. Please try again.');
   }
   res.redirect(listUrl(req.query));
 });
