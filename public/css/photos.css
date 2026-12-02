@@ -17,12 +17,12 @@
 .photo-form fieldset { margin-top: 1rem; }
 .photo-form fieldset label { display: inline-flex; align-items: center; min-height: 44px; margin-right: 1rem; }
 .photo-form button, .photo-upload button, .photo-select, .photo-withdraw button { min-height: 44px; padding: .6rem 1rem; cursor: pointer; }
-.photo-upload input[type=file] { max-width: 100%; font: inherit; }
+.photo-upload input[type=file] { max-width: 100%; }
 .photo-upload input[type=file]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 2px solid var(--blue); border-radius: 8px; background: #fff; color: var(--blue); font: inherit; font-weight: 700; cursor: pointer; }
-.photo-upload button, .photo-form button, .photo-withdraw button { border: 2px solid var(--blue); border-radius: 8px; background: var(--blue); color: white; font: inherit; font-weight: 700; }
-.photo-choice { display: block; width: 100%; padding: 0; border: 0; background: white; color: var(--blue); text-align: left; font: inherit; font-weight: 700; }
+.photo-upload button, .photo-form button, .photo-withdraw button { border: 2px solid var(--blue); border-radius: 8px; background: var(--blue); color: white; font-weight: 700; }
+.photo-choice { display: block; width: 100%; padding: 0; border: 0; background: white; color: var(--blue); text-align: left; font-weight: 700; }
 .photo-choice span { display: block; padding: .7rem .8rem; }
 .photo-form button { margin-top: 1rem; }
-.photo-errors { border-left: .3rem solid #a02b20; padding: .5rem 1rem; background: #fff2f0; }
+.photo-errors { border-left: .3rem solid var(--error); padding: .5rem 1rem; background: var(--errorbg); }
 .photo-withdraw { margin-top: 2rem; border-top: 1px solid #ccd7d0; padding-top: 1rem; }
 @media (max-width: 700px) { .photo-review { grid-template-columns: 1fr; } }

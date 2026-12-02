@@ -1,7 +1,7 @@
 /* SRCA website and admin styles. Cached by URL (?v=, see lib/asset-version.js and server.js). */
 /* SRCA website + staff admin portal styles.
    Tokens and patterns come from design/README.md (the team's chosen design):
-   flag blue, navy, sun, reef green; Atkinson Hyperlegible; one diagonal flag
+   flag blue, navy, sun, reef green; system sans body text; one diagonal flag
    stripe under each header; status chips always pair an icon with text;
    tap targets at least 44px. Mobile first, then wider screens. */
 :root {
@@ -9,12 +9,13 @@
   --blue: #0051ba; --navy: #0b2a5b; --sun: #fcd116; --green: #215b33;
   --ink: #18202f; --mute: #4a5468; --mist: #eef2f8; --line: #d8dee9;
   --warn: #8a4b00; --warnbg: #fdf0d5; --page: #f7f9fc;
+  --error: #a3261b; --errorbg: #fbe9e7;
   color-scheme: light;
 }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 "Atkinson Hyperlegible", system-ui, sans-serif; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 Arial, system-ui, sans-serif; }
 h1, h2, h3, h4, p { margin: 0; }
-/* Brand: headings in Montserrat 800, body in Atkinson Hyperlegible. */
+/* Brand: headings in Montserrat 800, body in a system sans serif. */
 h1, h2, .sec-title { font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-weight: 800; }
 img { max-width: 100%; }
 a { color: var(--blue); }
@@ -266,10 +267,6 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .give-total[hidden] { display: none; }
 .give-total b { font-size: 22px; margin-left: 6px; }
 
-.pay { width: min(480px, calc(100vw - 24px)); border: 0; border-radius: 14px; padding: 24px; box-shadow: 0 20px 60px rgba(11, 42, 91, .35); }
-.pay::backdrop { background: rgba(11, 42, 91, .55); }
-.pay h2 { font-size: 24px; }
-.pay p { margin: 12px 0 20px; }
 .docs-title { font-size: 20px; margin: 32px 0 6px; }
 
 
@@ -278,7 +275,7 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .field { display: grid; gap: 6px; }
 .field label, .field legend { font-weight: 700; }
 .field .hint { color: var(--mute); font-size: 14px; }
-.req { color: #a3261b; }
+.req { color: var(--error); }
 input[type=text], input[type=email], input[type=tel], input[type=date], input[type=search], select, textarea {
   width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid #8a94a8; border-radius: 8px; background: #fff; color: var(--ink);
 }
@@ -289,7 +286,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .check input { width: 22px; height: 22px; accent-color: var(--blue); }
 .grid-2 { display: grid; gap: 18px; }
 @media (min-width: 700px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-.errors { background: #fbe9e7; border-left: 4px solid #a3261b; padding: 12px 14px; border-radius: 6px; }
+.errors { background: var(--errorbg); border-left: 4px solid var(--error); padding: 12px 14px; border-radius: 6px; }
 .errors ul { margin: 6px 0 0; padding-left: 20px; }
 
 /* Public footer */
@@ -305,37 +302,29 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .login-card .inner { padding: 28px; display: grid; gap: 16px; }
 .login-card h1 { font-size: 28px; }
 .login-card p { color: var(--mute); }
-.google-btn { width: 100%; background: #fff; color: var(--ink); border-color: #8a94a8; }
+.google-btn { width: 100%; background: #fff; color: var(--ink); border-color: #8a94a8; text-decoration: none; }
 
 /* ---------- Staff admin portal ---------- */
 .admin-body { background: var(--page); min-height: 100vh; }
-.atop { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 16px; min-height: 60px; }
+.atop { background: var(--navy); color: #fff; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 60px; }
 .atop .mark { color: #fff; margin-right: auto; }
 .atop .mark small { color: #b8c4de; }
 
-/* Admin section links. Phones: a bottom tab bar like the field app, so the
-   top bar is just the logo and the account button. Desktop: inline in the top bar. */
-.anav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); overflow-x: auto; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(11, 42, 91, .08); }
-.anav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; color: var(--mute); text-decoration: none; font-weight: 700; font-size: 13px; text-align: center; line-height: 1.15; }
-.anav a b { width: 28px; height: 4px; border-radius: 2px; background: transparent; }
-.anav a.on { color: var(--blue); }
-.anav a.on b { background: var(--sun); }
-.admin-body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-
+/* Wrap section links instead of hiding them in a sideways-scrolling bar. */
+.anav { order: 1; flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 0 16px; padding-bottom: 8px; }
+.anav a { display: inline-flex; align-items: center; min-height: 44px; color: #dfe6f5; text-decoration: none; font-weight: 700; font-size: 15px; line-height: 1.2; }
+.anav a b { display: none; }
+.anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
 @media (min-width: 900px) {
-  .atop { min-height: 68px; gap: 28px; }
-  .anav { position: static; display: flex; flex: 1 1 auto; gap: 28px; background: transparent; border: 0; padding: 0; box-shadow: none; }
-  .anav a { display: block; flex: none; min-height: 0; padding: 23px 0; font-size: 16px; color: #dfe6f5; white-space: nowrap; }
-  .anav a b { display: none; }
-  .anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
-  .admin-body { padding-bottom: 0; }
+  .atop { min-height: 68px; gap: 0 28px; }
+  .anav { gap: 0 28px; }
+  .anav a { font-size: 16px; }
 }
 .apage { padding-top: 24px; padding-bottom: 48px; }
 .ahead { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
-.ahead h1 { font-size: 32px; letter-spacing: -.015em; line-height: 1.1; }
+.ahead h1 { font-size: 30px; letter-spacing: -.015em; line-height: 1.1; }
 .ahead p { color: var(--mute); margin-top: 4px; }
 .ahead .acts { display: flex; gap: 10px; flex-wrap: wrap; }
-.ahead h1 { font-size: 30px; }
 @media (min-width: 900px) { .ahead h1 { font-size: 40px; } .apage { padding-top: 32px; } }
 .tools { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .search { flex: 1 1 260px; position: relative; display: block; }
@@ -388,6 +377,7 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-role-form { display: flex; gap: 8px; align-items: center; }
 .staff-role-form select { width: auto; }
 .staff-access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.staff-access-actions details form { display: grid; gap: 8px; margin-top: 8px; }
 .staff-role-form .btn.saved { background: var(--green); border-color: var(--green); color: #fff; }
 .staff-role-status:not(:empty) { display: block; margin-top: 6px; font-size: 14px; }
 @media (max-width: 699px) {
@@ -446,7 +436,6 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 /* Sign-out button in the admin top bar */
 .signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 8px; min-height: 44px; padding: 0 12px; font-weight: 700; cursor: pointer; }
 .signout:hover { border-color: #fff; }
-.google-btn { text-decoration: none; }
 
 /* Cookie choices remain available without JavaScript. */
 .cookie-banner { position: sticky; bottom: 0; z-index: 1000; max-height: 60vh; max-height: 60dvh; overflow-y: auto; background: #f3e6c4; color: var(--ink); border-top: 1px solid #dcc996; box-shadow: 0 -2px 10px rgba(11, 42, 91, .08); }
@@ -472,7 +461,7 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .icon-btn-light:hover { background: rgba(255, 255, 255, .12); }
 .drawer-toggle:focus-visible + .icon-btn { outline: 3px solid var(--sun); outline-offset: 2px; }
 .drawer { position: fixed; top: 0; bottom: 0; z-index: 1200; width: min(320px, 82vw); background: #fff; color: var(--ink);
-  display: flex; flex-direction: column; gap: 4px; padding: 32px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 0; padding: 0 0 env(safe-area-inset-bottom, 0px);
   box-shadow: 0 0 40px rgba(11, 42, 91, .25); overflow-y: auto; visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
 .drawer-left { left: 0; transform: translateX(-100%); }
 .drawer-right { right: 0; transform: translateX(100%); }
@@ -482,14 +471,13 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 body:has(#acct-toggle:checked) { overflow: hidden; }
 /* A phone menu left open during a resize must not lock desktop scrolling. */
 @media (width < 900px) { body:has(#menu-toggle:checked) { overflow: hidden; } }
-.drawer-foot { margin-top: auto; padding-top: 28px; }
+.drawer-foot { margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
 .drawer-wide { width: 100%; }
 .drawer-close { gap: 8px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim, .drawer-toggle:checked ~ .drawer { transition: none; } }
 
 /* Drawer contents, styled like the Canvas app's side menu: a header block,
    then full-width rows of icon + label, then Close at the bottom. */
-.drawer { padding: 0 0 env(safe-area-inset-bottom, 0px); gap: 0; }
 .drawer-head { display: flex; align-items: center; gap: 12px; padding: 28px 24px 22px; border-bottom: 1px solid var(--line); }
 .drawer-head .wordmark .w1 { font-size: 22px; }
 .drawer-head .wordmark .w2 { font-size: 17px; }
@@ -506,7 +494,6 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .drawer-row.on { color: var(--blue); font-weight: 700; box-shadow: inset 4px 0 0 var(--sun); }
 .drawer-row.on svg { color: var(--blue); }
 .drawer-static { cursor: default; color: var(--mute); }
-.drawer-foot { margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
 .drawer-close { color: var(--mute); }
 
 /* ---------- Admin CRM tables (contacts, donors, inquiries) ----------
@@ -558,7 +545,6 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .active-filters a.clear-all { background: transparent; text-decoration: underline; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .pager .pager-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.pager .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 .history { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
 .history li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
 .plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }

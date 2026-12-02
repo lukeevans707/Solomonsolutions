@@ -1,11 +1,14 @@
 // Impact page gift picker. Payments are not connected.
 (function () {
   const give = document.getElementById('give');
-  const dialog = document.getElementById('pay-dialog');
-  if (!give || !dialog) return;
+  if (!give) return;
   give.querySelectorAll('.js-only').forEach((el) => { el.hidden = false; });
 
-  const money = (n) => `${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n)} USD`;
+  const money = (n) => {
+    const currency = give.dataset.currency;
+    const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
+    return formatted.includes(currency) ? formatted : `${formatted} ${currency}`;
+  };
   const gifts = [...give.querySelectorAll('.gift')].map((el) => ({
     el,
     name: el.dataset.name,
@@ -16,7 +19,6 @@
   }));
   const summary = document.getElementById('give-summary');
   const amount = document.getElementById('give-amount');
-  const openBtn = document.getElementById('give-open');
 
   const chosen = () => gifts.filter((g) => g.count > 0);
   const total = () => gifts.reduce((s, g) => s + g.count * g.amount, 0);
@@ -32,7 +34,6 @@
       ? items.map((g) => `${g.count} × ${g.name}`).join(', ')
       : 'Choose a gift above.';
     amount.textContent = money(total());
-    openBtn.disabled = items.length === 0;
   }
 
   gifts.forEach((g) => {
@@ -44,9 +45,6 @@
     });
   });
 
-  openBtn.addEventListener('click', () => dialog.showModal());
-  // Clicking the dimmed background closes the window too.
-  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
 
   render();
 }());

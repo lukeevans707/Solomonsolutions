@@ -125,4 +125,9 @@ test('review page escapes snapshot content', async () => {
   });
   assert.equal(html.includes(unsafe), false);
   assert.ok(html.includes('&lt;img'));
+  assert.match(html, /href="#version-1"/);
+  assert.match(html, /does not publish it on the public website/);
+  assert.match(html, /Photo consent/);
+  assert.match(html, /name="entryId"/);
+  assert.match(html, /Approve selected version/);
 });

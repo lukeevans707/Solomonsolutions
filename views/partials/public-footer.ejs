@@ -24,51 +24,11 @@
     </form>
   </dialog>
   <dialog id="site-image-dialog" aria-labelledby="site-image-title">
-    <form id="site-image-form">
-      <h2 id="site-image-title">Choose a photo</h2>
-      <p>Only photos approved for public use are available here. Use Review photos to approve one from storage.</p>
-      <label for="site-image-choice">Approved photo</label>
-      <select id="site-image-choice" required></select>
-      <img id="site-image-selected-preview" alt="" hidden>
-      <p id="site-image-error" role="alert"></p>
-      <button class="btn solid" type="submit">Apply change</button>
-      <button class="btn" id="site-image-default" type="button">Use original photo</button>
-      <button class="btn" id="site-image-cancel" type="button">Cancel</button>
-    </form>
-  </dialog>
-  <dialog id="site-image-review-dialog" aria-labelledby="site-image-review-title">
-    <form id="site-image-review-form">
-      <h2 id="site-image-review-title">Review photos for public use</h2>
-      <p>Select a JPEG, PNG or WebP photo up to 500 KB from storage and record permission to publish it. Photos of children also require a parent or guardian's consent.</p>
-      <label for="site-image-bucket">Photo in storage</label>
-      <select id="site-image-bucket" required></select>
-      <img id="site-image-review-preview" alt="" hidden>
-      <label for="site-image-alt">Describe the photo for visitors using a screen reader</label>
-      <input id="site-image-alt" maxlength="500" required>
-      <label for="site-image-consent-by">Consent given by</label>
-      <input id="site-image-consent-by" maxlength="500" required>
-      <label for="site-image-consent-date">Date consent was given</label>
-      <input id="site-image-consent-date" type="date" required>
-      <label for="site-image-child">Does the photo include a child?</label>
-      <select id="site-image-child" required><option value="">Choose one</option><option value="no">No</option><option value="yes">Yes</option></select>
-      <div id="site-image-guardian" hidden>
-        <label for="site-image-guardian-by">Parent or guardian who gave consent</label>
-        <input id="site-image-guardian-by" maxlength="500">
-        <label for="site-image-guardian-date">Date guardian consent was given</label>
-        <input id="site-image-guardian-date" type="date">
-      </div>
-      <label class="check"><input id="site-image-confirm" type="checkbox" required> I confirm this photo is approved for public use.</label>
-      <p id="site-image-review-error" role="alert"></p>
-      <button class="btn solid" type="submit">Apply approval</button>
-      <button class="btn" id="site-image-review-cancel" type="button">Cancel</button>
-    </form>
-    <section aria-labelledby="site-image-withdraw-heading">
-      <h3 id="site-image-withdraw-heading">Withdraw permission</h3>
-      <p>Withdrawing a photo removes it from every website position where it is used when you save changes.</p>
-      <label for="site-image-withdraw-choice">Approved photo</label>
-      <select id="site-image-withdraw-choice"></select>
-      <button class="btn" id="site-image-withdraw" type="button">Withdraw approval</button>
-    </section>
+    <h2 id="site-image-title">Choose a photo</h2>
+    <p>Choose an approved photo or upload and review a new one.</p>
+    <iframe id="site-image-picker" title="Photo library"></iframe>
+    <button class="btn" id="site-image-default" type="button">Use original photo</button>
+    <button class="btn" id="site-image-cancel" type="button">Cancel</button>
   </dialog>
   <script src="/static/js/site-text.js?v=<%= assetVersion %>" defer></script>
 <% } %>

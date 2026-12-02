@@ -38,6 +38,12 @@ test('event validation rejects malformed version keys and preserves legacy visit
   assert.ok(events.validateEvent({ ...raw, answers: { unknown_question: 'yes' } }).errors.length);
 });
 
+test('event validation rejects impossible calendar dates', () => {
+  const raw = { clientId: randomUUID(), eventType: 'home_checkin' };
+  assert.ok(events.validateEvent({ ...raw, date: '2025-02-29' }).errors.includes('Enter the date of the event.'));
+  assert.deepEqual(events.validateEvent({ ...raw, date: '2024-02-29' }).errors, []);
+});
+
 const url = process.env.TEST_DATABASE_URL;
 test('migration and concurrent versions retain retries, conflicts, people, consent and delayed photos', { skip: !url }, async () => {
   const schema = `field_test_${randomBytes(8).toString('hex')}`;

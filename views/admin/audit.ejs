@@ -9,7 +9,21 @@
   <div class="empty"><strong>Admins only</strong>Only SRCA admins can read the audit log. Ask an admin if you need to know who changed something.</div>
 <% } else { %>
 
-  <p style="margin:0 0 16px;max-width:65ch">Sign-ins, staff access changes, refused actions and field uploads, newest first. Entries can't be edited or deleted. Showing up to the latest <%= display.number(shown) %>. Times are Solomon Islands time.</p>
+  <p style="margin:0 0 16px;max-width:65ch">Sign-ins, staff access changes, refused actions and field uploads, newest first. Entries cannot be edited or deleted. Times are Solomon Islands time.</p>
+
+  <form class="filters" method="get" action="/admin/audit" role="search" aria-label="Search and filter audit events">
+    <div class="field filters-q"><label for="audit-search">Search</label>
+      <input id="audit-search" type="search" name="search" value="<%= search %>" maxlength="100" placeholder="Person, action or record ID">
+    </div>
+    <div class="field"><label for="audit-action">Event type</label>
+      <select id="audit-action" name="action">
+        <option value="">All event types</option>
+        <% eventTypes.forEach(type => { %><option value="<%= type %>" <%= action === type ? 'selected' : '' %>><%= actionLabel(type) %></option><% }) %>
+        <% if (action && !eventTypes.includes(action)) { %><option value="<%= action %>" selected><%= actionLabel(action) %></option><% } %>
+      </select>
+    </div>
+    <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/audit">Clear</a></div>
+  </form>
 
   <% if (!dbReady) { %>
     <div class="devnote" role="note"><span><b>No database connected.</b> Events are printed to the server log only, so none can be shown here.</span></div>
@@ -26,7 +40,7 @@
       <tbody>
         <% const rows = display.list(events); %>
         <% if (rows.length === 0) { %>
-          <tr><td class="empty-row" colspan="4"><strong>No events recorded yet</strong>Logging started when this page was released, so earlier activity isn't here. Someone signing in, an access change or a field upload will show up here as soon as it happens.</td></tr>
+          <tr><td class="empty-row" colspan="4"><strong>No events found</strong>Try another search or event type.</td></tr>
         <% } %>
         <% rows.forEach(e => {
              const name = [e.stafffirstname, e.stafflastname].filter(Boolean).join(' '); %>
@@ -37,8 +51,8 @@
               <% if (name && e.actoremail) { %><small style="color:var(--mute)"><%= e.actoremail %></small><% } %>
             </td>
             <td>
-              <%= display.text(e.auditmessage, e.auditaction) %>
-              <br><small style="color:var(--mute)"><code><%= e.auditaction %></code><% if (e.targettype) { %> · <%= e.targettype %> <%= display.text(e.targetid, '') %><% } %><% if (e.ipaddress) { %> · IP <%= e.ipaddress %><% } %></small>
+              <%= display.text(e.auditmessage, actionLabel(e.auditaction)) %>
+              <br><small style="color:var(--mute)"><%= actionLabel(e.auditaction) %><% if (e.targettype) { %> · <%= e.targettype %> <%= display.text(e.targetid, '') %><% } %><% if (e.ipaddress) { %> · IP <%= e.ipaddress %><% } %></small>
             </td>
             <td class="audit-result">
               <% if (e.auditoutcome === 'success') { %>
@@ -54,6 +68,19 @@
       </tbody>
     </table>
   </div>
+  <% if (previous || next) {
+       const pageUrl = (key, value) => {
+         const params = new URLSearchParams();
+         if (search) params.set('search', search);
+         if (action) params.set('action', action);
+         params.set(key, value);
+         return '/admin/audit?' + params.toString();
+       }; %>
+    <nav aria-label="Audit log pages" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:16px">
+      <% if (previous) { %><a class="btn" href="<%= pageUrl('after', previous) %>">Newer events</a><% } %>
+      <% if (next) { %><a class="btn" href="<%= pageUrl('before', next) %>">Older events</a><% } %>
+    </nav>
+  <% } %>
 <% } %>
 
 <%- include('../partials/admin-footer') %>

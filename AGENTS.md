@@ -104,7 +104,7 @@ The source of truth is `design/brand/README.md` (taro leaf logo). Where it confl
   - The public header uses the mark plus a Montserrat 800 wordmark: "Solomon" in navy, "Rise & Care" in green.
   - Don't recolour or stretch it. Minimum size is 24px for the mark and 120px wide for the full logo.
 - **Type:**
-  - Public site and admin portal: headings in Montserrat 800, body in Atkinson Hyperlegible.
+  - Public site and admin portal: headings in Montserrat 800, body in a system sans serif.
   - Field app: system fonts only, to save data.
 - **Signature detail:** the diagonal flag stripe (`.stripe`) under each header.
 - **Status chips:** always pair an icon with text, never colour alone.

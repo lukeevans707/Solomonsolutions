@@ -1,21 +1,25 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
-<p><a class="back-link" href="/admin/field-conflicts">&larr; All field conflicts</a></p>
-<h1>Review field conflict</h1>
-<p>Compare every version. Choose exactly one to publish. Other versions and their photos remain stored.</p>
+<p><a class="back-link" href="/admin/field-conflicts">&larr; All records to review</a></p>
+<h1>Review different versions</h1>
+<p>These versions describe the same field event. Compare them, including their consent details, and choose one. The chosen version becomes the approved field record; this does not publish it on the public website. The other versions and photos remain stored.</p>
 <% if (error) { %><div class="devnote" role="alert"><%= error %></div><% } %>
 <% if (!conflict.entries.length) { %>
   <div class="empty"><strong>No versions available</strong>Contact an administrator before resolving this conflict.</div>
 <% } else { %>
+  <nav aria-label="Jump to a version">
+    <p>Jump between versions to compare them:</p>
+    <ul><% conflict.entries.forEach(entry => { %><li><a href="#version-<%= entry.fieldentryid %>">Version <%= entry.fieldentryid %></a></li><% }) %></ul>
+  </nav>
   <form method="post" action="/admin/field-conflicts/<%= conflict.group.event_id %>/resolve">
     <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
     <input type="hidden" name="revision" value="<%= conflict.group.revision %>">
     <input type="hidden" name="visibleIds" value="<%= conflict.entries.map(entry => entry.fieldentryid).join(',') %>">
     <fieldset style="border:0;padding:0;min-width:0">
-      <legend class="section-title">Choose the version to publish</legend>
+      <legend class="section-title">Choose the approved field record</legend>
       <% conflict.entries.forEach(entry => { %>
         <section class="formbox" style="max-width:none;margin-bottom:16px;overflow-wrap:anywhere" aria-labelledby="version-<%= entry.fieldentryid %>">
-          <h2 id="version-<%= entry.fieldentryid %>" class="section-title">Version <%= entry.fieldentryid %><%= entry.fieldentryid === conflict.group.head_entry_id ? ' (current head)' : '' %></h2>
+          <h2 id="version-<%= entry.fieldentryid %>" class="section-title">Version <%= entry.fieldentryid %><%= entry.fieldentryid === conflict.group.head_entry_id ? ' (current record)' : '' %></h2>
           <label class="check"><input type="radio" name="entryId" value="<%= entry.fieldentryid %>" required> Choose this version</label>
           <dl class="dl-grid">
             <dt>Based on revision</dt><dd><%= entry.base_revision == null ? 'Original' : entry.base_revision %></dd>
@@ -45,7 +49,7 @@
         </section>
       <% }) %>
     </fieldset>
-    <button class="btn solid" type="submit">Publish selected version</button>
+    <button class="btn solid" type="submit">Approve selected version</button>
   </form>
 <% } %>
 <%- include('../partials/admin-footer') %>

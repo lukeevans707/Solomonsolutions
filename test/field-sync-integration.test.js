@@ -20,7 +20,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     const [person] = await db('beneficiary').insert({ beneficiaryfirstname: 'Test', beneficiarylastname: 'Person' }).returning('beneficiaryid');
     const dbModule = require('../lib/db');
     dbModule.getDb = () => Promise.resolve(db);
-    require('../lib/storage').putFile = async () => {};
+    require('../lib/storage').putFileIfAbsent = async () => true;
     const app = express();
     const session = { user: { role: 'admin', area: 'field', staffId: null, name: 'Test Admin' } };
     app.set('view engine', 'ejs');

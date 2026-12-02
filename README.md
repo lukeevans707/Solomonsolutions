@@ -31,7 +31,7 @@ One Express app (Node + EJS) serves three separate areas:
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
-- **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours, Montserrat headings with Atkinson Hyperlegible body text) and the layouts in `design/`.
+- **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours and Montserrat headings), with Atkinson Hyperlegible body text when available and a system font fallback.
 - **Conventions** for the team and AI agents are in [AGENTS.md](AGENTS.md).
 
 ### Project layout
@@ -47,7 +47,7 @@ One Express app (Node + EJS) serves three separate areas:
 
 `PORT` changes the listening port. `FORCE_HTTPS=true` redirects HTTP to HTTPS behind the configured load balancer. For local PostgreSQL, configure `DATABASE_URL` in `.env`; `npm run dev` loads it. On AWS, the shared database connection reads credentials from `DB_SECRET_ARN` and uses the stack's `DB_HOST`, `DB_PORT` and `DB_NAME`. See [infra/README.md](infra/README.md). Never commit credentials or `.env` files.
 
-Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. **Review photos** lists images in the private S3 bucket for review; a staff member must record permission and a description before an image can be selected. Withdrawing permission removes the photo from website positions. JPEG, PNG and WebP files up to 500 KB are supported. Website editing requires PostgreSQL, and the photo library also requires `S3_BUCKET` and S3 read/list permissions.
+Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. Choose an outlined photo to browse the shared story and website photo library or upload a JPEG or WebP image up to 3 MB. Before a photo can be used, staff must record its description and public-use consent, including guardian consent for children. Withdrawing permission removes it from both stories and website positions. Website editing requires PostgreSQL; AWS photo storage requires `S3_BUCKET` and S3 read, write and delete permissions.
 
 ## Behavioral requirements
 

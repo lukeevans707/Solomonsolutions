@@ -82,7 +82,7 @@
   function saveProgress(entry) {
     return withStore('readwrite', function (store) {
       var current = store.get(entry.clientId);
-      current.onsuccess = function () { if (current.result) store.put(entry); };
+      current.onsuccess = function () { if (current.result && current.result.queueId === entry.queueId) store.put(entry); };
     });
   }
 
@@ -93,7 +93,7 @@
       var pending = tx.objectStore(STORE);
       var current = pending.get(entry.clientId);
       current.onsuccess = function () {
-        if (!current.result) return;
+        if (!current.result || current.result.queueId !== entry.queueId) return;
         pending.delete(entry.clientId);
         tx.objectStore(RECEIPTS).put({
           clientId: entry.clientId,
@@ -131,6 +131,7 @@
   function add(data, photos) {
     return put({
       clientId: data.clientId,
+      queueId: newId(),
       data: data,
       photos: (photos || []).map(function (p) { return { id: p.id, blob: p.blob, uploaded: false }; }),
       sent: false, // true once the server has the visit (photos may still be waiting)
@@ -192,7 +193,7 @@
             body: photo.blob,
             credentials: 'same-origin',
           }).then(function (res) {
-            if (res.status === 400) {
+            if (res.status === 400 || res.status === 409) {
               entry.status = 'error';
               entry.errors = ['A photo was not accepted. It remains on this phone; contact staff for help.'];
               return saveProgress(entry).then(function () { throw { parked: true }; });

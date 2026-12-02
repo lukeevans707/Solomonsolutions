@@ -4,6 +4,7 @@
 <div class="ahead">
   <div><h1>Donors</h1></div>
   <div class="acts">
+    <% if (canManageDonors) { %><a class="btn" href="/admin/donor-corrections">Gift correction requests</a><% } %>
     <% if (canExport) { %><a class="btn" href="/admin/donors/export.csv<%= qs({ page: 1 }) %>">Export CSV</a><% } %>
     <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/new">+ Add donor</a><% } %>
   </div>
@@ -13,8 +14,8 @@
 
 <%- include('_stats', { stats: [
   { value: display.number(stats.donors, '0'), label: 'Donors' },
-  { value: display.money(stats.total, 'USD', '$0'), label: 'Given, all time' },
-  { value: display.money(stats.thisYear, 'USD', '$0'), label: 'Given this year' },
+  { value: display.money(stats.total, 'USD', '$0.00', 2), label: 'Given, all time' },
+  { value: display.money(stats.thisYear, 'USD', '$0.00', 2), label: 'Given this year' },
   { value: display.number(stats.followUp, '0'), label: 'Need follow-up' },
 ] }) %>
 
@@ -84,7 +85,7 @@
             <% if (d.needsFollowUp) { %><span class="chip rev" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Follow up</span><% } %>
           </td>
           <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(d.typeLabel, '—') %><% if (d.country) { %><small><%= d.country %></small><% } %></td>
-          <td><span class="crm-label" aria-hidden="true">Total given</span><b><%= display.money(d.given, 'USD', '$0') %></b><small><%= d.gifts %> gift<%= d.gifts === 1 ? '' : 's' %></small></td>
+          <td><span class="crm-label" aria-hidden="true">Total given</span><b><%= display.money(d.given, 'USD', '$0.00', 2) %></b><small><%= d.gifts %> gift<%= d.gifts === 1 ? '' : 's' %></small></td>
           <td><span class="crm-label" aria-hidden="true">Last gift</span><%= display.date(d.lastGift, 'Never') %></td>
           <td><span class="crm-label" aria-hidden="true">Contact</span><% if (d.email) { %><a href="mailto:<%= d.email %>"><%= d.email %></a><% } else { %>—<% } %><% if (d.phone) { %><small><%= d.phone %></small><% } %><% if (d.newsletter) { %><small>Gets the newsletter</small><% } %></td>
           <% if (canManageDonors) { %><td class="crm-act"><a class="btn" href="/admin/donors/<%= d.id %>/edit">Edit<span class="sr-only"> <%= d.name || d.organization %></span></a></td><% } %>

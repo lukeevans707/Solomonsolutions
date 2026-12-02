@@ -12,10 +12,11 @@ document.getElementById('choose-story-photo').addEventListener('click', () => {
   dialog.showModal();
 });
 document.getElementById('close-story-photo').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => { picker.removeAttribute('src'); });
+dialog.addEventListener('close', () => { picker.removeAttribute('src'); document.getElementById('choose-story-photo').focus(); });
 window.addEventListener('message', (event) => {
-  if (event.origin !== window.location.origin || event.source !== picker.contentWindow || !event.data || event.data.type !== 'srca-photo-selected') return;
-  if (typeof event.data.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.data.id)) return;
+  if (event.origin !== window.location.origin || event.source !== picker.contentWindow || !event.data) return;
+  if (event.data.type === 'srca-photo-escape') { dialog.close(); return; }
+  if (event.data.type !== 'srca-photo-selected' || typeof event.data.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.data.id)) return;
   photoId.value = event.data.id;
   image.hidden = false;
   document.getElementById('story-photo-unavailable').hidden = true;

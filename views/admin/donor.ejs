@@ -19,9 +19,9 @@
   <% } %>
 
   <%- include('_stats', { stats: [
-    { value: display.money(record.given, 'USD', '$0'), label: 'Given, all time' },
+    { value: display.money(record.given, 'USD', '$0.00', 2), label: 'Given, all time' },
     { value: display.number(record.gifts, '0'), label: record.gifts === 1 ? 'Gift' : 'Gifts' },
-    { value: record.gifts ? display.money(record.averageGift, 'USD', '$0') : '—', label: 'Average gift' },
+    { value: record.gifts ? display.money(record.averageGift, 'USD', '$0.00', 2) : '—', label: 'Average gift' },
     { value: display.date(record.lastGift, 'Never'), label: 'Last gift' },
   ] }) %>
 
@@ -38,25 +38,27 @@
             </div>
             <div class="field"><label for="gift-note">Note</label><input id="gift-note" name="note" type="text" maxlength="300" autocomplete="off" value="<%= giftValues.note %>"><span class="hint">Optional: how it arrived, or what it's for.</span></div>
             <div class="form-actions"><button class="btn solid" type="submit">Record gift</button></div>
-            <p class="hint">Gifts can't be edited or deleted once recorded, so check the amount and date first.</p>
+            <p class="hint">To fix a recorded gift, request a correction below. An administrator must approve it.</p>
           </form>
         </section>
       <% } %>
 
       <section aria-labelledby="gifts-h">
         <h2 id="gifts-h" class="section-title">Giving history</h2>
+        <% if (staffUser.role === 'admin') { %><p><a href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
         <% const gifts = display.list(record.donations); %>
         <% if (!gifts.length) { %>
           <div class="empty"><strong>No gifts recorded yet</strong><%= canManageDonors ? 'Record the first one above.' : 'Gifts recorded by staff will appear here.' %></div>
         <% } else { %>
           <div class="tablebox"><table class="crm-table">
-            <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Note</th></tr></thead>
+            <thead><tr><th scope="col">Date</th><th scope="col">Amount</th><th scope="col">Note</th><% if (canCorrectDonors) { %><th scope="col">Action</th><% } %></tr></thead>
             <tbody>
               <% gifts.forEach(g => { %>
                 <tr>
                   <td class="crm-main"><b><%= display.date(g.date) %></b></td>
                   <td><span class="crm-label" aria-hidden="true">Amount</span><b><%= display.money(g.amount, 'USD', '—', 2) %></b></td>
                   <td><span class="crm-label" aria-hidden="true">Note</span><%= display.text(g.note, '—') %></td>
+                  <% if (canCorrectDonors) { %><td><a class="btn" href="/admin/donor-corrections/new/<%= record.id %>/<%= g.id %>">Request correction<span class="sr-only"> for gift on <%= display.date(g.date) %></span></a></td><% } %>
                 </tr>
               <% }) %>
             </tbody>

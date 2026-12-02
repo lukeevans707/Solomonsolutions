@@ -1,0 +1,26 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<p><a class="back-link" href="/admin/donors">&larr; Donors</a></p>
+<h1>Gift correction requests</h1>
+<% if (message) { %><div class="devnote" role="alert"><%= message %></div><% } %>
+<% if (!rows.length) { %><div class="empty"><strong>No requests to review</strong>New gift correction requests will appear here.</div><% } %>
+<% rows.forEach(row => { %>
+  <section class="aside-box" style="margin-bottom:20px" aria-labelledby="correction-<%= row.id %>">
+    <h2 id="correction-<%= row.id %>" class="section-title">Request <%= row.id %></h2>
+    <p><a href="/admin/donors/<%= row.donorid %>">View donor</a> · Gift <%= row.donationid %> · Requested <%= display.dateTime(row.requested_at) %> by <%= display.text([row.stafffirstname, row.stafflastname].filter(Boolean).join(' '), 'unknown') %></p>
+    <dl class="dl-grid">
+      <dt>Recorded date</dt><dd><%= display.date(row.original_date, 'No date') %></dd>
+      <dt>Correct date</dt><dd><%= display.date(row.proposed_date) %></dd>
+      <dt>Recorded amount</dt><dd><%= display.money(row.original_amount, 'USD', 'No amount', 2) %></dd>
+      <dt>Correct amount</dt><dd><%= display.money(row.proposed_amount, 'USD', 'No amount', 2) %></dd>
+      <dt>Recorded note</dt><dd><%= display.text(row.original_note, 'No note') %></dd>
+      <dt>Correct note</dt><dd><%= display.text(row.proposed_note, 'No note') %></dd>
+      <dt>Reason</dt><dd><%= row.reason %></dd>
+    </dl>
+    <div class="acts">
+      <form method="post" action="/admin/donor-corrections/<%= row.id %>/approve"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn solid" type="submit">Approve correction</button></form>
+      <form method="post" action="/admin/donor-corrections/<%= row.id %>/reject"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn" type="submit">Reject request</button></form>
+    </div>
+  </section>
+<% }) %>
+<%- include('../partials/admin-footer') %>

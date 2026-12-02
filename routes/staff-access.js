@@ -139,7 +139,10 @@ router.post('/:id/access', async (req, res) => {
   const turnOn = req.body.active === 'on';
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
-    await access.setActive(conn, targetId(req), turnOn, req);
+    const id = targetId(req);
+    if (req.body.active !== 'on' && req.body.active !== 'off') throw new access.AccessError('Choose whether to turn access on or off.');
+    if (!turnOn && req.body.confirm !== 'yes') throw new access.AccessError('Confirm that you want to turn off access.');
+    await access.setActive(conn, id, turnOn, req);
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);
@@ -152,7 +155,9 @@ router.post('/:id/remove', async (req, res) => {
   const conn = await db();
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
-    await access.removeAccount(conn, targetId(req), req);
+    const id = targetId(req);
+    if (req.body.confirm !== 'yes') throw new access.AccessError('Confirm that you want to remove this account.');
+    await access.removeAccount(conn, id, req);
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: remove failed:', err.message);

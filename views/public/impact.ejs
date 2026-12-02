@@ -61,13 +61,13 @@
         <% if (m.percent !== null) { %>
           <span class="istat-value"><%= pctText(m.percent) %></span>
         <% } else { %>
-          <span class="iistat-value istat-none">Not enough data yet</span>
+          <span class="istat-value istat-none">Not enough data yet</span>
         <% } %>
         <span class="istat-more" aria-hidden="true"></span>
       </summary>
       <div class="istat-body">
         <p><b>How we measure it.</b> <%= m.standard %></p>
-        <p>We use each family's most recent visit<%= m.families ? ` (${display.number(m.families)} families checked so far)` : '' %>. Visits where an item wasn't checked are left out.</p>
+        <p>We use each family's most recent visit<%= m.families >= impact.minGroup ? ` (${display.number(m.families)} families checked so far)` : '' %>. Visits where an item wasn't checked are left out.</p>
         <% if (m.trend) { %>
           <h3 class="trend-title">First visit to latest visit</h3>
           <p class="trend-note">The <%= m.trend.families %> families visited more than once</p>
@@ -91,13 +91,13 @@
         <% if (impact.jobs.percent !== null) { %>
           <span class="istat-value"><%= pctText(impact.jobs.percent) %></span>
         <% } else { %>
-          <span class="iistat-value istat-none">Not enough data yet</span>
+          <span class="istat-value istat-none">Not enough data yet</span>
         <% } %>
         <span class="istat-more" aria-hidden="true"></span>
       </summary>
       <div class="istat-body">
         <p><b>How we measure it.</b> The share of families SRCA has visited where someone works on an SRCA crew, in an SRCA business (like the cafe or farming pilots) or in a business SRCA supports.</p>
-        <p>Based on <%= display.number(impact.jobs.reached) %> families visited so far. SRCA's job projects started in 2026, so this is a new measure.</p>
+        <p><% if (impact.jobs.reached >= impact.minGroup) { %>Based on <%= display.number(impact.jobs.reached) %> families visited so far. <% } %>SRCA's job projects started in 2026, so this is a new measure.</p>
         <% if (impact.jobs.percent === null) { %><p class="missing"><%= notEnough %>, so no family can be identified.</p><% } %>
       </div>
     </details>
@@ -120,7 +120,7 @@
           <% if (f.donationCount > 0 && !display.isMissing(f.total)) { %>
             <span class="istat-value"><%= money(f.total) %></span>
           <% } else { %>
-            <span class="iistat-value istat-none">Not yet published</span>
+            <span class="istat-value istat-none">Not yet published</span>
           <% } %>
           <span class="istat-more" aria-hidden="true"></span>
         </summary>
@@ -172,7 +172,7 @@
   </div>
 
   <%# Giving Machine-style gift picker (public/js/give.js). Payments aren't connected. %>
-  <div class="give" id="give">
+  <div class="give" id="give" data-currency="<%= cur %>">
     <h3 class="give-title" data-site-text="impact.give"><%= siteText('impact.give') %></h3>
     <p data-site-text="impact.giveDescription"><%= siteText('impact.giveDescription') %></p>
     <div class="give-grid">
@@ -195,18 +195,11 @@
     </div>
     <div class="give-total js-only" hidden>
       <p><span id="give-summary">Choose a gift above.</span> <b id="give-amount"><%= money(0) %></b></p>
-      <button type="button" class="btn sun" id="give-open" disabled>Submit donation</button>
     </div>
-    <noscript><p class="missing">Choosing gifts needs JavaScript. You can also <a href="/get-involved">tell us how you'd like to give</a>.</p></noscript>
+    <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
+    <noscript><p class="missing">Choosing gifts needs JavaScript.</p></noscript>
   </div>
 
-  <dialog class="pay" id="pay-dialog" aria-labelledby="pay-title">
-    <h2 id="pay-title">Payments unavailable</h2>
-    <p>Online payments are not available yet. No donation has been made.</p>
-    <form method="dialog">
-      <button type="submit" class="btn" autofocus>Close</button>
-    </form>
-  </dialog>
 
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>
     <h3 class="docs-title">Reports and governance</h3>
