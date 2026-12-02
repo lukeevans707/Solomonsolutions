@@ -17,57 +17,92 @@
     <div class="devnote" role="note"><span><b>No database connected.</b> Staff access is stored in the database, so it can't be managed here until one is connected.</span></div>
   <% } %>
 
+  <%
+    const listParams = new URLSearchParams();
+    if (showRetired) listParams.set('show', 'all');
+    if (search) listParams.set('q', search);
+    const pageUrl = (number) => {
+      const params = new URLSearchParams(listParams);
+      if (number > 1) params.set('page', number);
+      const query = params.toString();
+      return '/admin/staff' + (query ? '?' + query : '');
+    };
+    const actionQuery = pageUrl(page).slice('/admin/staff'.length);
+    const toggleParams = new URLSearchParams(listParams);
+    if (showRetired) toggleParams.delete('show'); else toggleParams.set('show', 'all');
+  %>
+  <form class="staff-search" method="get" action="/admin/staff" role="search">
+    <label for="staff-search">Search staff by name or email</label>
+    <div class="staff-search-fields">
+      <% if (showRetired) { %><input type="hidden" name="show" value="all"><% } %>
+      <input id="staff-search" name="q" type="search" value="<%= search %>">
+      <button class="btn" type="submit">Search</button>
+    </div>
+  </form>
+  <p class="staff-list-toggle"><a href="/admin/staff<%= toggleParams.toString() ? '?' + toggleParams.toString() : '' %>"><%= showRetired ? 'Show active people only' : 'Show retired people' %></a></p>
   <div class="admin-grid">
+    <div>
     <div class="tablebox">
-      <table>
+      <table class="staff-table">
         <thead>
-          <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
+          <tr><th scope="col">Person</th><th scope="col" class="staff-role-heading">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
         </thead>
         <tbody>
           <% const rows = display.list(accounts); %>
           <% if (rows.length === 0) { %>
-            <tr><td class="empty-row" colspan="4"><strong>No staff accounts yet</strong>Add the first person with the form.</td></tr>
+            <tr><td class="empty-row" colspan="4"><strong><%= search ? 'No matching staff accounts' : 'No staff accounts to show' %></strong><%= search ? 'Try a different name or email.' : 'Accounts will appear here when added or restored.' %></td></tr>
           <% } %>
           <% rows.forEach(a => {
                const name = [a.stafffirstname, a.stafflastname].filter(Boolean).join(' ');
                const isMe = currentUser && currentUser.staffId === a.staffid; %>
             <tr>
-              <td>
+              <td class="staff-person">
                 <b style="display:block"><%= display.text(name, 'Name not set') %><%= isMe ? ' (you)' : '' %></b>
                 <small style="color:var(--mute)"><%= a.loginemail %></small>
                 <% if (!a.linked) { %><br><small style="color:var(--mute)">Hasn't signed in yet</small><% } %>
               </td>
               <td>
+                <span class="staff-cell-label staff-role-heading" aria-hidden="true">Role</span>
                 <% if (isMe) { %>
                   <span style="text-transform:capitalize"><%= a.accessrole %></span>
                 <% } else { %>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/role" style="display:flex;gap:8px;align-items:center">
+                  <form class="staff-role-form" method="post" action="/admin/staff/<%= a.staffid %>/role<%= actionQuery %>">
                     <label class="sr-only" for="role-<%= a.staffid %>">Role for <%= a.loginemail %></label>
-                    <select id="role-<%= a.staffid %>" name="role" style="min-height:44px;width:auto">
+                    <select id="role-<%= a.staffid %>" name="role">
                       <% roles.forEach(r => { %><option value="<%= r %>" <%= r === a.accessrole ? 'selected' : '' %>><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
                     </select>
                     <button class="btn" type="submit" style="min-height:44px;padding:0 12px">Save</button>
                   </form>
+                  <span class="staff-role-status" role="status" aria-live="polite"></span>
                 <% } %>
               </td>
               <td>
+                <span class="staff-cell-label" aria-hidden="true">Access</span>
                 <% if (a.isactive) { %>
                   <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>On</span>
                 <% } else { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Off</span>
                 <% } %>
                 <% if (!isMe) { %>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/access" style="display:inline">
+                  <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>" style="display:inline">
                     <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
-                    <button class="btn" type="submit" style="min-height:44px;padding:0 10px;margin-left:6px;font-size:14px"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
+                    <button class="btn" type="submit" style="min-height:44px;padding:0 10px;margin-left:6px;font-size:14px" aria-label="<%= a.isactive ? 'Remove' : 'Restore' %> <%= a.loginemail %>"><%= a.isactive ? 'Remove' : 'Restore' %></button>
                   </form>
                 <% } %>
               </td>
-              <td class="nw"><%= display.date(a.lastloginat, 'Never') %></td>
+              <td class="nw"><span class="staff-cell-label" aria-hidden="true">Last sign-in</span><%= display.date(a.lastloginat, 'Never') %></td>
             </tr>
           <% }) %>
         </tbody>
       </table>
+    </div>
+    <% if (pages > 1) { %>
+      <nav class="staff-pagination" aria-label="Staff pages">
+        <% if (page > 1) { %><a class="btn" href="<%= pageUrl(page - 1) %>">Previous</a><% } %>
+        <span>Page <%= page %> of <%= pages %> (<%= total %> people)</span>
+        <% if (page < pages) { %><a class="btn" href="<%= pageUrl(page + 1) %>">Next</a><% } %>
+      </nav>
+    <% } %>
     </div>
 
     <aside class="aside-box">
@@ -75,11 +110,12 @@
       <form class="form" method="post" action="/admin/staff" style="gap:14px">
         <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
         <div class="grid-2" style="gap:12px">
-          <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" value="<%= values.firstName || '' %>"></div>
-          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" value="<%= values.lastName || '' %>"></div>
+          <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="25" aria-describedby="name-limit" value="<%= values.firstName || '' %>"></div>
+          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="25" aria-describedby="name-limit" value="<%= values.lastName || '' %>"></div>
         </div>
+        <p class="hint" id="name-limit">First and last names can each be up to 25 characters.</p>
         <fieldset class="field">
-          <legend>Role <span class="req">*</span></legend>
+          <legend class="staff-role-heading">Role <span class="req">*</span></legend>
           <% roles.forEach(r => { %>
             <label class="check">
               <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %> style="margin-top:2px">
@@ -92,5 +128,47 @@
     </aside>
   </div>
 <% } %>
+<script>
+  document.querySelectorAll('.staff-role-form').forEach((form) => {
+    const select = form.querySelector('select');
+    const button = form.querySelector('button');
+    const status = form.nextElementSibling;
+    select.addEventListener('change', () => {
+      button.classList.remove('saved');
+      button.textContent = 'Save';
+      status.classList.remove('sr-only');
+      status.textContent = '';
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const body = new URLSearchParams(new FormData(form));
+      button.disabled = true;
+      select.disabled = true;
+      status.textContent = '';
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body,
+        });
+        if (response.redirected) throw new Error('Your session may have expired. Sign in and try again.');
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
+        button.classList.add('saved');
+        button.textContent = 'Saved';
+        status.classList.add('sr-only');
+        status.textContent = 'Role saved.';
+      } catch (error) {
+        button.classList.remove('saved');
+        button.textContent = 'Save';
+        status.classList.remove('sr-only');
+        status.textContent = error.message || 'Could not save. Please try again.';
+      } finally {
+        button.disabled = false;
+        select.disabled = false;
+      }
+    });
+  });
+</script>
 
 <%- include('../partials/admin-footer') %>

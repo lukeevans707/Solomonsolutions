@@ -4,9 +4,8 @@
 //   npm run staff:add -- <email> <role> "<First Last>"
 //   roles: admin | editor | viewer | field
 //
-// If the email already has an account, it updates the role and turns access
-// back on. The person then signs in with the Google account for that email;
-// their Google ID is linked on that first sign-in.
+// Existing accounts must be managed on the staff access page. The person
+// signs in with Google for that email, linking their Google ID on first sign-in.
 //
 // To turn access off without deleting anything:
 //   npm run staff:add -- <email> off
@@ -39,9 +38,7 @@ async function main() {
     } else {
       const [first, ...rest] = nameArg.trim().split(/\s+/).filter(Boolean);
       const r = await access.grantAccess(db, { email, role, firstName: first, lastName: rest.join(' ') }, null);
-      console.log(r.created
-        ? `Added ${email} as ${role} (staff ID ${r.staffId}). They can now sign in with Google.`
-        : `Updated ${email}: role ${role}, access on.`);
+      console.log(`Added ${email} as ${role} (staff ID ${r.staffId}). They can now sign in with Google.`);
     }
   } catch (err) {
     console.error('Could not update staff access:', err.message);
