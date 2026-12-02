@@ -4,26 +4,59 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Accountability</h1>
-  <p>Where the money goes, what it achieves, and the documents behind it.</p>
+  <p>Explore SRCA's funding, budget and reports.</p>
 </section>
 
+<%
+  // finance comes from lib/accountability.js. Every value can be null, so
+  // everything below goes through the display helpers.
+  const f = finance.funding;
+  const budget = finance.budget;
+  const cur = finance.currency;
+  const unavailable = finance.status === 'error';
+  const hasDonations = f.donationCount > 0 && !display.isMissing(f.total);
+  const pct = (part, whole) => (whole ? Math.min(100, Math.round(((part || 0) / whole) * 100)) : 0);
+%>
 <section class="block wrap" aria-labelledby="funding">
+  <% if (unavailable) { %>
+    <div class="devnote" role="status"><span>Financial figures are temporarily unavailable. Please check back soon.</span></div>
+  <% } %>
   <div class="split">
     <div class="panel-box">
-      <h3 id="funding">Funding received</h3>
-      <p class="big-number <%= display.isMissing(funding.totalReceived) ? 'missing' : '' %>" style="<%= display.isMissing(funding.totalReceived) ? 'font-size:22px' : '' %>"><%= display.money(funding.totalReceived, funding.currency) %></p>
-      <p style="color:var(--mute);margin-top:4px"><%= display.text(funding.periodLabel, 'Reporting period not set') %></p>
-    </div>
-    <div class="panel-box">
-      <h3>How funds are split by pillar</h3>
-      <% const split = display.list(funding.byPillar); %>
-      <% if (split.length === 0) { %>
-        <div class="empty" style="padding:18px"><strong>Not yet published</strong>The share of funding for each pillar will appear once SRCA's finance records are added.</div>
+      <h2 id="funding">Funding received</h2>
+      <% if (hasDonations) { %>
+        <p class="big-number"><%= display.money(f.total, cur) %></p>
+        <p style="color:var(--mute);margin-top:4px">
+          From <%= display.number(f.donationCount) %> donation<%= f.donationCount === 1 ? '' : 's' %>
+          <% if (f.firstDate && f.lastDate) { %>· <%= display.date(f.firstDate) %> to <%= display.date(f.lastDate) %><% } %>
+        </p>
+        <% if (display.list(f.byYear).length > 1) { %>
+          <ul class="doclist" style="margin-top:14px">
+            <% f.byYear.forEach(y => { %><li><span><%= display.text(y.year, 'Year not recorded') %></span><b><%= display.money(y.total, cur, '—') %></b></li><% }) %>
+          </ul>
+        <% } %>
       <% } else { %>
-        <% const total = split.reduce((s, x) => s + (Number(x.amount) || 0), 0); %>
-        <% split.forEach(x => { const pct = total ? Math.round((Number(x.amount) || 0) / total * 100) : 0; %>
-          <div style="display:flex;justify-content:space-between"><span><%= display.text(x.pillar, 'Unassigned') %></span><b><%= display.money(x.amount, funding.currency, '—') %> · <%= pct %>%</b></div>
-          <div class="bar" role="img" aria-label="<%= pct %> percent"><i style="width:<%= pct %>%"></i></div>
+        <p class="big-number missing" style="font-size:22px">Not yet published</p>
+        <p style="color:var(--mute);margin-top:4px">Donation totals will appear here once SRCA's records are added.</p>
+      <% } %>
+    </div>
+
+    <div class="panel-box">
+      <h2>How the budget is used<%= budget && budget.fiscalYear ? ' in ' + budget.fiscalYear : '' %></h2>
+      <% const cats = budget ? display.list(budget.categories) : []; %>
+      <% if (!budget || cats.length === 0) { %>
+        <div class="empty" style="padding:18px"><strong>Not yet published</strong>Each budget category, and how much of it has been spent, will appear here once SRCA's budget is added.</div>
+      <% } else { %>
+        <p style="color:var(--mute);margin-bottom:12px">
+          Budget <b style="color:var(--ink)"><%= display.money(budget.totalAmount, cur, 'not set') %></b>
+          · Spent so far <b style="color:var(--ink)"><%= display.money(budget.spentTotal, cur, 'not reported') %></b>
+        </p>
+        <% cats.forEach(c => { const used = pct(c.spent, c.budgeted); %>
+          <div style="display:flex;justify-content:space-between;gap:12px">
+            <span><%= display.text(c.name, 'Uncategorized') %></span>
+            <b><%= display.money(c.spent, cur, '—') %> of <%= display.money(c.budgeted, cur, '—') %></b>
+          </div>
+          <div class="bar" role="img" aria-label="<%= display.text(c.name, 'Uncategorized') %>: <%= used %> percent of budget spent"><i style="width:<%= used %>%"></i></div>
         <% }) %>
       <% } %>
     </div>
@@ -33,7 +66,7 @@
 <section class="block wrap" aria-labelledby="reports">
   <div class="split">
     <div class="panel-box">
-      <h3 id="reports">Progress and annual reports</h3>
+      <h2 id="reports">Progress and annual reports</h2>
       <% if (display.list(reports).length === 0) { %>
         <p class="missing">No reports published yet.</p>
       <% } else { %>
@@ -41,7 +74,7 @@
       <% } %>
     </div>
     <div class="panel-box">
-      <h3>Governance and legal status</h3>
+      <h2>Governance and legal status</h2>
       <% if (display.list(governanceDocs).length === 0) { %>
         <p class="missing">Governance documents will be published here.</p>
       <% } else { %>

@@ -4,6 +4,7 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Get involved</h1>
+  <p>Volunteer, donate or partner with SRCA. Choose how you would like to help, then send us a message.</p>
   <ul class="ways" aria-label="Ways to help">
     <% options.INTERESTS.forEach(i => { %>
       <li><a href="/get-involved?interest=<%= i.value %>#inquiry" class="<%= values.interest === i.value ? 'on' : '' %>"><%= i.label %>.</a> <span><%= i.text %></span></li>
@@ -11,14 +12,23 @@
   </ul>
 </section>
 
-<section class="block wrap" aria-labelledby="contact-us">
-  <div class="split">
+<section class="block wrap" aria-labelledby="inquiry">
     <div>
       <h2 class="sec-title" id="inquiry">Send us a message</h2>
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
+      <p class="devnote">Development note: this form checks your answers, but does not send or save your message yet. Please <a href="/contact">contact SRCA by email</a> instead.</p>
 
       <% if (errors.length) { %>
-        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+        <% const errorTargets = {
+          'Choose how you would like to help.': '#interest-volunteer',
+          'Choose your type of organization.': '#orgType',
+          "Enter your organization's name.": '#organization',
+          'Enter your name.': '#name',
+          'Enter a valid email address.': '#email',
+          'Write a short message.': '#message',
+          'Tick the box to let us contact you.': '#consent',
+        }; %>
+        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="<%= errorTargets[e] || '#inquiry' %>"><%= e %></a></li><% }) %></ul></div>
       <% } %>
 
       <form class="form" method="post" action="/get-involved#inquiry" novalidate>
@@ -27,7 +37,7 @@
         <fieldset class="field">
           <legend>I'd like to <span class="req">*</span></legend>
           <div class="checks">
-            <% options.INTERESTS.forEach(i => { %><label class="check"><input type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
+            <% options.INTERESTS.forEach(i => { %><label class="check"><input id="interest-<%= i.value %>" type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
           </div>
         </fieldset>
 
@@ -54,18 +64,20 @@
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
 
         <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>>Send me SRCA's newsletter</label>
-        <label class="check"><input type="checkbox" name="consent" value="yes" required <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
+        <%# The policy link sits outside the <label> so tapping it opens the page
+            instead of ticking the box, and it is tied to the checkbox with
+            aria-describedby so screen readers hear it with the question. %>
+        <div>
+          <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="consent-privacy" <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
+          <p class="hint consent-hint" id="consent-privacy">We use your details only to reply to you. Read our <a href="/privacy" target="_blank" rel="noopener">privacy policy (opens in a new tab)</a>.</p>
+        </div>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
+        <% if (typeof cookieConsent !== 'undefined' && cookieConsent === 'all') { %>
+          <p class="hint" style="color:var(--mute);font-size:14px">This device will remember your "I'd like to" and organization choices for next time. <a href="/cookies?return=/get-involved">Cookie settings</a></p>
+        <% } %>
       </form>
     </div>
-
-    <aside class="panel-box" style="align-self:start">
-      <h3 id="contact-us">Contact us directly</h3>
-      <p style="margin-bottom:12px"><b>Your contact person:</b> <span class="<%= display.isMissing(contact.namedContact) ? 'missing' : '' %>"><%= display.text(contact.namedContact, 'Name to be added') %></span></p>
-      <p style="margin-top:10px"><b>Office</b><br><% contact.addressLines.forEach(l => { %><%= l %><br><% }) %></p>
-    </aside>
-  </div>
 </section>
 
 <script>

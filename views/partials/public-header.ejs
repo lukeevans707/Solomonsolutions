@@ -1,16 +1,41 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
+<% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability'],['inquire','/get-involved','Get involved']]; %>
 <header>
   <nav class="pnav wrap" aria-label="Main">
-    <a class="mark brand" href="/" aria-label="Solomon Rise &amp; Care home"><svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg><span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span></a>
+    <%# Phones: a menu button (three lines) opens the links in a panel from the left. %>
+    <input type="checkbox" id="menu-toggle" class="drawer-toggle" aria-controls="menu-drawer" aria-expanded="false" aria-label="Menu">
+    <label for="menu-toggle" class="icon-btn menu-btn" title="Menu"><svg width="26" height="26" aria-hidden="true"><use href="#i-menu"/></svg></label>
+    <label for="menu-toggle" class="drawer-scrim" aria-hidden="true"></label>
+    <aside id="menu-drawer" class="drawer drawer-left" aria-label="Site menu" data-modal-drawer>
+      <div class="drawer-head">
+        <svg width="52" height="59" aria-hidden="true"><use href="#logo"/></svg>
+        <span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span>
+      </div>
+      <% const icons = { home: 'i-home', about: 'i-info', impact: 'i-pin', accountability: 'i-chart', inquire: 'i-heart' }; %>
+      <ul class="drawer-list">
+        <% links.forEach(([key, href, label]) => { %>
+          <li><a class="drawer-row <%= active === key ? 'on' : '' %>" href="<%= href %>" <%- active === key ? 'aria-current="page"' : '' %>><svg width="24" height="24" aria-hidden="true"><use href="#<%= icons[key] %>"/></svg><%= label %></a></li>
+        <% }) %>
+      </ul>
+      <div class="drawer-foot">
+        <label for="menu-toggle" class="drawer-row drawer-close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
+      </div>
+    </aside>
+
+    <a class="mark brand" href="/">
+      <svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg>
+      <span class="wordmark"><span class="w1">Solomon</span> <span class="w2">Rise &amp; Care</span></span>
+      <span class="sr-only">home</span>
+    </a>
+
+    <%# Desktop: links inline in the top bar. %>
     <div class="pnav-links">
-      <% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability'],['inquire','/get-involved','Get involved']]; %>
       <% links.forEach(([key, href, label]) => { %>
         <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
       <% }) %>
     </div>
-    <a class="staff" href="/staff/login">Staff login</a>
     <a class="btn sun" href="/get-involved?interest=donate#inquiry">Donate</a>
   </nav>
 </header>

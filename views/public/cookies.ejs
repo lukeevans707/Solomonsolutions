@@ -1,0 +1,44 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Cookie settings</h1>
+  <p>Choose which cookies this website may save in your browser. You can change this at any time.</p>
+</section>
+
+<section class="block wrap" style="max-width:900px">
+  <% if (saved) { %>
+    <div class="devnote" role="status"><span>Your choice is saved.</span></div>
+  <% } %>
+
+  <div class="table-scroll" role="region" aria-labelledby="cookie-cap" tabindex="0">
+  <table class="cookie-table">
+    <caption id="cookie-cap" class="sr-only">Cookies this website uses</caption>
+    <thead><tr><th scope="col">Cookie</th><th scope="col">Why</th><th scope="col">Kept for</th><th scope="col">Type</th></tr></thead>
+    <tbody>
+      <tr><td><code>srca_consent</code></td><td>Remembers the choice you make on this page, so we don't ask again on every page.</td><td>6 months</td><td>Essential</td></tr>
+      <tr><td><code>srca.sid</code></td><td>Keeps SRCA staff and field agents signed in. Only set when someone signs in.</td><td>Until sign-out (staff: 12 hours, field agents: 30 days)</td><td>Essential</td></tr>
+      <tr><td><code>srca_prefs</code></td><td>Remembers your last "Get involved" choice (volunteer, donate or partner, and your type of organization) to fill in the form for you next time. It doesn't store your name, email or message.</td><td>6 months</td><td>Optional</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-bottom:20px">We don't use cookies for advertising, analytics or tracking you on other websites. See our <a href="/privacy#cookies">privacy policy</a>.</p>
+
+  <form class="form panel-box" method="post" action="/cookies" style="max-width:none">
+    <input type="hidden" name="from" value="settings">
+    <input type="hidden" name="returnTo" value="<%= returnTo %>">
+    <fieldset class="field">
+      <legend>Your choice</legend>
+      <label class="check"><input type="radio" name="choice" value="essential" <%= cookieConsent !== 'all' ? 'checked' : '' %>>Essential only</label>
+      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies (remember my "Get involved" choices)</label>
+    </fieldset>
+    <p style="color:var(--mute);font-size:15px">Currently: <b><%= cookieConsent === 'all' ? 'all cookies allowed' : cookieConsent === 'essential' ? 'essential only' : 'no choice made yet (essential only)' %></b>. Choosing "Essential only" also deletes any optional cookie we saved earlier.</p>
+    <div class="form-actions">
+      <button class="btn solid" type="submit">Save choice</button>
+      <% if (returnTo && returnTo !== '/cookies') { %><a class="btn" href="<%= returnTo %>">Back</a><% } %>
+    </div>
+  </form>
+</section>
+
+<%- include('../partials/public-footer') %>

@@ -6,13 +6,21 @@
 // The field app has its own views, styles and static files so it can be split
 // into a separate deployment later without touching the website.
 const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
+const session = require('express-session');
+const cookieParser = require('cookie-parser');
 
 const display = require('./lib/display');
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const fieldApp = require('./field/router');
 const { contact } = require('./data/site-content');
+const auth = require('./lib/auth');
+const cookies = require('./lib/cookies');
+const { loadAppSecrets } = require('./lib/secrets');
+const { KnexSessionStore } = require('./lib/session-store');
+const { isConfigured: dbConfigured } = require('./lib/db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -29,14 +37,27 @@ app.get('/healthz', (req, res) => res.type('text').send('ok'));
 // FORCE_HTTPS is set to 'true' by the CloudFormation stack once the ACM
 // certificate is attached. Until then the site runs on plain HTTP at the
 // Beanstalk URL, so redirecting would break it.
+//
+// The certificate only covers our custom domain, so every request is sent to
+// that one name over HTTPS. Without this, the old Beanstalk address
+// (srca-0203.ap-southeast-2.elasticbeanstalk.com) would redirect to HTTPS on
+// its own name and show a certificate warning. CANONICAL_HOST overrides the
+// domain, e.g. when SRCA moves to its own.
+// /healthz is registered above, so the load balancer's health checks (which
+// use the server's IP as the host) are never redirected.
+const CANONICAL_HOST = (process.env.CANONICAL_HOST || 'solomonrise.2-03.is404.net').toLowerCase();
+
 if (process.env.FORCE_HTTPS === 'true') {
   app.use((req, res, next) => {
-    if (req.secure) {
-      // Tell browsers to use HTTPS for the next 180 days without asking.
-      res.set('Strict-Transport-Security', 'max-age=15552000');
-      return next();
+    if ((req.hostname || '').toLowerCase() !== CANONICAL_HOST) {
+      return res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
     }
-    res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    if (!req.secure) {
+      return res.redirect(301, `https://${CANONICAL_HOST}${req.originalUrl}`);
+    }
+    // Tell browsers to use HTTPS for the next 180 days without asking.
+    res.set('Strict-Transport-Security', 'max-age=15552000');
+    next();
   });
 }
 
@@ -46,21 +67,76 @@ app.set('views', path.join(__dirname, 'views'));
 // Parse HTML form posts (inquiry form, admin forms, field event form).
 app.use(express.urlencoded({ extended: false }));
 
+// Read cookies (req.cookies) for the cookie-consent choice; see lib/cookies.js.
+app.use(cookieParser());
+app.use(cookies.locals);
+
 // Null-safe display helpers are available in every template.
 app.locals.display = display;
+// Fingerprint for CSS/JS links, so a new deploy never shows with an old cached stylesheet.
+app.locals.assetVersion = require('./lib/asset-version').computeAssetVersion();
+// The public footer's contact details, for every page (including /cookies).
+app.locals.contact = contact;
 
 // Static files for the website and admin portal.
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 
-app.use('/field', fieldApp);
-app.use('/admin', adminRoutes);
-app.use('/', publicRoutes);
+// Everything below needs the session, which needs SESSION_SECRET, which on AWS
+// comes from Secrets Manager. So the rest is set up once the secrets load.
+async function start() {
+  try {
+    await loadAppSecrets();
+  } catch (err) {
+    // Keep serving the public site; sign-in will say it isn't configured.
+    console.error('Could not load app secrets:', err.message);
+  }
 
-// Anything not matched above.
-app.use((req, res) => {
-  res.status(404).render('public/not-found', { title: 'Page not found', active: null, contact });
-});
+  let secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    // Fine for local development. On AWS the stack generates SESSION_SECRET;
+    // without it every restart would sign everyone out.
+    secret = crypto.randomBytes(32).toString('hex');
+    console.warn('SESSION_SECRET is not set: using a temporary one (sign-ins reset on restart).');
+  }
 
-app.listen(PORT, () => {
-  console.log(`SRCA app running at http://localhost:${PORT}`);
-});
+  app.use(session({
+    name: 'srca.sid',
+    secret,
+    // Postgres when there is a database, so every app server shares logins.
+    // Locally without a database, express-session's memory store is fine.
+    store: dbConfigured() ? new KnexSessionStore() : undefined,
+    resave: false,
+    saveUninitialized: false, // no cookie for visitors who never sign in
+    rolling: true, // each visit extends the session, so active agents stay signed in
+    cookie: {
+      httpOnly: true, // page scripts can't read it
+      secure: 'auto', // HTTPS-only cookie whenever the request came over HTTPS
+      sameSite: 'lax', // sent when Google redirects back, not on cross-site posts
+      maxAge: auth.AREAS.staff.maxAgeMs,
+    },
+  }));
+
+  // Signed-in user (or null) for every template.
+  app.use((req, res, next) => {
+    res.locals.currentUser = (req.session && req.session.user) || null;
+    next();
+  });
+
+  app.use(auth.router());
+  app.use(cookies.router());
+  app.use('/field', fieldApp);
+  // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
+  app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);
+  app.use('/', publicRoutes);
+
+  // Anything not matched above.
+  app.use((req, res) => {
+    res.status(404).render('public/not-found', { title: 'Page not found', active: null, contact });
+  });
+
+  app.listen(PORT, () => {
+    console.log(`SRCA app running at http://localhost:${PORT}`);
+  });
+}
+
+start();
