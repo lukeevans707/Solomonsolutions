@@ -25,7 +25,7 @@ One Express app (Node + EJS) serves three separate areas:
 
 | Area | URL | Code |
 |---|---|---|
-| Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
+| Public website (donors, partners) | `/`, `/stories`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/inquiries`, `/admin/editor` | `routes/admin.js`, `views/admin/`, `lib/crm.js`, `lib/inquiries.js` |
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
@@ -57,7 +57,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 
 | Requirement | Status | Evidence or remaining work |
 | --- | --- | --- |
-| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and links to the impact map. The three pillars are on About. The home page does not display impact figures. |
+| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and three pillars and links to the impact map. |
 | Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
 | Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form. |
 | Inquiry storage, spam protection and duplicate matching | Not complete | New inquiries contain a name, email and message, and staff read them at `/admin/inquiries`. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |

@@ -10,7 +10,7 @@
       <div class="field"><label for="title">Title <span class="req">*</span></label><input id="title" name="title" type="text" required maxlength="200" value="<%= post.title || '' %>"></div>
       <div class="field"><label for="pillar">Pillar <span class="req">*</span></label><select id="pillar" name="pillar" required><option value="" disabled <%= !post.pillar ? 'selected' : '' %>>Choose a pillar</option><% pillars.forEach(x => { %><option value="<%= x %>" <%= post.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
     </div>
-    <div class="field"><label for="summary">Short summary <span class="req">*</span></label><span class="hint" id="summary-hint">One or two sentences for the home page.</span><textarea id="summary" name="summary" rows="3" required maxlength="500" aria-describedby="summary-hint"><%= post.summary || '' %></textarea></div>
+    <div class="field"><label for="summary">Short summary <span class="req">*</span></label><span class="hint" id="summary-hint">One or two sentences for the stories page.</span><textarea id="summary" name="summary" rows="3" required maxlength="500" aria-describedby="summary-hint"><%= post.summary || '' %></textarea></div>
     <div class="field"><label for="body">Story <span class="req">*</span></label><textarea id="body" name="body" required maxlength="50000" rows="10"><%= post.body || '' %></textarea></div>
   </section>
   <fieldset class="story-consent"><legend>Permission to publish</legend><p>Record permission from the person who shared this story. If it includes a child, also record their parent or guardian's permission.</p>

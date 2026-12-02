@@ -10,7 +10,7 @@
   <noscript><p>JavaScript is required to edit text. The public site remains available.</p></noscript>
 <% } %>
 <%- include('icons') %>
-<% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability']]; %>
+<% const links = [['home','/','Home'],['stories','/stories','Stories'],['impact','/impact-map','Map / Accountability']]; %>
 <header>
   <nav class="pnav wrap" aria-label="Main">
     <%# Phones: a menu button (three lines) opens the links in a panel from the left. %>
@@ -22,7 +22,7 @@
         <svg width="52" height="59" aria-hidden="true"><use href="#logo"/></svg>
         <span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span>
       </div>
-      <% const icons = { home: 'i-home', about: 'i-info', impact: 'i-pin', accountability: 'i-chart' }; %>
+      <% const icons = { home: 'i-home', stories: 'i-info', impact: 'i-pin' }; %>
       <ul class="drawer-list">
         <% links.forEach(([key, href, label]) => { %>
           <li><a class="drawer-row <%= active === key ? 'on' : '' %>" href="<%= siteTextLink(href) %>" <%- active === key ? 'aria-current="page"' : '' %>><svg width="24" height="24" aria-hidden="true"><use href="#<%= icons[key] %>"/></svg><%= label %></a></li>
