@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS InquiryReply (
     ReplyAiSubject TEXT,
     ReplyAiBody TEXT,
     ReplyAiAt TIMESTAMPTZ,
+    ReplyNeedsStaff TEXT,  -- what the AI could not answer from the approved facts, one item per line
     ReplyCreatedBy INTEGER REFERENCES Staff(StaffID),
     ReplyCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
     ReplyUpdatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
