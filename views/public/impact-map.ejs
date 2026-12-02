@@ -91,18 +91,24 @@
     }
     if (pins.refreshClusters) map.on('zoomend', () => pins.refreshClusters());
     const areas = L.layerGroup();
-    locations
-      .filter((l) => Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng)))
-      .forEach((l) => {
+    const mappedLocations = locations.filter((l) => Number.isFinite(Number(l.lat)) && Number.isFinite(Number(l.lng)));
+    mappedLocations.forEach((l) => {
+      const pin = L.marker([Number(l.lat), Number(l.lng)], { title: l.title || 'Unnamed project' });
+      pin.on('click', () => map.setView(pin.getLatLng(), areaZoom));
+      L.circle(pin.getLatLng(), { radius: 2000 }).on('click', (event) => {
         const popup = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = l.title || 'Unnamed project';
-        popup.append(title, document.createElement('br'), document.createTextNode(l.type || ''));
-        const pin = L.marker([Number(l.lat), Number(l.lng)], { title: l.title || 'Unnamed project' });
-        pin.on('click', () => map.setView(pin.getLatLng(), areaZoom));
-        L.circle(pin.getLatLng(), { radius: 2000 }).bindPopup(popup).addTo(areas);
-        pins.addLayer(pin);
-      });
+        mappedLocations.forEach((location) => {
+          if (map.distance(event.latlng, [Number(location.lat), Number(location.lng)]) > 2000) return;
+          const entry = document.createElement('div');
+          const title = document.createElement('strong');
+          title.textContent = location.title || 'Unnamed project';
+          entry.append(title, document.createElement('br'), document.createTextNode(location.type || ''));
+          popup.append(entry);
+        });
+        L.popup().setLatLng(event.latlng).setContent(popup).openOn(map);
+      }).addTo(areas);
+      pins.addLayer(pin);
+    });
     function updateAreas() {
       if (map.getZoom() >= areaZoom) {
         map.removeLayer(pins);
