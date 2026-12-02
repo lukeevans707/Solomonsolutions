@@ -57,9 +57,36 @@ CREATE TABLE Inquiry (
     InquiryContactConsent BOOLEAN NOT NULL DEFAULT FALSE,
     InquiryReceivedAt TIMESTAMPTZ DEFAULT now(),
     InquiryStatus TEXT NOT NULL DEFAULT 'new',
-    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed'))
+    -- Added by migration 016 (AI triage). The AI's suggestion and the staff
+    -- decision are kept in separate columns; see the migration for why.
+    InquiryAiStatus TEXT,
+    InquiryAiAt TIMESTAMPTZ,
+    InquiryAiError TEXT,
+    InquiryAiType TEXT,
+    InquiryAiPillar TEXT,
+    InquiryAiSpam TEXT,
+    InquiryAiOwner TEXT,
+    InquiryAiSummary TEXT,
+    InquiryType TEXT,
+    InquiryPillar TEXT,
+    InquiryOwner TEXT,
+    InquiryIsSpam BOOLEAN,
+    InquiryTriagedBy INTEGER,  -- foreign key added at the end of this file (Staff is created later)
+    InquiryTriagedAt TIMESTAMPTZ,
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed')),
+    CONSTRAINT inquiry_triage_ck CHECK (
+      (InquiryAiStatus IS NULL OR InquiryAiStatus IN ('pending', 'done', 'failed', 'skipped'))
+      AND (InquiryAiType IS NULL OR InquiryAiType IN ('donate', 'volunteer', 'partner', 'other'))
+      AND (InquiryType IS NULL OR InquiryType IN ('donate', 'volunteer', 'partner', 'other'))
+      AND (InquiryAiPillar IS NULL OR InquiryAiPillar IN ('education', 'basic_needs', 'job_creation', 'none'))
+      AND (InquiryPillar IS NULL OR InquiryPillar IN ('education', 'basic_needs', 'job_creation', 'none'))
+      AND (InquiryAiSpam IS NULL OR InquiryAiSpam IN ('low', 'medium', 'high'))
+      AND (InquiryAiOwner IS NULL OR InquiryAiOwner IN ('donor_relations', 'volunteer_coordination', 'partnerships', 'programs', 'general'))
+      AND (InquiryOwner IS NULL OR InquiryOwner IN ('donor_relations', 'volunteer_coordination', 'partnerships', 'programs', 'general'))
+    )
 );
 CREATE INDEX inquiry_status_idx ON Inquiry (InquiryStatus, InquiryDate DESC);
+CREATE INDEX inquiry_aiat_idx ON Inquiry (InquiryAiAt);
 
 CREATE TABLE Beneficiary (
     BeneficiaryID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -241,3 +268,7 @@ CREATE TRIGGER auditlog_no_change
 CREATE TRIGGER auditlog_no_truncate
     BEFORE TRUNCATE ON AuditLog
     FOR EACH STATEMENT EXECUTE FUNCTION auditlog_append_only();
+
+-- Inquiry.InquiryTriagedBy (migration 016) points at Staff, which is created
+-- after Inquiry above, so the foreign key is added here.
+ALTER TABLE Inquiry ADD CONSTRAINT inquiry_triagedby_fk FOREIGN KEY (InquiryTriagedBy) REFERENCES Staff(StaffID);

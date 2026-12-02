@@ -8,6 +8,9 @@ const { averageReportsReceivedPerDay } = require('../lib/field-reports');
 const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-access');
 const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
+const triage = require('../lib/triage');
+const ai = require('../lib/ai');
+const triageCfg = require('../data/triage-config');
 const audit = require('../lib/audit');
 const list = require('../lib/list');
 const { toCsv } = require('../lib/csv');
@@ -286,7 +289,7 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
     });
     res.render('admin/inquiries', {
       title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS,
-      overdueDays: inquiries.OVERDUE_DAYS, ...data, flash: takeFlash(req),
+      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, ...data, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -297,8 +300,38 @@ router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, re
     const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
     res.status(inquiry ? 200 : 404).render('admin/inquiry', {
       title: 'Inquiry', active: 'inquiries', inquiry, history, statuses: inquiries.STATUSES,
-      overdueDays: inquiries.OVERDUE_DAYS, flash: takeFlash(req),
+      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: ai.enabled(), explain: triage.explain, flash: takeFlash(req),
     });
+  } catch (err) { next(err); }
+});
+
+// Ask the AI to sort this inquiry again (after a failure, or if staff want a
+// fresh look). It only ever suggests: nothing changes until staff confirm.
+router.post('/inquiries/:id/triage', requirePermission('inquiries:write'), async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    const id = req.params.id;
+    if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
+    const result = await triage.runTriage(await dbp, Number(id), { force: true });
+    flash(req, result.ok ? 'The AI has made a new suggestion. Check it before you confirm.' : triage.explain(result.reason));
+    res.redirect(303, `/admin/inquiries/${id}`);
+  } catch (err) { next(err); }
+});
+
+// Staff confirm or change the AI's suggestion (this is the human approval).
+router.post('/inquiries/:id/triage/confirm', requirePermission('inquiries:write'), async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    const id = req.params.id;
+    if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
+    const { values, errors } = triage.validateConfirm(req.body);
+    if (errors.length) {
+      flash(req, errors[0]);
+      return res.redirect(303, `/admin/inquiries/${id}`);
+    }
+    if (!(await triage.confirmTriage(await dbp, req, Number(id), values))) return res.redirect(303, '/admin/inquiries');
+    flash(req, values.isSpam ? 'Marked as spam and closed.' : 'Triage saved.');
+    res.redirect(303, values.isSpam ? '/admin/inquiries' : `/admin/inquiries/${id}`);
   } catch (err) { next(err); }
 });
 
