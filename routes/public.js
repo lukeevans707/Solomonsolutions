@@ -6,6 +6,7 @@ const { loadAccountability } = require('../lib/accountability');
 const auth = require('../lib/auth');
 const { getDb, isConfigured } = require('../lib/db');
 const inquiries = require('../lib/inquiries');
+const triage = require('../lib/triage');
 
 const router = express.Router();
 
@@ -148,7 +149,10 @@ router.post('/get-involved', async (req, res) => {
   const dbp = getDb();
   if (dbp) {
     try {
-      await inquiries.saveInquiry(await dbp, values);
+      const inquiryId = await inquiries.saveInquiry(await dbp, values);
+      // The visitor is thanked first; the AI sorts the message in the background
+      // and a failure there never reaches them (lib/triage.js).
+      triage.triageInBackground(getDb, inquiryId);
     } catch (err) {
       // Never pretend it was sent: show the form again, with their message kept.
       console.error('Saving an inquiry failed:', err.message);

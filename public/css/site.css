@@ -490,7 +490,7 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 @media (min-width: 900px) {
   .filters { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
   .filters .filters-q { grid-column: span 2; }
-  .filters-actions { grid-column: auto; }
+  .filters-actions { grid-column: 1 / -1; }
 }
 .active-filters { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; }
 .active-filters a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--mist); color: var(--blue); font-weight: 700; font-size: 14px; text-decoration: none; }
