@@ -13,19 +13,23 @@
     <% }) %>
   </nav>
 
-  <%# Account panel: a person icon that slides a white panel in from the right.
+  <%# Account panel: a person icon that slides a white panel in from the right (styled like the Canvas app's drawer).
       Works without JavaScript (checkbox + labels); public/js/drawer.js adds Escape and focus. %>
   <input type="checkbox" id="acct-toggle" class="drawer-toggle" aria-controls="acct-drawer" aria-expanded="false" aria-label="Account menu">
   <label for="acct-toggle" class="icon-btn icon-btn-light" title="Account"><svg width="24" height="24" aria-hidden="true"><use href="#i-person"/></svg></label>
   <label for="acct-toggle" class="drawer-scrim" aria-hidden="true"></label>
   <aside id="acct-drawer" class="drawer drawer-right" aria-label="Account">
-    <p class="drawer-kicker">Signed in as</p>
-    <p class="acct-name"><%= display.text(u && u.name, 'Staff member') %></p>
-    <% if (u && u.email) { %><p class="acct-email"><%= u.email %></p><% } %>
-    <p class="acct-role"><%= display.text(u && u.role === 'field' ? 'Field agent' : u && u.role, '') %></p>
-    <form method="post" action="/auth/logout"><button class="btn solid drawer-wide" type="submit">Sign out</button></form>
+    <div class="drawer-head drawer-profile">
+      <span class="drawer-avatar" aria-hidden="true"><%= display.initials(u && u.name) %></span>
+      <p class="acct-name"><%= display.text(u && u.name, 'Staff member') %></p>
+      <% if (u && u.email) { %><p class="acct-email"><%= u.email %></p><% } %>
+    </div>
+    <ul class="drawer-list">
+      <li><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#i-badge"/></svg><%= display.text(u && u.role === 'field' ? 'Field agent' : u && u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : null, 'Staff') %></span></li>
+      <li><form method="post" action="/auth/logout"><button class="drawer-row" type="submit"><svg width="24" height="24" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form></li>
+    </ul>
     <div class="drawer-foot">
-      <label for="acct-toggle" class="btn drawer-close drawer-wide"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
+      <label for="acct-toggle" class="drawer-row drawer-close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
     </div>
   </aside>
 </header>

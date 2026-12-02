@@ -339,14 +339,24 @@ body:has(.drawer-toggle:checked) { overflow: hidden; }
 .drawer-close { gap: 8px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim, .drawer-toggle:checked ~ .drawer { transition: none; } }
 
-/* Public menu contents */
-.drawer-links { list-style: none; margin: 0; padding: 0; }
-.drawer-links a { display: block; padding: 16px 12px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 18px; }
-.drawer-links a.on { color: var(--blue); box-shadow: inset 4px 0 0 var(--sun); }
-.drawer-staff { display: block; margin-top: 20px; padding: 12px; color: var(--mute); font-weight: 700; text-decoration: none; }
-
-/* Admin account panel contents */
-.drawer-kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 8px; }
-.acct-name { font-weight: 700; font-size: 21px; line-height: 1.2; }
+/* Drawer contents, styled like the Canvas app's side menu: a header block,
+   then full-width rows of icon + label, then Close at the bottom. */
+.drawer { padding: 0 0 env(safe-area-inset-bottom, 0px); gap: 0; }
+.drawer-head { display: flex; align-items: center; gap: 12px; padding: 28px 24px 22px; border-bottom: 1px solid var(--line); }
+.drawer-head .wordmark .w1 { font-size: 22px; }
+.drawer-head .wordmark .w2 { font-size: 17px; }
+.drawer-profile { display: block; padding-top: 36px; }
+.drawer-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 26px; margin-bottom: 14px; }
+.acct-name { font-weight: 700; font-size: 22px; line-height: 1.2; }
 .acct-email { color: var(--mute); font-size: 15px; overflow-wrap: anywhere; margin-top: 4px; }
-.acct-role { align-self: flex-start; margin: 14px 0 24px; padding: 4px 12px; border-radius: 999px; background: var(--mist); color: var(--blue); font-weight: 700; font-size: 14px; text-transform: capitalize; }
+.drawer-list { list-style: none; margin: 0; padding: 10px 0; }
+.drawer-list-split { border-top: 1px solid var(--line); }
+.drawer-list form { margin: 0; }
+.drawer-row { display: flex; align-items: center; gap: 20px; width: 100%; min-height: 56px; padding: 0 24px; color: var(--ink); text-decoration: none; font-family: inherit; font-size: 18px; font-weight: 500; line-height: 1.2; background: none; border: 0; text-align: left; cursor: pointer; }
+.drawer-row svg { flex: none; color: var(--mute); }
+a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background: var(--mist); }
+.drawer-row.on { color: var(--blue); font-weight: 700; box-shadow: inset 4px 0 0 var(--sun); }
+.drawer-row.on svg { color: var(--blue); }
+.drawer-static { cursor: default; color: var(--mute); }
+.drawer-foot { margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.drawer-close { color: var(--mute); }

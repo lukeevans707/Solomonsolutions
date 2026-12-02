@@ -73,6 +73,8 @@ app.use(cookies.locals);
 
 // Null-safe display helpers are available in every template.
 app.locals.display = display;
+// Fingerprint for CSS/JS links, so a new deploy never shows with an old cached stylesheet.
+app.locals.assetVersion = require('./lib/asset-version').computeAssetVersion();
 // The public footer's contact details, for every page (including /cookies).
 app.locals.contact = contact;
 
