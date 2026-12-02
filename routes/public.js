@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
 const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
+const { loadImpact } = require('../lib/impact');
 const auth = require('../lib/auth');
 const cookies = require('../lib/cookies');
 const stories = require('../lib/stories');
@@ -117,28 +118,19 @@ router.get('/about/:pillar', (req, res, next) => {
   });
 });
 
-// Donations and budget come from PostgreSQL (lib/accountability.js). Reports
-// and governance documents aren't in the database yet, so they still come
-// from data/site-content.js.
-router.get('/accountability', async (req, res, next) => {
-  try {
-    const finance = await loadAccountability();
-    res.render('public/accountability', {
-      title: 'Accountability',
-      active: 'impact',
-      finance,
-      reports: content.reports,
-      governanceDocs: content.governanceDocs,
-    });
-  } catch (err) {
-    next(err); // only a template error can land here; loadAccountability never throws
-  }
-});
+// ---------- Impact ----------
+// One page for results, money and the map (it replaced the separate Impact
+// map and Accountability pages). Results come from approved field events
+// (lib/impact.js), money from donations and budgets (lib/accountability.js).
+// Neither loader throws; each returns empty values if the database is down.
 
-router.get('/impact-map', async (req, res) => {
+// Map pins: approved events only, rounded to 0.1 degrees (about 10 km) so no
+// home can be found from the map.
+async function loadMapLocations() {
   try {
     const records = await database.mapLocations();
-    const locations = (records || [])
+    if (records === null) return { locations: [], mapStatus: 'unconfigured' };
+    const locations = records
       .filter((l) => Number.isFinite(Number(l.lat)) && Math.abs(Number(l.lat)) <= 90 &&
         Number.isFinite(Number(l.lng)) && Math.abs(Number(l.lng)) <= 180)
       .map((l) => ({
@@ -147,12 +139,61 @@ router.get('/impact-map', async (req, res) => {
         title: l.title,
         type: l.type,
       }));
-    res.render('public/impact-map', { title: 'Impact map', active: 'impact', locations, mapStatus: records === null ? 'unconfigured' : null });
+    return { locations, mapStatus: null };
   } catch (error) {
     console.error('Could not load approved map locations:', error.message);
-    res.status(503).render('public/impact-map', { title: 'Impact map', active: 'impact', locations: [], mapStatus: 'error' });
+    return { locations: [], mapStatus: 'error' };
+  }
+}
+
+// "How each dollar is used": the latest budget's categories as pie slices.
+// Colours are a fixed order checked for colour-blind separation (dataviz
+// palette); the legend always names each slice, so colour is never the only cue.
+const SLICE_COLOURS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17'];
+function budgetSlices(budget) {
+  const cats = ((budget && budget.categories) || []).filter((c) => c.budgeted > 0);
+  const total = cats.reduce((s, c) => s + c.budgeted, 0);
+  if (!total) return [];
+  // More categories than colours fold into "Other".
+  const shown = cats.length > SLICE_COLOURS.length ? cats.slice(0, SLICE_COLOURS.length - 1) : cats;
+  const rest = cats.slice(shown.length);
+  if (rest.length) shown.push({ name: 'Other', budgeted: rest.reduce((s, c) => s + c.budgeted, 0) });
+  let angle = 0;
+  const point = (a) => [100 + 90 * Math.sin(a), 100 - 90 * Math.cos(a)].map((n) => n.toFixed(2)).join(' ');
+  return shown.map((c, i) => {
+    const share = c.budgeted / total;
+    const start = angle;
+    angle += share * 2 * Math.PI;
+    const path = share >= 0.9999
+      ? 'M 100 10 A 90 90 0 1 1 99.99 10 Z'
+      : `M 100 100 L ${point(start)} A 90 90 0 ${share > 0.5 ? 1 : 0} 1 ${point(angle)} Z`;
+    return { name: c.name, amount: c.budgeted, percent: Math.round(share * 100), colour: SLICE_COLOURS[i], path };
+  });
+}
+
+router.get('/impact', async (req, res, next) => {
+  try {
+    const [impactData, finance, map] = await Promise.all([loadImpact(), loadAccountability(), loadMapLocations()]);
+    res.render('public/impact', {
+      title: 'Our impact',
+      active: 'impact',
+      impact: impactData,
+      finance,
+      slices: budgetSlices(finance.budget),
+      givingOptions: content.givingOptions,
+      reports: content.reports,
+      governanceDocs: content.governanceDocs,
+      locations: map.locations,
+      mapStatus: map.mapStatus,
+    });
+  } catch (err) {
+    next(err); // only a template error can land here
   }
 });
+
+// The two pages this replaced. Old links and bookmarks land on the right part.
+router.get('/impact-map', (req, res) => res.redirect(301, '/impact#where'));
+router.get('/accountability', (req, res) => res.redirect(301, '/impact#donations'));
 
 router.get('/contact', (req, res) => {
   res.render('public/contact', { title: 'Contact', active: 'contact' });

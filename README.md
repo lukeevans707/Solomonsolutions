@@ -25,7 +25,7 @@ One Express app (Node + EJS) serves three separate areas:
 
 | Area | URL | Code |
 |---|---|---|
-| Public website (donors, partners) | `/`, `/stories`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
+| Public website (donors, partners) | `/`, `/stories`, `/impact`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/inquiries`, `/admin/editor` | `routes/admin.js`, `views/admin/`, `lib/crm.js`, `lib/inquiries.js` |
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
@@ -61,7 +61,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
 | Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form. |
 | Inquiry storage, spam protection and duplicate matching | Not complete | New inquiries contain a name, email and message, and staff read them at `/admin/inquiries`. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
-| Accountability page | Complete | The page reads donation and budget data from PostgreSQL and shows empty states when records are unavailable. See [accountability data loader](lib/accountability.js). |
+| Impact page | Complete | One page for results, donations and the map (it replaced Impact map and Accountability; the old addresses redirect). Results come from approved field checklists, comparing each family's first and latest visit ([lib/impact.js](lib/impact.js)); figures for fewer than 5 families are hidden. Money comes from donations and budgets ([lib/accountability.js](lib/accountability.js)). The gift picker's payment window is a demo: nothing is sent or saved. |
 | Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
 | Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
 | Responsive public site | Complete | The team accepted the mobile site check. The public menu was also checked at phone and desktop widths. |
