@@ -40,7 +40,12 @@ const pillars = [
     fact: { value: programStats.childrenInSchool, label: 'children in school this year' },
     summary: "We pay school fees from nursery to Form 7, so no child stays home because their family can't pay.",
     points: ['Tuition through Church P-13 funds', 'Uniforms and books for families with no income', 'Mentoring toward higher education and trades'],
-    image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school' },
+    image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school', width: 900, height: 675 },
+    example: {
+      title: 'A place at the classroom desk',
+      description: 'Inside the classroom, students in green uniforms sit at long desks. For families without a source of income, school fees and supplies can put a seat in class out of reach. SRCA helps cover tuition and provides books and uniforms for families who need them.',
+      image: { src: '/static/img/class.webp', alt: 'Students in green school uniforms seated at desks inside a classroom', width: 300, height: 225 },
+    },
   },
   {
     slug: 'basic-needs',
@@ -49,6 +54,11 @@ const pillars = [
     fact: { value: programStats.washStations, label: 'WASH stations built' },
     summary: 'Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.',
     points: ['Water tanks and washing sinks for 450+ people', 'Home repairs and cyclone reinforcement', 'Food support for 65 widows and single mothers'],
+    example: {
+      title: 'From the roof to the washing sink',
+      description: 'A pipe leads from the roof toward the water tank, and a concrete sink stands just beside it. The tank keeps water close at hand. The sink gives people a place to wash right where the water is stored.',
+      image: { src: '/static/img/tank3.webp', alt: 'Two people stand beside a water tank with a roof pipe above it and a concrete sink alongside', width: 800, height: 600 },
+    },
     beforeAfter: {
       before: { src: '/static/img/before.webp', alt: "A family's home before repair: rusted iron walls leaning on a broken frame" },
       after: { src: '/static/img/after.webp', alt: "The same family's home after repair: raised blue house with a new roof and veranda" },
@@ -61,6 +71,12 @@ const pillars = [
     fact: { value: programStats.localEmployees, label: 'local people employed' },
     summary: 'A job first, then a business. Local crews build every tank and home, and small business classes help people start their own work.',
     points: ['Paid local build and repair crews', 'Small business classes in Honiara', "Women's café and farming pilots"],
+    image: { src: '/static/img/jobs.webp', alt: 'Participants gather around a table for a small business class', width: 900, height: 675 },
+    example: {
+      title: 'Raising the frame of a home',
+      description: 'A timber frame stands above the ground, with the shape of a home visible before the walls and roof go on. SRCA hires local crews for construction and repairs, so work on a home also provides paid work in the community.',
+      image: { src: '/static/img/build.webp', alt: 'A raised timber house frame under construction, with a person standing alongside', width: 300, height: 200 },
+    },
   },
 ];
 
