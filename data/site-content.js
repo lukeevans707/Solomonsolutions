@@ -27,7 +27,6 @@ const programStats = {
 
 // Contact details shown in the team's chosen design (design/prototype).
 const contact = {
-  addressLines: ['Unit F, ACE Compound', 'Kukum Highway, Honiara'],
   email: 'solomonriseandcare@gmail.com',
   namedContact: null, // brief: donors want a named person; name not provided yet
 };

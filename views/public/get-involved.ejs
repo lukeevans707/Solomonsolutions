@@ -4,6 +4,7 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Get involved</h1>
+  <p>Volunteer, donate or partner with SRCA. Choose how you would like to help, then send us a message.</p>
   <ul class="ways" aria-label="Ways to help">
     <% options.INTERESTS.forEach(i => { %>
       <li><a href="/get-involved?interest=<%= i.value %>#inquiry" class="<%= values.interest === i.value ? 'on' : '' %>"><%= i.label %>.</a> <span><%= i.text %></span></li>
@@ -11,11 +12,11 @@
   </ul>
 </section>
 
-<section class="block wrap" aria-labelledby="contact-us">
-  <div class="split">
+<section class="block wrap" aria-labelledby="inquiry">
     <div>
       <h2 class="sec-title" id="inquiry">Send us a message</h2>
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
+      <p class="devnote">Development note: this form checks your answers, but does not send or save your message yet. Please <a href="/contact">contact SRCA by email</a> instead.</p>
 
       <% if (errors.length) { %>
         <% const errorTargets = {
@@ -77,13 +78,6 @@
         <% } %>
       </form>
     </div>
-
-    <aside class="panel-box" style="align-self:start">
-      <h3 id="contact-us">Contact us directly</h3>
-      <p style="margin-bottom:12px"><b>Your contact person:</b> <span class="<%= display.isMissing(contact.namedContact) ? 'missing' : '' %>"><%= display.text(contact.namedContact, 'Name to be added') %></span></p>
-      <p style="margin-top:10px"><b>Office</b><br><% contact.addressLines.forEach(l => { %><%= l %><br><% }) %></p>
-    </aside>
-  </div>
 </section>
 
 <script>
