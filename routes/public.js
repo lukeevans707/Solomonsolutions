@@ -78,6 +78,17 @@ router.get('/about', (req, res) => {
   });
 });
 
+router.get('/about/:pillar', (req, res, next) => {
+  const pillar = content.pillars.find((entry) => entry.slug === req.params.pillar);
+  if (!pillar) return next();
+  res.render('public/pillar-example', {
+    title: pillar.example.title,
+    active: null,
+    pillar,
+    photo: pillar.example.image || pillar.image,
+  });
+});
+
 // Donations and budget come from PostgreSQL (lib/accountability.js). Reports
 // and governance documents aren't in the database yet, so they still come
 // from data/site-content.js.

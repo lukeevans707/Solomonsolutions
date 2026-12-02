@@ -32,7 +32,7 @@
         <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
         <p><%= p.summary %></p>
         <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
-        <a class="btn" href="/impact-map">See <%= p.name.toLowerCase() %> projects</a>
+        <a class="btn" href="/about/<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
       </div>
     </article>
   <% }) %>

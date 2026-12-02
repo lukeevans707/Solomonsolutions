@@ -41,7 +41,11 @@ const pillars = [
     fact: { value: programStats.childrenInSchool, label: 'children in school this year' },
     summary: "We pay school fees from nursery to Form 7, so no child stays home because their family can't pay.",
     points: ['Tuition through Church P-13 funds', 'Uniforms and books for families with no income', 'Mentoring toward higher education and trades'],
-    image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school' },
+    image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school', width: 900, height: 675 },
+    example: {
+      title: 'Helping children stay in school',
+      description: 'Solomon Rise & Care helps families cover school fees, uniforms, and books so children can stay in school.',
+    },
   },
   {
     slug: 'basic-needs',
@@ -50,6 +54,11 @@ const pillars = [
     fact: { value: programStats.washStations, label: 'WASH stations built' },
     summary: 'Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.',
     points: ['Water tanks and washing sinks for 450+ people', 'Home repairs and cyclone reinforcement', 'Food support for 65 widows and single mothers'],
+    example: {
+      title: 'Clean water and a place to wash',
+      description: 'This station shows how a water tank and a concrete sink can work together. Solomon Rise & Care builds tanks and sinks to help communities get access to clean water and places to wash.',
+      image: { src: '/static/img/tank3.webp', alt: 'Two people beside a water tank and a concrete washing sink', width: 800, height: 600 },
+    },
     beforeAfter: {
       before: { src: '/static/img/before.webp', alt: "A family's home before repair: rusted iron walls leaning on a broken frame" },
       after: { src: '/static/img/after.webp', alt: "The same family's home after repair: raised blue house with a new roof and veranda" },
@@ -62,7 +71,11 @@ const pillars = [
     fact: { value: programStats.localEmployees, label: 'local people employed' },
     summary: 'A job first, then a business. Local crews build every tank and home, and small business classes help people start their own work.',
     points: ['Paid local build and repair crews', 'Small business classes in Honiara', "Women's café and farming pilots"],
-    image: { src: '/static/img/jobs.webp', alt: 'Women taking a small business class around a table in the SRCA office' },
+    image: { src: '/static/img/jobs.webp', alt: 'Participants gather around a table for a small business class', width: 900, height: 675 },
+    example: {
+      title: 'Learning to start a small business',
+      description: 'Solomon Rise & Care offers small business classes to help people develop the skills to start businesses of their own.',
+    },
   },
 ];
 

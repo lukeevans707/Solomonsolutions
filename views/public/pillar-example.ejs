@@ -1,0 +1,11 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+
+<article class="wrap pillar-example">
+  <a class="back-link" href="/about#<%= pillar.slug %>">Back to <%= pillar.name %> on About</a>
+  <h1><%= title %></h1>
+  <img src="<%= photo.src %>" alt="<%= photo.alt %>" width="<%= photo.width %>" height="<%= photo.height %>">
+  <p><%= pillar.example.description %></p>
+</article>
+
+<%- include('../partials/public-footer') %>
