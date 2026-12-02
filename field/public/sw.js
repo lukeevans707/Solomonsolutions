@@ -8,14 +8,15 @@
 //     saved last time. Online agents see fresh pages; offline agents (or ones
 //     on a connection too slow to wait for) still get the form.
 //   * /field/api/*: never cached. Uploads go straight to the network.
-var VERSION = 'srca-field-v3'; // v3: show confirmed visit receipts
+// Keep the version in sync with the scripts in views/partials/bottom.ejs.
+var VERSION = 'srca-field-v4';
 importScripts('/field/static/outbox.js?v=' + VERSION);
 var PAGES = ['/field/visits/new', '/field/contacts', '/field/events/new'];
 var ASSETS = [
   '/field/static/field.css',
-  '/field/static/field.js',
-  '/field/static/outbox.js',
-  '/field/static/visit.js',
+  '/field/static/field.js?v=' + VERSION,
+  '/field/static/outbox.js?v=' + VERSION,
+  '/field/static/visit.js?v=' + VERSION,
   '/field/static/brand/srca-icon.svg',
   '/field/static/brand/favicon-32.png',
   '/field/static/brand/srca-icon-maskable-192.png',
