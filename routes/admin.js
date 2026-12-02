@@ -9,6 +9,8 @@ const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-ac
 const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
 const triage = require('../lib/triage');
+const replies = require('../lib/replies');
+const srcaFacts = require('../data/srca-facts');
 const ai = require('../lib/ai');
 const triageCfg = require('../data/triage-config');
 const audit = require('../lib/audit');
@@ -298,9 +300,10 @@ router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, re
   try {
     const inquiry = await withDb((db) => inquiries.getInquiry(db, req.params.id), null);
     const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
+    const replyData = inquiry ? await withDb((db) => replies.getReplies(db, inquiry.id, inquiry), { draft: null, approved: [] }) : { draft: null, approved: [] };
     res.status(inquiry ? 200 : 404).render('admin/inquiry', {
-      title: 'Inquiry', active: 'inquiries', inquiry, history, statuses: inquiries.STATUSES,
-      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: ai.enabled(), explain: triage.explain, flash: takeFlash(req),
+      title: 'Inquiry', active: 'inquiries', inquiry, history, replyData, contactEmail: srcaFacts.CONTACT_EMAIL, statuses: inquiries.STATUSES,
+      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: ai.enabled(), explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -334,6 +337,43 @@ router.post('/inquiries/:id/triage/confirm', requirePermission('inquiries:write'
     res.redirect(303, values.isSpam ? '/admin/inquiries' : `/admin/inquiries/${id}`);
   } catch (err) { next(err); }
 });
+
+// ---- Reply drafts (nothing is sent; see lib/replies.js) ----
+// Each step is a plain form post, so it all works without JavaScript.
+function replyRoute(handler) {
+  return async (req, res, next) => {
+    try {
+      const dbp = getDb();
+      const id = req.params.id;
+      if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
+      const message = await handler(await dbp, Number(id), req);
+      if (message) flash(req, message);
+      res.redirect(303, `/admin/inquiries/${id}#reply-h`);
+    } catch (err) { next(err); }
+  };
+}
+
+router.post('/inquiries/:id/reply/draft', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
+  if (req.body.mode === 'blank') return (await replies.startBlank(db, req, id)) ? 'Started a reply. Write it, then approve it.' : 'That inquiry no longer exists.';
+  const r = await replies.draftWithAi(db, req, id);
+  if (!r.ok) return replies.explain(r.reason);
+  return r.needsStaff.length ? 'The AI drafted a reply. Check it carefully: it flagged questions it could not answer.' : 'The AI drafted a reply. Read it and edit it before you approve.';
+}));
+
+router.post('/inquiries/:id/reply/save', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
+  const { values, errors } = replies.validateText(req.body);
+  if (errors.length) return errors[0];
+  return (await replies.saveDraft(db, req, id, values)) ? 'Draft saved.' : 'There is no draft to save.';
+}));
+
+router.post('/inquiries/:id/reply/approve', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
+  const { values, errors } = replies.validateText(req.body);
+  if (errors.length) return errors[0];
+  // Keep the person's edits even if approval is refused, so nothing they typed is lost.
+  await replies.saveDraft(db, req, id, values);
+  const r = await replies.approveDraft(db, req, id, values);
+  return r.ok ? 'Reply approved. It has not been sent: copy it into your email.' : r.error;
+}));
 
 router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async (req, res, next) => {
   try {

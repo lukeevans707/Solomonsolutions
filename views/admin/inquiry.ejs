@@ -88,6 +88,8 @@
         <% } %>
       </section>
 
+      <%- include('_reply') %>
+
       <section style="margin-top:20px" aria-labelledby="status-h">
         <h2 id="status-h" class="section-title">Status: <%= inquiry.statusLabel %></h2>
         <% if (canManageInquiries) { %>
