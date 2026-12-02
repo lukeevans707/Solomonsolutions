@@ -83,7 +83,9 @@ router.get('/visits/new', (req, res) => res.redirect(301, '/field/events/new'));
 
 // ---------- Home ----------
 router.get('/home', (req, res) => {
-  res.render(view('home'), { title: 'Home', tab: 'home', pageScript: 'home.js' });
+  const savedOk = req.query.saved === '1' && req.session.eventReceived === true;
+  if (savedOk) delete req.session.eventReceived;
+  res.render(view('home'), { title: 'Home', tab: 'home', pageScript: 'home.js', savedOk });
 });
 
 // ---------- Add event (the one form) ----------
@@ -99,7 +101,6 @@ function eventFormLocals(values, errors, notice) {
     values,
     errors,
     notice,
-    savedOk: false,
   };
 }
 
@@ -112,10 +113,7 @@ function blankEvent() {
 }
 
 router.get('/events/new', (req, res) => {
-  const locals = eventFormLocals(blankEvent(), [], null);
-  locals.savedOk = req.query.saved === '1' && req.session.eventReceived === true;
-  if (locals.savedOk) delete req.session.eventReceived;
-  res.render(view('event-new'), locals);
+  res.render(view('event-new'), eventFormLocals(blankEvent(), [], null));
 });
 
 // The urlencoded form sends each answer as its own field (a_<code>) and the
@@ -144,8 +142,9 @@ router.post('/events', async (req, res) => {
     return res.status(500).render(view('event-new'), eventFormLocals(values, ['The event couldn\'t be saved. Please try again.'], null));
   }
   // Post/redirect/get, so refreshing the page can't post the event again.
+  // Back to Home, ready for the next event.
   req.session.eventReceived = true;
-  res.redirect(303, '/field/events/new?saved=1');
+  res.redirect(303, '/field/home?saved=1');
 });
 
 // ---------- Sync ----------

@@ -4,7 +4,7 @@
   <a href="/field/sync" class="<%= tab === 'sync' ? 'on' : '' %>" <%- tab === 'sync' ? 'aria-current="page"' : '' %>><b></b>Sync<span class="tab-count" id="tab-count" hidden></span></a>
 </nav>
 <%# Keep this version in sync with VERSION in field/public/sw.js so the same scripts work offline. %>
-<% const fieldScriptVersion = "srca-field-v5"; %>
+<% const fieldScriptVersion = "srca-field-v7"; %>
 <script src="/field/static/outbox.js?v=<%= fieldScriptVersion %>" defer></script>
 <script src="/field/static/field.js?v=<%= fieldScriptVersion %>" defer></script>
 <%# Deferred scripts run in page order, so a page script can use SRCAOutbox. %>

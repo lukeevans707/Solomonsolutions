@@ -70,9 +70,12 @@ async function loadReportAverage() {
 router.get('/contacts', requirePermission('contacts:read'), async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim().slice(0, 100);
-    const data = await withDb((db) => crm.listContacts(db, q), { contacts: [], more: false, total: 0 });
+    const [data, reportAverage] = await Promise.all([
+      withDb((db) => crm.listContacts(db, q), { contacts: [], more: false, total: 0 }),
+      loadReportAverage(),
+    ]);
     res.render('admin/contacts', {
-      reportAverage: await loadReportAverage(),
+      reportAverage,
       title: 'Contacts',
       active: 'contacts',
       ...data,
