@@ -1,0 +1,28 @@
+.photo-picker { padding: 1rem; max-width: 80rem; margin: auto; }
+.photo-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.photo-upload { border-left: .3rem solid var(--green); background: #f3f7f4; padding: 1rem; margin: 1rem 0 2rem; }
+.photo-upload label, .photo-form > label { display: block; font-weight: 700; margin: 1rem 0 .35rem; }
+.photo-upload div { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.photo-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+.photo-card { border: 1px solid #ccd7d0; border-radius: 10px; background: white; overflow: hidden; }
+.photo-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.photo-card > div { padding: .8rem; overflow-wrap: anywhere; }
+.photo-card p { margin: 0 0 .6rem; }
+.photo-card a { display: inline-block; padding: .7rem 0; }
+.photo-review { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+.photo-review-image { width: 100%; max-height: 32rem; object-fit: contain; object-position: left; }
+.photo-review dt { font-weight: 700; margin-top: .6rem; }
+.photo-review dd { margin-left: 0; }
+.photo-form input:not([type=radio]):not([type=checkbox]) { width: 100%; min-height: 44px; }
+.photo-form fieldset { margin-top: 1rem; }
+.photo-form fieldset label { display: inline-flex; align-items: center; min-height: 44px; margin-right: 1rem; }
+.photo-form button, .photo-upload button, .photo-select, .photo-withdraw button { min-height: 44px; padding: .6rem 1rem; cursor: pointer; }
+.photo-upload input[type=file] { max-width: 100%; font: inherit; }
+.photo-upload input[type=file]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 2px solid var(--blue); border-radius: 8px; background: #fff; color: var(--blue); font: inherit; font-weight: 700; cursor: pointer; }
+.photo-upload button, .photo-form button, .photo-withdraw button { border: 2px solid var(--blue); border-radius: 8px; background: var(--blue); color: white; font: inherit; font-weight: 700; }
+.photo-choice { display: block; width: 100%; padding: 0; border: 0; background: white; color: var(--blue); text-align: left; font: inherit; font-weight: 700; }
+.photo-choice span { display: block; padding: .7rem .8rem; }
+.photo-form button { margin-top: 1rem; }
+.photo-errors { border-left: .3rem solid #a02b20; padding: .5rem 1rem; background: #fff2f0; }
+.photo-withdraw { margin-top: 2rem; border-top: 1px solid #ccd7d0; padding-top: 1rem; }
+@media (max-width: 700px) { .photo-review { grid-template-columns: 1fr; } }

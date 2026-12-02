@@ -20,6 +20,7 @@ const auth = require('./lib/auth');
 const cookies = require('./lib/cookies');
 const siteText = require('./lib/site-text');
 const siteTextRoutes = require('./routes/site-text');
+const photoRoutes = require('./routes/photos');
 const { loadAppSecrets } = require('./lib/secrets');
 const { KnexSessionStore } = require('./lib/session-store');
 const { isConfigured: dbConfigured } = require('./lib/db');
@@ -145,6 +146,8 @@ async function start() {
 
   app.use(auth.router());
   app.use('/field', fieldApp);
+  app.use(photoRoutes.media);
+  app.use('/admin/photos', auth.requireArea('staff'), auth.blockViewerWrites, photoRoutes.admin);
   // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
   app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);
   app.use(siteTextRoutes);

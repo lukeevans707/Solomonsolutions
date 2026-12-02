@@ -2,7 +2,7 @@
 <%- include('partials/top') %>
 
 <div>
-  <h1>Add event</h1>
+  <h1 id="event-heading">Add event</h1>
 </div>
 
 <% if (notice) { %><div class="devnote" role="status"><%= notice %></div><% } %>
@@ -12,6 +12,7 @@
 </div>
 
 <form class="form" id="event-form" method="post" action="/field/events" novalidate>
+  <p class="hint" id="edit-info" hidden></p>
   <input type="hidden" name="clientId" id="clientId" value="<%= values.clientId %>">
 
   <%# 1. What kind of event. The pillar and the checklist follow from this. %>
@@ -110,7 +111,7 @@
     <span class="hint" id="note-hint">What happened, and anything that needs fixing or following up.</span>
   </div>
 
-  <p class="hint">Events save on this phone first, then upload when you have signal. Staff review them before sharing.</p>
+  <p class="hint">Events save on this phone first, then upload when you have signal. When GPS is recorded, the event type and a rounded location may appear on the public map.</p>
   <button class="btn solid block" type="submit" id="save-btn">Save event</button>
 </form>
 

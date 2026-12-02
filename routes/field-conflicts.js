@@ -1,0 +1,151 @@
+const crypto = require('crypto');
+const fs = require('fs/promises');
+const path = require('path');
+const express = require('express');
+const { getDb } = require('../lib/db');
+const { requirePermission } = require('../lib/admin-access');
+const audit = require('../lib/audit');
+const { eventTypeLabel } = require('../lib/crm');
+
+const router = express.Router();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ID = /^[1-9][0-9]*$/;
+
+router.use(requirePermission('field-conflicts:review'));
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+function tokenFor(req) {
+  if (!req.session.fieldConflictToken) req.session.fieldConflictToken = crypto.randomBytes(32).toString('hex');
+  return req.session.fieldConflictToken;
+}
+
+function validToken(req) {
+  const expected = req.session.fieldConflictToken;
+  const supplied = req.body && req.body.csrfToken;
+  if (typeof expected !== 'string' || typeof supplied !== 'string' || !/^[0-9a-f]{64}$/.test(supplied)) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(supplied, 'hex'));
+}
+
+async function resolveConflict(db, req, eventId, revision, visibleIds, chosenId) {
+  return db.transaction(async (trx) => {
+    const group = await trx('field_event').where({ event_id: eventId }).forUpdate().first();
+    if (!group || !group.conflicted || group.revision !== revision) return false;
+    const entries = await trx('fieldentry').where({ event_id: eventId, fieldentryreviewstatus: 'conflict' }).select('fieldentryid');
+    const currentIds = entries.map((entry) => String(entry.fieldentryid)).sort();
+    if (!currentIds.includes(chosenId) || currentIds.length !== visibleIds.length || currentIds.some((id, i) => id !== visibleIds[i])) return false;
+
+    await trx('fieldentry').where({ event_id: eventId, fieldentryreviewstatus: 'conflict' }).update({ fieldentryreviewstatus: 'superseded' });
+    await trx('fieldentry').where({ event_id: eventId, fieldentryid: Number(chosenId) }).update({ fieldentryreviewstatus: 'approved' });
+    const nextRevision = group.revision + 1;
+    await trx('field_event').where({ event_id: eventId }).update({ revision: nextRevision, head_entry_id: Number(chosenId), conflicted: false });
+    await trx('field_event_revision').insert({ event_id: eventId, revision: nextRevision, fieldentryid: Number(chosenId) });
+    await audit.record(trx, req, { action: 'field.conflict.resolved', targetType: 'fieldentry', targetId: chosenId });
+    return true;
+  });
+}
+
+async function loadConflict(db, eventId) {
+  const group = await db('field_event').where({ event_id: eventId, conflicted: true }).first();
+  if (!group) return null;
+  const entries = await db('fieldentry').where({ event_id: eventId, fieldentryreviewstatus: 'conflict' }).orderBy('fieldentryid');
+  const ids = entries.map((entry) => entry.fieldentryid);
+  if (!ids.length) return { group, entries };
+  const [contacts, answers, photos] = await Promise.all([
+    db('fieldentrybeneficiary as eb').join('beneficiary as b', 'b.beneficiaryid', 'eb.beneficiaryid').whereIn('eb.fieldentryid', ids)
+      .select('eb.fieldentryid', 'b.beneficiaryid', 'b.beneficiaryfirstname', 'b.beneficiarylastname'),
+    db('fieldentrychecklistanswer as a').join('checklistitem as c', 'c.checklistitemcode', 'a.checklistitemcode').whereIn('a.fieldentryid', ids)
+      .orderBy('c.checklistitemsortorder').select('a.fieldentryid', 'c.checklistitemprompt', 'a.checklistanswer'),
+    db('photo').whereIn('fieldentryid', ids).select('fieldentryid', 'fieldentryphotospath').orderBy('fieldentryphotospath'),
+  ]);
+  for (const entry of entries) {
+    entry.contacts = contacts.filter((row) => row.fieldentryid === entry.fieldentryid);
+    entry.answers = answers.filter((row) => row.fieldentryid === entry.fieldentryid);
+    entry.photos = photos.filter((row) => row.fieldentryid === entry.fieldentryid).map((row) => ({
+      key: Buffer.from(row.fieldentryphotospath).toString('base64url'),
+    }));
+  }
+  return { group, entries };
+}
+
+async function renderDetail(req, res, status = 200, error = null) {
+  if (!UUID.test(req.params.eventId)) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'field-conflicts' });
+  const dbp = getDb();
+  if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
+  const conflict = await loadConflict(await dbp, req.params.eventId);
+  if (!conflict) {
+    if (status === 409) return res.status(409).send('This conflict was already resolved. Return to the conflict queue.');
+    return res.status(404).render('admin/not-found', { title: 'Conflict not found', active: 'field-conflicts' });
+  }
+  return res.status(status).render('admin/field-conflict', {
+    title: 'Review field conflict', active: 'field-conflicts', conflict, error, csrfToken: tokenFor(req), eventTypeLabel,
+  });
+}
+
+router.get('/', async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
+    const events = await (await dbp)('field_event as e').leftJoin('fieldentry as h', 'h.fieldentryid', 'e.head_entry_id')
+      .where('e.conflicted', true).orderBy('h.fieldentryreceivedat', 'desc')
+      .select('e.event_id', 'e.revision', 'h.fieldentrydate', 'h.fieldentrylocation', 'h.fieldentrytype');
+    return res.render('admin/field-conflicts', { title: 'Field conflicts', active: 'field-conflicts', events, resolved: req.query.resolved === '1', eventTypeLabel });
+  } catch (err) { return next(err); }
+});
+
+router.get('/:eventId', async (req, res, next) => {
+  try { return await renderDetail(req, res); } catch (err) { return next(err); }
+});
+
+router.get('/:eventId/photos/:entryId/:photoKey', async (req, res, next) => {
+  try {
+    const { eventId, entryId, photoKey } = req.params;
+    if (!UUID.test(eventId) || !ID.test(entryId) || !Number.isSafeInteger(Number(entryId)) || !/^[A-Za-z0-9_-]+$/.test(photoKey)) return res.sendStatus(404);
+    const key = Buffer.from(photoKey, 'base64url').toString('utf8');
+    if (!/^field-entries\/[1-9][0-9]*\/[0-9a-f-]{36}\.(jpg|webp)$/.test(key)) return res.sendStatus(404);
+    const dbp = getDb();
+    if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
+    const photo = await (await dbp)('photo as p')
+      .join('fieldentry as f', 'f.fieldentryid', 'p.fieldentryid')
+      .join('field_event as e', 'e.event_id', 'f.event_id')
+      .where({ 'e.event_id': eventId, 'e.conflicted': true, 'f.fieldentryid': Number(entryId), 'f.fieldentryreviewstatus': 'conflict', 'p.fieldentryphotospath': key })
+      .first('p.fieldentryphotospath');
+    if (!photo) return res.sendStatus(404);
+    let body;
+    if (process.env.S3_BUCKET) {
+      const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+      const object = await new S3Client({ region: process.env.AWS_REGION }).send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }));
+      body = Buffer.from(await object.Body.transformToByteArray());
+    } else {
+      body = await fs.readFile(path.join(__dirname, '..', '.local-uploads', key));
+    }
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.type(key.endsWith('.jpg') ? 'image/jpeg' : 'image/webp').send(body);
+  } catch (err) { return next(err); }
+});
+
+router.post('/:eventId/resolve', async (req, res, next) => {
+  try {
+    if (!validToken(req)) return res.status(403).send('Invalid or expired form. Reload the page and try again.');
+    const { revision, entryId, visibleIds } = req.body;
+    if (!UUID.test(req.params.eventId) || typeof revision !== 'string' || !ID.test(revision) || !Number.isSafeInteger(Number(revision)) ||
+        typeof entryId !== 'string' || !ID.test(entryId) || !Number.isSafeInteger(Number(entryId)) ||
+        typeof visibleIds !== 'string' || !visibleIds.split(',').every((id) => ID.test(id) && Number.isSafeInteger(Number(id)))) {
+      return res.status(400).send('Choose one valid version and reload the page if needed.');
+    }
+    const ids = visibleIds.split(',').sort();
+    if (new Set(ids).size !== ids.length || !ids.includes(entryId)) return res.status(400).send('Choose one valid version.');
+    const dbp = getDb();
+    if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
+    const resolved = await resolveConflict(await dbp, req, req.params.eventId, Number(revision), ids, entryId);
+    if (!resolved) {
+      return await renderDetail(req, res, 409, 'This conflict changed while you were reviewing it. Review all versions again before choosing.');
+    }
+    return res.redirect('/admin/field-conflicts?resolved=1');
+  } catch (err) { return next(err); }
+});
+
+module.exports = router;
+module.exports.resolveConflict = resolveConflict;

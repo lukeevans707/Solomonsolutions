@@ -6,6 +6,7 @@
   <p><%= story.pillar %></p>
   <h1><%= story.title %></h1>
   <p><strong><%= story.summary %></strong></p>
+  <% if (story.photoId) { %><img class="story-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>"><% } %>
   <div class="story-body"><%= story.body %></div>
 </article>
 <%- include('../partials/public-footer') %>

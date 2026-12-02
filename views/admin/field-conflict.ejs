@@ -1,0 +1,51 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<p><a class="back-link" href="/admin/field-conflicts">&larr; All field conflicts</a></p>
+<h1>Review field conflict</h1>
+<p>Compare every version. Choose exactly one to publish. Other versions and their photos remain stored.</p>
+<% if (error) { %><div class="devnote" role="alert"><%= error %></div><% } %>
+<% if (!conflict.entries.length) { %>
+  <div class="empty"><strong>No versions available</strong>Contact an administrator before resolving this conflict.</div>
+<% } else { %>
+  <form method="post" action="/admin/field-conflicts/<%= conflict.group.event_id %>/resolve">
+    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+    <input type="hidden" name="revision" value="<%= conflict.group.revision %>">
+    <input type="hidden" name="visibleIds" value="<%= conflict.entries.map(entry => entry.fieldentryid).join(',') %>">
+    <fieldset style="border:0;padding:0;min-width:0">
+      <legend class="section-title">Choose the version to publish</legend>
+      <% conflict.entries.forEach(entry => { %>
+        <section class="formbox" style="max-width:none;margin-bottom:16px;overflow-wrap:anywhere" aria-labelledby="version-<%= entry.fieldentryid %>">
+          <h2 id="version-<%= entry.fieldentryid %>" class="section-title">Version <%= entry.fieldentryid %><%= entry.fieldentryid === conflict.group.head_entry_id ? ' (current head)' : '' %></h2>
+          <label class="check"><input type="radio" name="entryId" value="<%= entry.fieldentryid %>" required> Choose this version</label>
+          <dl class="dl-grid">
+            <dt>Based on revision</dt><dd><%= entry.base_revision == null ? 'Original' : entry.base_revision %></dd>
+            <dt>Event type</dt><dd><%= display.text(eventTypeLabel(entry.fieldentrytype), 'Not recorded') %></dd>
+            <dt>Date</dt><dd><%= entry.fieldentrydate ? display.date(entry.fieldentrydate) : 'Not recorded' %></dd>
+            <dt>Site</dt><dd><%= display.text(entry.fieldentrylocation, 'Not recorded') %></dd>
+            <dt>GPS</dt><dd><%= entry.fieldentrylatitude == null || entry.fieldentrylongitude == null ? 'Not recorded' : entry.fieldentrylatitude + ', ' + entry.fieldentrylongitude %></dd>
+            <dt>Recorded</dt><dd><%= entry.fieldentryrecordedat ? display.dateTime(entry.fieldentryrecordedat) : 'Not recorded' %></dd>
+            <dt>Received</dt><dd><%= entry.fieldentryreceivedat ? display.dateTime(entry.fieldentryreceivedat) : 'Not recorded' %></dd>
+            <dt>Photo consent</dt><dd><%= entry.fieldentryphotoconsent ? 'Yes' : 'No' %></dd>
+            <dt>Story consent</dt><dd><%= entry.fieldentrystoryconsent ? 'Yes' : 'No' %></dd>
+            <dt>Guardian consent</dt><dd><%= entry.fieldentryguardianconsent ? 'Yes' : 'No' %></dd>
+            <dt>Consent given by</dt><dd><%= display.text(entry.fieldentryphotoconsentsignature, 'Not recorded') %></dd>
+            <dt>Photos</dt><dd><%= entry.photos.length %></dd>
+          </dl>
+          <% if (entry.photos.length) { %>
+            <h3>Photos</h3>
+            <% entry.photos.forEach((photo, index) => { const url = '/admin/field-conflicts/' + conflict.group.event_id + '/photos/' + entry.fieldentryid + '/' + photo.key; %>
+              <a href="<%= url %>"><img src="<%= url %>" alt="Version <%= entry.fieldentryid %> photo <%= index + 1 %>" loading="lazy" style="max-width:100%;max-height:240px"></a>
+            <% }) %>
+          <% } %>
+          <h3>People</h3>
+          <% if (entry.contacts.length) { %><ul><% entry.contacts.forEach(person => { %><li><%= [person.beneficiaryfirstname, person.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed' %> (ID <%= person.beneficiaryid %>)</li><% }) %></ul><% } else { %><p>None recorded</p><% } %>
+          <h3>Checklist</h3>
+          <% if (entry.answers.length) { %><ul><% entry.answers.forEach(answer => { %><li><%= answer.checklistitemprompt %>: <%= answer.checklistanswer %></li><% }) %></ul><% } else { %><p>None recorded</p><% } %>
+          <h3>Notes</h3><p style="white-space:pre-wrap"><%= display.text(entry.fieldentrynotes, 'None recorded') %></p>
+        </section>
+      <% }) %>
+    </fieldset>
+    <button class="btn solid" type="submit">Publish selected version</button>
+  </form>
+<% } %>
+<%- include('../partials/admin-footer') %>

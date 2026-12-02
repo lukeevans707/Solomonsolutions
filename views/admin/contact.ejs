@@ -1,9 +1,9 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<p><a class="back-link" href="/admin/contacts">&larr; All contacts</a></p>
+<p><a class="back-link" href="/admin/contacts">&larr; All beneficiaries</a></p>
 <% if (!record) { %>
-  <div class="empty"><strong>Contact not found</strong>That contact doesn't exist, or the database isn't connected.</div>
+  <div class="empty"><strong>Beneficiary not found</strong>That beneficiary doesn't exist, or the database isn't connected.</div>
 <% } else { %>
   <% const evs = display.list(record.events);
      const pending = evs.filter(e => e.status !== 'approved' && e.status !== 'rejected').length; %>
@@ -36,7 +36,7 @@
                 <td class="crm-main"><b><%= display.date(e.date) %></b></td>
                 <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(eventTypeLabel(e.type), '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Place</span><%= display.text(e.place, '—') %></td>
-                <td><span class="crm-label" aria-hidden="true">Review</span><% if (e.status === 'approved') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Approved</span><% } else if (e.status === 'rejected') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Rejected</span><% } else { %><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Pending review</span><% } %></td>
+                <td><span class="crm-label" aria-hidden="true">Review</span><% if (e.status === 'approved') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Approved</span><% } else if (e.status === 'rejected') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Rejected</span><% } else if (e.status === 'conflict') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Conflict</span><% } else { %><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Pending review</span><% } %></td>
               </tr>
             <% }) %>
           </tbody>
@@ -54,7 +54,7 @@
           <dt>Village or address</dt><dd><%= display.text(record.address, '—') %></dd>
           <dt>Born</dt><dd><%= display.date(record.birthdate, '—') %></dd>
         </dl>
-        <p class="hint" style="margin-top:10px">Contacts can't be deleted. Correct the details with Edit instead.</p>
+        <p class="hint" style="margin-top:10px">Beneficiaries can't be deleted. Correct the details with Edit instead.</p>
       </div>
       <%- include('_history') %>
     </aside>

@@ -18,6 +18,7 @@ const audit = require('../lib/audit');
 const list = require('../lib/list');
 const { toCsv } = require('../lib/csv');
 const stories = require('../lib/stories');
+const photos = require('../lib/photos');
 
 const router = express.Router();
 
@@ -34,6 +35,7 @@ router.get('/', (req, res) => res.redirect('/admin/contacts'));
 router.use('/staff', require('./staff-access'));
 // Admins read the audit log; the mounted route checks that role.
 router.use('/audit', require('./audit'));
+router.use('/field-conflicts', require('./field-conflicts'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.
@@ -82,14 +84,14 @@ router.get('/contacts', requirePermission('contacts:read'), async (req, res, nex
     ]);
     res.render('admin/contacts', {
       reportAverage,
-      title: 'Contacts', active: 'contacts', ...data, filters, qs: list.makeQs(filters), flash: takeFlash(req),
+      title: 'Beneficiaries', active: 'contacts', ...data, filters, qs: list.makeQs(filters), flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
 
 function contactFormLocals(mode, record, errors) {
   return {
-    title: mode === 'add' ? 'Add contact' : 'Edit contact',
+    title: mode === 'add' ? 'Add beneficiary' : 'Edit beneficiary',
     active: 'contacts', mode, record, errors, eventTypeLabel: crm.eventTypeLabel,
   };
 }
@@ -103,7 +105,7 @@ router.get('/contacts/:id', requirePermission('contacts:read'), async (req, res,
     const record = await withDb((db) => crm.getContact(db, req.params.id), null);
     const history = record ? await withDb((db) => historyFor(req, db, 'beneficiary', record.id), null) : null;
     res.status(record ? 200 : 404).render('admin/contact', {
-      title: record ? record.name || 'Contact' : 'Contact', active: 'contacts', record, history, eventTypeLabel: crm.eventTypeLabel, flash: takeFlash(req),
+      title: record ? record.name || 'Beneficiary' : 'Beneficiary', active: 'contacts', record, history, eventTypeLabel: crm.eventTypeLabel, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -119,7 +121,7 @@ router.post(['/contacts', '/contacts/:id'], requirePermission('contacts:write'),
   const editing = Boolean(req.params.id);
   const { values, errors } = crm.validateContact(req.body);
   const dbp = getDb();
-  if (!dbp) errors.push('No database is connected, so this contact can\'t be saved.');
+  if (!dbp) errors.push('No database is connected, so this beneficiary can\'t be saved.');
   if (errors.length) {
     const record = { ...values, id: editing ? req.params.id : null, events: [] };
     return res.status(400).render('admin/contact-form', contactFormLocals(editing ? 'edit' : 'add', record, errors));
@@ -463,6 +465,7 @@ router.get('/editor/:id/edit', requirePermission('stories:write'), async (req, r
 router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
   const post = stories.values(req.body);
   post.id = req.params.id;
+  if (req.body.removePhoto === 'yes') post.photoId = '';
   const errors = stories.validate(post);
   // A story that started as an AI draft also needs the editor's confirmation
   // that they checked every fact (on top of the consent confirmation above).
@@ -484,6 +487,10 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
     if (!db) {
       errors.push('Stories are unavailable because the database is not configured. Your story has not been published.');
       return render(503);
+    }
+    if (post.photoId && !(await photos.isUsable(db, post.photoId))) {
+      errors.push('Choose an approved photo with permission to publish, or remove the photo.');
+      return render(400);
     }
     const id = await db.transaction(async (trx) => {
       const saved = await stories.publish(trx, post);

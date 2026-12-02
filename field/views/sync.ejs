@@ -7,7 +7,7 @@
 
 <section class="card sync-card" aria-labelledby="sync-h">
   <h2 id="sync-h" class="sr-only">Sync with SRCA</h2>
-  <p class="hint">Upload events and download people for offline use.</p>
+  <p class="hint">Upload events, download people, and browse shared events.</p>
   <p class="status-line" id="net-status" role="status">Checking your connection…</p>
   <button class="btn solid block" type="button" id="sync-btn" disabled>Sync now</button>
   <p class="hint" id="sync-result" role="status"></p>
@@ -21,6 +21,24 @@
   <b>Please sign in again.</b> Your sign-in has expired, so events can't upload. They're safe on this phone.
   <p style="margin-top:8px"><a class="btn" href="/field/login">Sign in</a></p>
 </div>
+
+<section aria-labelledby="shared-h" class="shared-events">
+  <h2 id="shared-h" class="section-h">Shared events on this phone</h2>
+  <p class="hint">Open a saved copy offline. To save or update a copy, choose an event from the online list below.</p>
+  <p class="hint" id="shared-empty">No shared events on this phone yet.</p>
+  <ul class="outbox-list" id="shared-list"></ul>
+</section>
+<section aria-labelledby="available-h" class="shared-events">
+  <h2 id="available-h" class="section-h">Available shared events</h2>
+  <p class="hint">Sync while online, then choose which events to download to this phone.</p>
+  <p class="hint" id="available-status" role="status">Connect and sync to see available events.</p>
+  <ul class="outbox-list" id="available-list"></ul>
+</section>
+<section aria-labelledby="conflicts-h" class="shared-events">
+  <h2 id="conflicts-h" class="section-h">Updates needing review</h2>
+  <p class="hint" id="conflicts-summary">No conflicts reported on this phone.</p>
+  <ul class="outbox-list" id="conflicts-list"></ul>
+</section>
 
 <section aria-labelledby="queue-h" style="display:grid;gap:10px">
   <h2 id="queue-h" class="section-h">Waiting on this phone</h2>

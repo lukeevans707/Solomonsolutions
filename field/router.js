@@ -21,16 +21,6 @@ const { putFile } = require('../lib/storage');
 const events = require('./events');
 const audit = require('../lib/audit');
 
-// Audit a stored event. IDs only: never the notes, names or GPS (AGENTS.md:
-// beneficiary details stay in the FieldEntry row, behind staff permissions).
-// Duplicates from phone retries are skipped, so one event is one audit row.
-function auditEvent(req, result, via) {
-  if (result.duplicate) return;
-  audit.log(req, {
-    action: 'field.event_saved', targetType: 'fieldentry', targetId: result.fieldEntryId,
-    message: `Field event uploaded (${via}), pending review`,
-  });
-}
 
 const router = express.Router();
 const view = (name) => path.join(__dirname, 'views', `${name}.ejs`);
@@ -136,7 +126,7 @@ router.post('/events', async (req, res) => {
     return res.status(503).render(view('event-new'), eventFormLocals(values, [], 'Development note: the database isn\'t connected here, so this event wasn\'t stored.'));
   }
   try {
-    auditEvent(req, await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId }), 'form');
+    await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId, req });
   } catch (err) {
     console.error('Saving a field event failed:', err);
     return res.status(500).render(view('event-new'), eventFormLocals(values, ['The event couldn\'t be saved. Please try again.'], null));
@@ -169,12 +159,38 @@ api.post(['/events', '/visits'], async (req, res) => {
   const dbp = getDb();
   if (!dbp) return res.status(503).json({ error: 'Database not connected' });
   try {
-    const result = await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId });
-    auditEvent(req, result, 'phone sync');
+    const result = await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId, req });
     res.status(result.duplicate ? 200 : 201).json(result);
   } catch (err) {
     console.error('Sync of a field event failed:', err);
-    res.status(500).json({ error: 'Could not save' });
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Could not save' });
+  }
+});
+
+api.get('/events', async (req, res) => {
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await events.listEvents(await dbp));
+  } catch (err) {
+    console.error('Loading events for the phone failed:', err);
+    res.status(500).json({ error: 'Could not load events' });
+  }
+});
+
+api.get('/events/:eventId', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!events.UUID_RE.test(req.params.eventId)) return res.status(400).json({ error: 'Bad event ID' });
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    const event = await events.getEvent(await dbp, req.params.eventId.toLowerCase());
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+    res.json({ event });
+  } catch (err) {
+    if (!err.status) console.error('Loading a field event failed:', err);
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Could not load event' });
   }
 });
 
@@ -198,6 +214,7 @@ api.put(['/events/:clientId/photos/:photoId', '/visits/:clientId/photos/:photoId
   express.raw({ type: ['image/jpeg', 'image/webp'], limit: '3mb' }),
   async (req, res) => {
     const { clientId, photoId } = req.params;
+    if (!events.UUID_RE.test(clientId)) return res.status(400).json({ error: 'Bad event ID' });
     if (!events.UUID_RE.test(photoId)) return res.status(400).json({ error: 'Bad photo ID' });
     const image = events.sniffImage(req.body);
     if (!image) return res.status(400).json({ error: 'Photos must be JPEG or WebP' });
@@ -206,7 +223,7 @@ api.put(['/events/:clientId/photos/:photoId', '/visits/:clientId/photos/:photoId
     if (!dbp) return res.status(503).json({ error: 'Database not connected' });
     try {
       const db = await dbp;
-      const entry = await events.findPendingByClientId(db, clientId);
+      const entry = await events.findEntryByClientId(db, clientId);
       // 404 = the event itself hasn't arrived yet; the phone tries again later.
       if (!entry) return res.status(404).json({ error: 'Event not found' });
       const key = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}.${image.ext}`;
@@ -224,9 +241,7 @@ api.put(['/events/:clientId/photos/:photoId', '/visits/:clientId/photos/:photoId
     }
   });
 
-// Signed-in field agents only (the guard above returns 401 JSON here, so the
-// phone keeps the event queued until the agent signs in again). Entries are
-// still held as "pending" until staff review them.
+// All field APIs require a signed-in field agent.
 router.use('/api', api);
 
 module.exports = router;

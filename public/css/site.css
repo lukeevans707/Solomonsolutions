@@ -333,7 +333,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 
 /* Admin section links. Phones: a bottom tab bar like the field app, so the
    top bar is just the logo and the account button. Desktop: inline in the top bar. */
-.anav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(11, 42, 91, .08); }
+.anav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(96px, 1fr); overflow-x: auto; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(11, 42, 91, .08); }
 .anav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; color: var(--mute); text-decoration: none; font-weight: 700; font-size: 13px; text-align: center; line-height: 1.15; }
 .anav a b { width: 28px; height: 4px; border-radius: 2px; background: transparent; }
 .anav a.on { color: var(--blue); }
@@ -342,8 +342,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 
 @media (min-width: 900px) {
   .atop { min-height: 68px; gap: 28px; }
-  .anav { position: static; display: flex; gap: 28px; background: transparent; border: 0; padding: 0; box-shadow: none; }
-  .anav a { display: block; min-height: 0; padding: 23px 0; font-size: 16px; color: #dfe6f5; }
+  .anav { position: static; display: flex; flex: 1 1 auto; gap: 28px; background: transparent; border: 0; padding: 0; box-shadow: none; }
+  .anav a { display: block; flex: none; min-height: 0; padding: 23px 0; font-size: 16px; color: #dfe6f5; white-space: nowrap; }
   .anav a b { display: none; }
   .anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
   .admin-body { padding-bottom: 0; }

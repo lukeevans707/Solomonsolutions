@@ -141,6 +141,26 @@ CREATE TABLE FieldEntry (
     FieldEntryRecordedAt TIMESTAMPTZ,
     FieldEntryReceivedAt TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE FieldEntry ADD COLUMN event_id UUID;
+ALTER TABLE FieldEntry ADD COLUMN base_revision INTEGER;
+ALTER TABLE FieldEntry ADD COLUMN base_entry_id INTEGER REFERENCES FieldEntry(FieldEntryID);
+ALTER TABLE FieldEntry ADD COLUMN submitted_conflict BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE field_event (
+    event_id UUID PRIMARY KEY,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    head_entry_id INTEGER REFERENCES FieldEntry(FieldEntryID),
+    conflicted BOOLEAN NOT NULL DEFAULT FALSE
+);
+ALTER TABLE FieldEntry ADD CONSTRAINT fieldentry_event_fk FOREIGN KEY (event_id) REFERENCES field_event(event_id);
+CREATE INDEX fieldentry_event_idx ON FieldEntry (event_id);
+CREATE INDEX fieldentry_base_entry_idx ON FieldEntry (base_entry_id);
+CREATE TABLE field_event_revision (
+    event_id UUID NOT NULL REFERENCES field_event(event_id),
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    fieldentryid INTEGER NOT NULL REFERENCES FieldEntry(FieldEntryID),
+    PRIMARY KEY (event_id, revision)
+);
 CREATE UNIQUE INDEX fieldentry_clientid_uq ON FieldEntry (FieldEntryClientID);
 
 CREATE TABLE FieldEntryBeneficiary (

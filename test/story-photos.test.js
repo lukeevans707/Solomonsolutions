@@ -1,0 +1,45 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const database = require('../lib/db');
+const photos = require('../lib/photos');
+const audit = require('../lib/audit');
+
+test('story publication rejects unusable photos and retains entered values', async (t) => {
+  let saved;
+  const db = () => ({ insert(row) { saved = row; return { async returning() { return [{ storyid: 1 }]; } }; } });
+  db.fn = { now: () => 'now' };
+  db.transaction = (work) => work(db);
+  t.mock.method(database, 'getDb', async () => db);
+  t.mock.method(photos, 'isUsable', async (_db, id) => id === '11111111-1111-4111-8111-111111111111');
+  t.mock.method(audit, 'record', async () => {});
+  const routePath = require.resolve('../routes/admin');
+  delete require.cache[routePath];
+  t.after(() => { delete require.cache[routePath]; });
+  const app = express();
+  app.use(express.urlencoded({ extended: false }));
+  app.use((req, res, next) => {
+    req.session = { user: { role: 'editor' } };
+    res.render = (view, locals) => res.json({ view, ...locals });
+    next();
+  });
+  app.use('/admin', require('../routes/admin'));
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const url = `http://127.0.0.1:${server.address().port}/admin/editor`;
+  const form = { title: 'A story', pillar: 'Education', summary: 'A summary', body: 'The story', consentName: 'Contributor', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes', photoId: 'unapproved' };
+  const submit = (data) => fetch(url, { method: 'POST', body: new URLSearchParams(data), redirect: 'manual' });
+  let response = await submit(form);
+  assert.equal(response.status, 400);
+  const result = await response.json();
+  assert.equal(result.post.title, form.title);
+  assert.equal(result.post.photoId, 'unapproved');
+  assert.match(result.errors.join(' '), /approved photo/);
+  assert.equal(saved, undefined);
+  response = await submit({ ...form, photoId: '11111111-1111-4111-8111-111111111111' });
+  assert.equal(response.status, 302);
+  assert.equal(saved.photoid, '11111111-1111-4111-8111-111111111111');
+  response = await submit({ ...form, removePhoto: 'yes' });
+  assert.equal(response.status, 302);
+  assert.equal(saved.photoid, null);
+});

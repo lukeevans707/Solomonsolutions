@@ -11,21 +11,59 @@
 --   * Donation notes are exactly 'Sample data'
 --   * Budgets are the exact (year, total) pairs 2025/52000 and 2026/85000
 
--- Field data first (children before parents).
-DELETE FROM FieldEntryChecklistAnswer
- WHERE FieldEntryID IN (SELECT FieldEntryID FROM FieldEntry WHERE FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%');
-DELETE FROM FieldEntryBeneficiary
- WHERE FieldEntryID IN (SELECT FieldEntryID FROM FieldEntry WHERE FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%')
-    OR BeneficiaryID IN (SELECT BeneficiaryID FROM Beneficiary WHERE BeneficiaryAddress LIKE '%[sample]');
-DELETE FROM Photo
- WHERE FieldEntryID IN (SELECT FieldEntryID FROM FieldEntry WHERE FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%');
-DELETE FROM FieldEntry WHERE FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%';
-DELETE FROM Beneficiary WHERE BeneficiaryAddress LIKE '%[sample]';
+-- Protect the whole version graph whenever it contains real data. The locks
+-- prevent an upload or resolution from attaching a real version during cleanup.
+LOCK TABLE field_event, fieldentry, field_event_revision, photo, fieldentrybeneficiary, beneficiary
+  IN SHARE ROW EXCLUSIVE MODE;
+CREATE TEMP TABLE sample_field_nodes_to_remove AS
+WITH RECURSIVE links(a, b) AS (
+  SELECT 'g:' || event_id::text, 'e:' || fieldentryid::text FROM fieldentry WHERE event_id IS NOT NULL
+  UNION
+  SELECT 'g:' || event_id::text, 'e:' || head_entry_id::text FROM field_event WHERE head_entry_id IS NOT NULL
+  UNION
+  SELECT 'g:' || event_id::text, 'e:' || fieldentryid::text FROM field_event_revision
+  UNION
+  SELECT 'e:' || base_entry_id::text, 'e:' || fieldentryid::text FROM fieldentry WHERE base_entry_id IS NOT NULL
+), edges(a, b) AS (
+  SELECT a, b FROM links UNION ALL SELECT b, a FROM links
+), protected(node) AS (
+  SELECT 'e:' || fieldentryid::text FROM fieldentry
+    WHERE fieldentryclientid IS NULL OR fieldentryclientid::text NOT LIKE '5a3e0000-0000-4000-8000-%'
+  UNION
+  SELECT 'g:' || event_id::text FROM field_event
+    WHERE event_id::text NOT LIKE '5a3e0000-0000-4000-8000-%'
+  UNION
+  SELECT 'e:' || p.fieldentryid::text FROM photo p
+  UNION
+  SELECT 'e:' || eb.fieldentryid::text FROM fieldentrybeneficiary eb
+    JOIN beneficiary b ON b.beneficiaryid = eb.beneficiaryid
+    WHERE b.beneficiaryaddress IS NULL OR b.beneficiaryaddress NOT LIKE '%[sample]'
+  UNION
+  SELECT edges.b FROM protected JOIN edges ON edges.a = protected.node
+)
+SELECT 'e:' || fieldentryid::text AS node FROM fieldentry
+  WHERE fieldentryclientid::text LIKE '5a3e0000-0000-4000-8000-%'
+    AND NOT EXISTS (SELECT 1 FROM protected WHERE node = 'e:' || fieldentryid::text)
+UNION ALL
+SELECT 'g:' || event_id::text FROM field_event
+  WHERE event_id::text LIKE '5a3e0000-0000-4000-8000-%'
+    AND NOT EXISTS (SELECT 1 FROM protected WHERE node = 'g:' || event_id::text);
+
+DELETE FROM FieldEntryChecklistAnswer WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM FieldEntryBeneficiary WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM Photo WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM field_event_revision WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
+UPDATE field_event SET head_entry_id = NULL WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM FieldEntry WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM field_event WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DROP TABLE sample_field_nodes_to_remove;
+DELETE FROM Beneficiary b WHERE BeneficiaryAddress LIKE '%[sample]'
+  AND NOT EXISTS (SELECT 1 FROM FieldEntryBeneficiary eb WHERE eb.BeneficiaryID = b.BeneficiaryID);
 
 -- Money.
-DELETE FROM Donation WHERE DonationNote = 'Sample data'
-   OR DonorID IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test');
-DELETE FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test';
+DELETE FROM Donation WHERE DonationNote = 'Sample data';
+DELETE FROM Donor d WHERE DonorEmail LIKE '%@sample.srca.test'
+  AND NOT EXISTS (SELECT 1 FROM Donation donation WHERE donation.DonorID = d.DonorID);
 DELETE FROM BudgetCategory
  WHERE BudgetID IN (SELECT BudgetID FROM Budget
                      WHERE (BudgetFiscalYear, BudgetTotalAmount) IN ((2025, 52000.00), (2026, 85000.00)));

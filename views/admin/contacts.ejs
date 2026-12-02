@@ -2,14 +2,14 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Contacts</h1></div>
-  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div>
+  <div><h1>Beneficiaries</h1></div>
+  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add beneficiary</a><% } %></div>
 </div>
 
 <%- include('_flash') %>
 
 <%- include('_stats', { stats: [
-  { value: display.number(stats.total, '0'), label: 'Contacts' },
+  { value: display.number(stats.total, '0'), label: 'Beneficiaries' },
   { value: display.number(stats.seen, '0'), label: 'Seen in the field' },
   { value: display.number(stats.unseen, '0'), label: 'Not in a field event yet' },
   { value: display.number(stats.recentEvents, '0'), label: 'Field events, last 30 days' },
@@ -17,14 +17,14 @@
 <% if (reportAverage !== null) { %><p class="hint" style="margin:-6px 0 16px"><strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average</p><% } %>
 
 <%# No Apply needed for the search box alone: Enter submits the form. Every filter works without JavaScript. %>
-<form class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter contacts">
+<form class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter beneficiaries">
   <div class="field filters-q">
     <label for="f-q">Search</label>
     <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, village, phone or Messenger" enterkeyhint="search"></div>
   </div>
   <div class="field"><label for="f-seen">In field events</label>
     <select id="f-seen" name="seen">
-      <option value="">All contacts</option>
+      <option value="">All beneficiaries</option>
       <option value="yes" <%= filters.seen === 'yes' ? 'selected' : '' %>>Seen in the field</option>
       <option value="no" <%= filters.seen === 'no' ? 'selected' : '' %>>Not in one yet</option>
     </select></div>
@@ -56,7 +56,7 @@
     </thead>
     <tbody>
       <% if (contacts.length === 0) { %>
-        <tr><td class="empty-row" colspan="5"><% if (filters.q || filters.seen || filters.village) { %><strong>No matching contacts</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No contacts yet</strong>Contacts added here or by field agents will appear here.<% } %></td></tr>
+        <tr><td class="empty-row" colspan="5"><% if (filters.q || filters.seen || filters.village) { %><strong>No matching beneficiaries</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No beneficiaries yet</strong>Beneficiaries added here or by field agents will appear here.<% } %></td></tr>
       <% } %>
       <% contacts.forEach(c => { %>
         <tr>
@@ -71,6 +71,6 @@
   </table>
 </div>
 
-<%- include('_pager', { basePath: '/admin/contacts', noun: 'contacts' }) %>
+<%- include('_pager', { basePath: '/admin/contacts', noun: 'beneficiaries' }) %>
 
 <%- include('../partials/admin-footer') %>

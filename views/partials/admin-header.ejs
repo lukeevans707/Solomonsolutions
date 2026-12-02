@@ -2,8 +2,12 @@
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
 <% const u = currentUser;
-   const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['inquiries','/admin/inquiries','Inquiries'],['editor','/admin/editor','Stories']];
-   if (u && u.role === 'admin') navItems.push(['staff','/admin/staff','Staff access'], ['audit','/admin/audit','Audit log'], ['website','/?edit=1','Edit website'], ['history','/site-history','Website history']); %>
+   const navItems = [['contacts','/admin/contacts','Beneficiaries'],['donors','/admin/donors','Donors'],['inquiries','/admin/inquiries','Inquiries'],['editor','/admin/editor','Stories']];
+   if (u && (u.role === 'admin' || u.role === 'editor')) navItems.push(['photos','/admin/photos','Photos']);
+   if (u && u.role === 'admin') {
+     navItems.unshift(['field-conflicts','/admin/field-conflicts','Field conflicts']);
+     navItems.push(['staff','/admin/staff','Staff access'], ['audit','/admin/audit','Audit log'], ['website','/?edit=1','Edit website'], ['history','/site-history','Website history']);
+   } %>
 <header class="atop wrap">
   <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
   <%# Desktop: links in the top bar. Phones: the same links become a bottom tab bar (CSS). %>
