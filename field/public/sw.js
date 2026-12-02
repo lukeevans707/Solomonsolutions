@@ -9,14 +9,17 @@
 //     on a connection too slow to wait for) still get the form.
 //   * /field/api/*: never cached. Uploads go straight to the network.
 // Keep the version in sync with the scripts in views/partials/bottom.ejs.
-var VERSION = 'srca-field-v4';
+var VERSION = 'srca-field-v5';
 importScripts('/field/static/outbox.js?v=' + VERSION);
-var PAGES = ['/field/visits/new', '/field/contacts', '/field/events/new'];
+// The whole app is these three screens, so all of them open with no signal.
+var PAGES = ['/field/home', '/field/events/new', '/field/sync'];
 var ASSETS = [
-  '/field/static/field.css',
+  '/field/static/field.css?v=' + VERSION,
   '/field/static/field.js?v=' + VERSION,
   '/field/static/outbox.js?v=' + VERSION,
-  '/field/static/visit.js?v=' + VERSION,
+  '/field/static/event.js?v=' + VERSION,
+  '/field/static/sync.js?v=' + VERSION,
+  '/field/static/home.js?v=' + VERSION,
   '/field/static/brand/srca-icon.svg',
   '/field/static/brand/favicon-32.png',
   '/field/static/brand/srca-icon-maskable-192.png',
@@ -30,7 +33,7 @@ self.addEventListener('install', function (event) {
       .then(function (cache) {
         // Pages need a signed-in agent. If the worker installs while signed
         // out, those requests redirect to the login page; skip them rather
-        // than saving the login page as "Contacts". They get cached later,
+        // than saving the login page as "Home". They get cached later,
         // on the agent's first signed-in visit.
         return cache.addAll(ASSETS.map(function (asset) { return new Request(asset, { cache: 'reload' }); })).then(function () {
           return Promise.all(PAGES.map(function (page) {
@@ -74,7 +77,7 @@ function pageFromNetwork(request) {
 
 function pageFromCache(request) {
   return caches.match(request, { ignoreSearch: true }).then(function (hit) {
-    return hit || caches.match('/field/visits/new');
+    return hit || caches.match('/field/home');
   });
 }
 

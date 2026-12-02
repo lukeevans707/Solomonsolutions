@@ -17,48 +17,27 @@
       if (e.data && e.data.type === 'outbox-changed') window.dispatchEvent(new CustomEvent('outbox-changed'));
     });
   }
+  if (!window.SRCAOutbox) return;
+
   // Upload anything waiting whenever the app is opened or the signal comes
-  // back. The visit page does its own syncing (visit.js) so it can show progress.
-  if (window.SRCAOutbox && !document.getElementById('visit-form')) {
+  // back. The Add event and Sync pages do their own syncing so they can show
+  // progress; every other page does it quietly here.
+  const pageSyncs = document.getElementById('event-form') || document.getElementById('sync-btn');
+  if (!pageSyncs) {
     const trySync = () => { if (navigator.onLine) window.SRCAOutbox.sync().catch(() => {}); };
     window.addEventListener('online', trySync);
     trySync();
   }
 
-  // Event form: default the date to today on this phone.
-  const dateInput = document.querySelector('[data-default-today]');
-  if (dateInput && !dateInput.value) {
-    const now = new Date();
-    dateInput.value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  }
-
-  // Event form: show only the number fields that match the event type.
-  const type = document.getElementById('entryType');
-  if (type) {
-    const blocks = document.querySelectorAll('[data-for-type]');
-    const sync = () => blocks.forEach((el) => { el.hidden = !el.dataset.forType.split(' ').includes(type.value); });
-    type.addEventListener('change', sync);
-    sync();
-  }
-
-  // Event form: fill GPS from the phone. Works offline (uses the GPS chip).
-  const gpsBtn = document.getElementById('gps-btn');
-  if (gpsBtn) {
-    const status = document.getElementById('gps-status');
-    const lat = document.getElementById('lat');
-    const lng = document.getElementById('lng');
-    gpsBtn.addEventListener('click', () => {
-      if (!('geolocation' in navigator)) { status.textContent = 'This phone cannot share its location.'; return; }
-      status.textContent = 'Finding your location…';
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          lat.value = pos.coords.latitude.toFixed(5);
-          lng.value = pos.coords.longitude.toFixed(5);
-          status.textContent = 'Location added (accurate to about ' + Math.round(pos.coords.accuracy) + ' m).';
-        },
-        () => { status.textContent = 'Could not get your location. You can still save the event.'; },
-        { enableHighAccuracy: true, timeout: 15000 }
-      );
-    });
+  // The number on the Sync tab: events still waiting on this phone.
+  const badge = document.getElementById('tab-count');
+  if (badge && 'indexedDB' in window) {
+    const count = () => window.SRCAOutbox.all().then((entries) => {
+      badge.textContent = entries.length;
+      badge.hidden = entries.length === 0;
+      badge.setAttribute('aria-label', entries.length + ' waiting');
+    }).catch(() => {});
+    window.addEventListener('outbox-changed', count);
+    count();
   }
 })();

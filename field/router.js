@@ -1,26 +1,34 @@
 // SRCA Field app: a separate module from the public website and admin portal.
-// It has its own views, stylesheet, script and web app manifest, and nothing on
-// the website links here. It's mounted at /field by server.js, and can be moved
-// to its own deployment later without changing the website.
+// It has its own views, stylesheet, scripts and web app manifest, and nothing
+// on the website links here. It's mounted at /field by server.js, and can be
+// moved to its own deployment later without changing the website.
 //
-// Field agents: sign in → Contacts → a contact's events → add an event.
+// It is a progressive web app: installed to the home screen, it opens and
+// records events with no signal (field/public/sw.js caches the pages; the
+// phone's outbox in field/public/outbox.js holds events until they upload).
+//
+// Screens, kept deliberately few:
+//   Home       one big "Add event" button and how much is waiting to upload
+//   Add event  the one form for everything (type, people, checklist, photos,
+//              consent, notes, date, GPS)
+//   Sync       upload waiting events and download people for offline search
 const path = require('path');
 const express = require('express');
 const display = require('../lib/display');
 const { getDb } = require('../lib/db');
 const auth = require('../lib/auth');
 const { putFile } = require('../lib/storage');
-const visits = require('./visits');
+const events = require('./events');
 const audit = require('../lib/audit');
 
-// Audit a stored visit. IDs only: never the notes, names or GPS (AGENTS.md:
+// Audit a stored event. IDs only: never the notes, names or GPS (AGENTS.md:
 // beneficiary details stay in the FieldEntry row, behind staff permissions).
-// Duplicates from phone retries are skipped, so one visit is one event.
-function auditVisit(req, result, via) {
+// Duplicates from phone retries are skipped, so one event is one audit row.
+function auditEvent(req, result, via) {
   if (result.duplicate) return;
   audit.log(req, {
-    action: 'field.visit_saved', targetType: 'fieldentry', targetId: result.fieldEntryId,
-    message: `Field visit uploaded (${via}), pending review`,
+    action: 'field.event_saved', targetType: 'fieldentry', targetId: result.fieldEntryId,
+    message: `Field event uploaded (${via}), pending review`,
   });
 }
 
@@ -47,30 +55,14 @@ router.use((req, res, next) => {
   next();
 });
 
-// TODO(database): replace with Knex queries once the ERD is final.
-const store = {
-  contacts: [],
-  events: [], // each event belongs to one contact (contactId)
-  projects: [], // projects and businesses for the event form dropdown
-};
-
-// Field entry options from the INTEX brief's draft "Field entries" table.
-const PILLARS = ['Education', 'Basic needs', 'Job creation'];
-const ENTRY_TYPES = [
-  { value: 'visit', label: 'Project visit' },
-  { value: 'people', label: 'People served' },
-  { value: 'business', label: 'Business metrics' },
-  { value: 'story', label: 'Story' },
-];
-
-router.get('/', (req, res) => res.redirect(req.session && req.session.user ? '/field/contacts' : '/field/login'));
+router.get('/', (req, res) => res.redirect(req.session && req.session.user ? '/field/home' : '/field/login'));
 
 // ---------- Login (Google; see lib/auth.js) ----------
 // Agents sign in once with signal and get a 30-day session, so they can keep
 // working offline in the provinces.
 router.get('/login', (req, res) => {
   const user = req.session && req.session.user;
-  if (user && auth.AREAS.field.roles.includes(user.role)) return res.redirect('/field/contacts');
+  if (user && auth.AREAS.field.roles.includes(user.role)) return res.redirect('/field/home');
   res.render(view('login'), {
     title: 'Sign in',
     message: auth.takeLoginMessage(req),
@@ -84,103 +76,26 @@ router.get('/login', (req, res) => {
 // install and show the sign-in screen.
 router.use(auth.requireArea('field'));
 
-// ---------- Contacts ----------
-router.get('/contacts', (req, res) => {
-  res.render(view('contacts'), {
-    title: 'Contacts',
-    tab: 'contacts',
-    contacts: store.contacts,
-    q: (req.query.q || '').trim(),
-  });
+// Old screens from before events and visits were merged. Bookmarks and
+// installed apps that still open them land on the new ones.
+router.get(['/contacts', '/contacts/:id'], (req, res) => res.redirect(301, '/field/home'));
+router.get('/visits/new', (req, res) => res.redirect(301, '/field/events/new'));
+
+// ---------- Home ----------
+router.get('/home', (req, res) => {
+  res.render(view('home'), { title: 'Home', tab: 'home', pageScript: 'home.js' });
 });
 
-router.get('/contacts/:id', (req, res) => {
-  const contact = store.contacts.find((c) => String(c.id) === req.params.id) || null;
-  const events = contact ? store.events.filter((e) => String(e.contactId) === String(contact.id)) : [];
-  res.status(contact ? 200 : 404).render(view('contact'), {
-    title: 'Contact', tab: 'contacts', contact, contactId: req.params.id, events,
-  });
-});
-
-// ---------- Events ----------
+// ---------- Add event (the one form) ----------
 function eventFormLocals(values, errors, notice) {
   return {
     title: 'Add event',
-    tab: 'add',
-    contacts: store.contacts,
-    projects: store.projects,
-    pillars: PILLARS,
-    entryTypes: ENTRY_TYPES,
-    values,
-    errors,
-    notice,
-  };
-}
-
-router.get('/events/new', (req, res) => {
-  // The date is filled in on the phone (field.js) so it uses Solomon Islands time.
-  res.render(view('event-new'), eventFormLocals({ contactId: req.query.contact || '', date: '' }, [], null));
-});
-
-router.post('/events', (req, res) => {
-  const b = req.body;
-  const values = {
-    contactId: b.contactId || '',
-    projectId: b.projectId || '',
-    pillar: b.pillar || '',
-    entryType: b.entryType || '',
-    date: b.date || '',
-    lat: b.lat || '',
-    lng: b.lng || '',
-    peopleServed: b.peopleServed || '',
-    employees: b.employees || '',
-    hours: b.hours || '',
-    monthlyRevenue: b.monthlyRevenue || '',
-    consentNames: (b.consentNames || '').trim(),
-    note: (b.note || '').trim(),
-  };
-
-  const errors = [];
-  if (!PILLARS.includes(values.pillar)) errors.push('Choose a pillar.');
-  if (!ENTRY_TYPES.some((t) => t.value === values.entryType)) errors.push('Choose what kind of event this is.');
-  if (!values.date) errors.push('Enter the date.');
-  ['peopleServed', 'employees', 'hours', 'monthlyRevenue'].forEach((k) => {
-    if (values[k] !== '' && !(Number(values[k]) >= 0)) errors.push('Numbers must be zero or more.');
-  });
-  if (errors.length) {
-    return res.status(400).render(view('event-new'), eventFormLocals(values, [...new Set(errors)], null));
-  }
-
-  // TODO(database): save as a pending field entry (review status "pending"),
-  // with the recorded-by agent, so staff can approve it in the admin portal.
-  res.render(view('event-new'), eventFormLocals(values, [], 'Development note: the event form works, but saving to the database isn\'t connected yet, so this event wasn\'t stored.'));
-});
-
-// ---------- Field visits (WASH + schooling checklists) ----------
-// Projects for the dropdown. A missing or unreachable database just means an
-// empty list; the visit can still be recorded and queued on the phone.
-async function loadProjects() {
-  const dbp = getDb();
-  if (!dbp) return [];
-  try {
-    const db = await dbp;
-    const rows = await db('project').select('projectid', 'projectname').orderBy('projectname');
-    return rows.map((r) => ({ id: r.projectid, name: r.projectname }));
-  } catch (err) {
-    console.error('Could not load projects for the visit form:', err.message);
-    return [];
-  }
-}
-
-function visitFormLocals(values, errors, notice, projects) {
-  return {
-    title: 'New visit',
-    tab: 'visit',
-    pageScript: 'visit.js',
-    checklists: visits.CHECKLISTS,
-    answerOptions: visits.ANSWERS,
-    maxPhotos: visits.MAX_PHOTOS,
-    projects,
+    tab: 'home',
+    pageScript: 'event.js',
+    eventTypes: events.EVENT_TYPES,
+    checklists: events.CHECKLISTS,
+    answerOptions: events.ANSWERS,
+    maxPhotos: events.MAX_PHOTOS,
     values,
     errors,
     notice,
@@ -189,92 +104,115 @@ function visitFormLocals(values, errors, notice, projects) {
 }
 
 // A fresh form. The client ID here is only used when the phone has no
-// JavaScript (the plain form post). With JavaScript, visit.js replaces it
+// JavaScript (the plain form post). With JavaScript, event.js replaces it
 // with a new ID every time the form is opened or saved, because the service
 // worker may show this same cached HTML many times.
-function blankVisit() {
-  return { clientId: visits.newClientId(), date: '', checks: [], answers: {} };
+function blankEvent() {
+  return { clientId: events.newClientId(), eventType: '', date: '', answers: {}, newContacts: [] };
 }
 
-router.get('/visits/new', async (req, res) => {
-  const locals = visitFormLocals(blankVisit(), [], null, await loadProjects());
-  locals.savedOk = req.query.saved === '1' && req.session.visitReceived === true;
-  if (locals.savedOk) delete req.session.visitReceived;
-  res.render(view('visit-new'), locals);
+router.get('/events/new', (req, res) => {
+  const locals = eventFormLocals(blankEvent(), [], null);
+  locals.savedOk = req.query.saved === '1' && req.session.eventReceived === true;
+  if (locals.savedOk) delete req.session.eventReceived;
+  res.render(view('event-new'), locals);
 });
 
-// The urlencoded form sends each answer as its own field (a_<code>); gather
-// them into the same shape the JSON API uses before validating.
-function visitFromForm(body) {
+// The urlencoded form sends each answer as its own field (a_<code>) and the
+// people as one comma-separated line; gather them into the JSON API's shape.
+function eventFromForm(body) {
   const answers = {};
-  visits.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
-  return { ...body, answers, recordedAt: new Date().toISOString() };
+  events.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
+  const newContacts = String(body.people || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return { ...body, answers, newContacts, recordedAt: new Date().toISOString() };
 }
 
 // No-JavaScript path: post the form, save straight to the database.
-router.post('/visits', async (req, res) => {
-  const projects = await loadProjects();
-  const { values, errors } = visits.validateVisit(visitFromForm(req.body));
-  if (errors.length) return res.status(400).render(view('visit-new'), visitFormLocals(values, errors, null, projects));
+router.post('/events', async (req, res) => {
+  const { values, errors } = events.validateEvent(eventFromForm(req.body));
+  values.people = req.body.people || '';
+  if (errors.length) return res.status(400).render(view('event-new'), eventFormLocals(values, errors, null));
 
   const dbp = getDb();
   if (!dbp) {
-    return res.status(503).render(view('visit-new'), visitFormLocals(values, [], 'Development note: the database isn\'t connected here, so this visit wasn\'t stored.', projects));
+    return res.status(503).render(view('event-new'), eventFormLocals(values, [], 'Development note: the database isn\'t connected here, so this event wasn\'t stored.'));
   }
   try {
-    auditVisit(req, await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId }), 'form');
+    auditEvent(req, await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId }), 'form');
   } catch (err) {
-    console.error('Saving a field visit failed:', err);
-    return res.status(500).render(view('visit-new'), visitFormLocals(values, ['The visit couldn\'t be saved. Please try again.'], null, projects));
+    console.error('Saving a field event failed:', err);
+    return res.status(500).render(view('event-new'), eventFormLocals(values, ['The event couldn\'t be saved. Please try again.'], null));
   }
-  // Post/redirect/get, so refreshing the page can't post the visit again.
-  req.session.visitReceived = true;
-  res.redirect(303, '/field/visits/new?saved=1');
+  // Post/redirect/get, so refreshing the page can't post the event again.
+  req.session.eventReceived = true;
+  res.redirect(303, '/field/events/new?saved=1');
 });
 
-// ---------- Sync API used by the offline queue (field/public/outbox.js) ----------
+// ---------- Sync ----------
+router.get('/sync', (req, res) => {
+  res.render(view('sync'), { title: 'Sync', tab: 'sync', pageScript: 'sync.js' });
+});
+
+// ---------- API used by the phone (field/public/outbox.js) ----------
 const api = express.Router();
 api.use(express.json({ limit: '64kb' }));
 
 // Status codes are chosen for the phone's retry logic:
 //   201/200 = stored (200 means it was already stored: a safe duplicate),
 //   400     = the entry itself is wrong; retrying won't help, show the agent,
+//   401     = signed out; keep it queued until the agent signs in again,
 //   503/500 = server or database problem; keep it queued and retry later.
-api.post('/visits', async (req, res) => {
-  const { values, errors } = visits.validateVisit(req.body);
+// /visits is the pre-merge address: phones that queued events before the
+// update still upload to it, so it stays as an alias.
+api.post(['/events', '/visits'], async (req, res) => {
+  const { values, errors } = events.validateEvent(req.body);
   if (errors.length) return res.status(400).json({ errors });
   const dbp = getDb();
   if (!dbp) return res.status(503).json({ error: 'Database not connected' });
   try {
-    const result = await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId });
-    auditVisit(req, result, 'offline sync');
+    const result = await events.saveEvent(await dbp, values, { staffId: req.session.user.staffId });
+    auditEvent(req, result, 'phone sync');
     res.status(result.duplicate ? 200 : 201).json(result);
   } catch (err) {
-    console.error('Sync of a field visit failed:', err);
+    console.error('Sync of a field event failed:', err);
     res.status(500).json({ error: 'Could not save' });
+  }
+});
+
+// People for the phone's offline search. Downloaded on Sync and kept on the
+// phone, so agents can find and add people with no signal.
+api.get('/contacts', async (req, res) => {
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    res.set('Cache-Control', 'no-store'); // personal names: never cache in shared HTTP caches
+    res.json({ contacts: await events.listContacts(await dbp), at: new Date().toISOString() });
+  } catch (err) {
+    console.error('Loading contacts for the phone failed:', err);
+    res.status(500).json({ error: 'Could not load contacts' });
   }
 });
 
 // One photo per request: on slow 3G a failed upload only re-sends that photo.
 // PUT with the photo's own client ID makes the upload idempotent too.
-api.put('/visits/:clientId/photos/:photoId',
+api.put(['/events/:clientId/photos/:photoId', '/visits/:clientId/photos/:photoId'],
   express.raw({ type: ['image/jpeg', 'image/webp'], limit: '3mb' }),
   async (req, res) => {
     const { clientId, photoId } = req.params;
-    if (!visits.UUID_RE.test(photoId)) return res.status(400).json({ error: 'Bad photo ID' });
-    const image = visits.sniffImage(req.body);
+    if (!events.UUID_RE.test(photoId)) return res.status(400).json({ error: 'Bad photo ID' });
+    const image = events.sniffImage(req.body);
     if (!image) return res.status(400).json({ error: 'Photos must be JPEG or WebP' });
 
     const dbp = getDb();
     if (!dbp) return res.status(503).json({ error: 'Database not connected' });
     try {
       const db = await dbp;
-      const entry = await visits.findPendingByClientId(db, clientId);
-      // 404 = the visit itself hasn't arrived yet; the phone tries again later.
-      if (!entry) return res.status(404).json({ error: 'Visit not found' });
+      const entry = await events.findPendingByClientId(db, clientId);
+      // 404 = the event itself hasn't arrived yet; the phone tries again later.
+      if (!entry) return res.status(404).json({ error: 'Event not found' });
       const key = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}.${image.ext}`;
       await putFile(key, req.body, image.type);
-      if (await visits.savePhotoRecord(db, entry.fieldentryid, key)) {
+      if (await events.savePhotoRecord(db, entry.fieldentryid, key)) {
         audit.log(req, {
           action: 'field.photo_uploaded', targetType: 'fieldentry', targetId: entry.fieldentryid,
           message: `Photo ${photoId.toLowerCase()}.${image.ext} stored`,
@@ -288,7 +226,7 @@ api.put('/visits/:clientId/photos/:photoId',
   });
 
 // Signed-in field agents only (the guard above returns 401 JSON here, so the
-// phone keeps the visit queued until the agent signs in again). Entries are
+// phone keeps the event queued until the agent signs in again). Entries are
 // still held as "pending" until staff review them.
 router.use('/api', api);
 

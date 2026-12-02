@@ -1,7 +1,7 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
-<% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability'],['inquire','/get-involved','Get involved']]; %>
+<% const links = [['home','/','Home'],['about','/about','About'],['impact','/impact-map','Impact map'],['accountability','/accountability','Accountability']]; %>
 <header>
   <nav class="pnav wrap" aria-label="Main">
     <%# Phones: a menu button (three lines) opens the links in a panel from the left. %>
@@ -13,7 +13,7 @@
         <svg width="52" height="59" aria-hidden="true"><use href="#logo"/></svg>
         <span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span>
       </div>
-      <% const icons = { home: 'i-home', about: 'i-info', impact: 'i-pin', accountability: 'i-chart', inquire: 'i-heart' }; %>
+      <% const icons = { home: 'i-home', about: 'i-info', impact: 'i-pin', accountability: 'i-chart' }; %>
       <ul class="drawer-list">
         <% links.forEach(([key, href, label]) => { %>
           <li><a class="drawer-row <%= active === key ? 'on' : '' %>" href="<%= href %>" <%- active === key ? 'aria-current="page"' : '' %>><svg width="24" height="24" aria-hidden="true"><use href="#<%= icons[key] %>"/></svg><%= label %></a></li>
@@ -36,7 +36,8 @@
         <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
       <% }) %>
     </div>
-    <a class="btn sun" href="/get-involved?interest=donate#inquiry">Donate</a>
+    <%# Donate and Get involved are one button: the Get involved page covers donating, volunteering and partnering. %>
+    <a class="btn sun" href="/get-involved" <%- active === 'inquire' ? 'aria-current="page"' : '' %>>Get involved</a>
   </nav>
 </header>
 <main id="main">

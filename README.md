@@ -28,7 +28,7 @@ One Express app (Node + EJS) serves three separate areas:
 | Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/editor` | `routes/admin.js`, `views/admin/` |
-| Field agent app (separate module) | `/field/login`, `/field/contacts`, `/field/contacts/:id`, `/field/visits/new`, `/field/events/new` | `field/` |
+| Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
 - **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours, Montserrat headings with Atkinson Hyperlegible body text) and the layouts in `design/`.

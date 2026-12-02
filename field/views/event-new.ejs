@@ -3,87 +3,120 @@
 
 <div>
   <h1>Add event</h1>
-  <p class="lead">Record a visit, people served, business numbers or a story. Staff check every event before it is shared.</p>
+  <p class="lead">Saves on this phone first, then uploads when you have signal. Staff check every event before it's shared.</p>
+</div>
+
+<div class="saved" id="saved-msg" role="status" tabindex="-1" <%= savedOk ? '' : 'hidden' %>>
+  <svg width="20" height="20" aria-hidden="true"><use href="#ok"/></svg>
+  <span id="saved-text"><%= savedOk ? 'Event received by SRCA. Staff will review it.' : '' %></span>
 </div>
 
 <% if (notice) { %><div class="devnote" role="status"><%= notice %></div><% } %>
-<% if (errors.length) { %>
-  <div class="errors" role="alert"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
-<% } %>
+<div class="errors" id="form-errors" role="alert" tabindex="-1" <%= errors.length ? '' : 'hidden' %>>
+  <b>Please fix the following:</b>
+  <ul id="form-errors-list"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+</div>
 
-<form class="form" method="post" action="/field/events" novalidate>
-  <div class="field">
-    <label for="contactId">Contact</label>
-    <% const cs = display.list(contacts); %>
-    <select id="contactId" name="contactId" <%= cs.length === 0 ? 'disabled' : '' %> aria-describedby="contact-hint">
-      <option value=""><%= cs.length === 0 ? 'No contacts on this phone yet' : 'Choose a contact' %></option>
-      <% cs.forEach(c => { %><option value="<%= c.id %>" <%= String(values.contactId) === String(c.id) ? 'selected' : '' %>>Contact <%= c.id %></option><% }) %>
-    </select>
-    <span class="hint" id="contact-hint">The family, site or partner this event is about.</span>
-  </div>
+<form class="form" id="event-form" method="post" action="/field/events" novalidate>
+  <input type="hidden" name="clientId" id="clientId" value="<%= values.clientId %>">
 
-  <div class="field">
-    <label for="projectId">Project or business</label>
-    <% const ps = display.list(projects); %>
-    <select id="projectId" name="projectId" <%= ps.length === 0 ? 'disabled' : '' %>>
-      <option value=""><%= ps.length === 0 ? 'No projects loaded yet' : 'Choose a project or business' %></option>
-      <% ps.forEach(p => { %><option value="<%= p.id %>" <%= String(values.projectId) === String(p.id) ? 'selected' : '' %>><%= display.text(p.name, 'Unnamed project') %></option><% }) %>
-    </select>
-  </div>
-
-  <div class="grid-2">
-    <div class="field">
-      <label for="pillar">Pillar <span class="req">*</span></label>
-      <select id="pillar" name="pillar" required>
-        <option value="">Choose</option>
-        <% pillars.forEach(p => { %><option <%= values.pillar === p ? 'selected' : '' %>><%= p %></option><% }) %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="entryType">Event type <span class="req">*</span></label>
-      <select id="entryType" name="entryType" required>
-        <option value="">Choose</option>
-        <% entryTypes.forEach(t => { %><option value="<%= t.value %>" <%= values.entryType === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
-      </select>
-    </div>
-  </div>
-
-  <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required data-default-today value="<%= values.date || '' %>"></div>
-
+  <%# 1. What kind of event. The pillar and the checklist follow from this. %>
   <fieldset class="field">
-    <legend>Location</legend>
-    <div class="gps"><button class="btn" type="button" id="gps-btn">Use my location</button><span class="hint" id="gps-status" role="status"><%= values.lat && values.lng ? 'Location added.' : 'No location yet.' %></span></div>
+    <legend class="step">What did you do? <span class="req">*</span></legend>
+    <div class="type-grid">
+      <% eventTypes.forEach(t => { %>
+        <label class="type-opt"><input type="radio" name="eventType" value="<%= t.value %>" data-checklist="<%= t.checklist || '' %>" <%= values.eventType === t.value ? 'checked' : '' %>><span><%= t.label %></span></label>
+      <% }) %>
+    </div>
+  </fieldset>
+
+  <%# 2. Who it was with. Search works with no signal (people are downloaded on Sync). %>
+  <fieldset class="field" id="people-field">
+    <legend class="step">Who was it with?</legend>
+    <div class="js-only" hidden id="people-js">
+      <label class="sr-only" for="people-search">Search people</label>
+      <div class="search">
+        <svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg>
+        <input id="people-search" type="search" autocomplete="off" placeholder="Search by name or village" aria-describedby="people-hint" aria-controls="people-results">
+      </div>
+      <ul class="people-results" id="people-results" role="listbox" aria-label="Matching people"></ul>
+      <p class="hint" id="people-hint">Tap a name to add them. Not found? Add a new person below.</p>
+      <ul class="chips" id="people-chosen" aria-label="People added"></ul>
+      <details class="new-person">
+        <summary>+ Add a new person</summary>
+        <div class="grid-2">
+          <div class="field"><label for="np-first">First name</label><input id="np-first" type="text" autocomplete="off" maxlength="80"></div>
+          <div class="field"><label for="np-last">Last name</label><input id="np-last" type="text" autocomplete="off" maxlength="80"></div>
+        </div>
+        <button class="btn" type="button" id="np-add">Add person</button>
+      </details>
+    </div>
+    <%# Without JavaScript there's no offline search: type names instead. %>
+    <div id="people-nojs">
+      <label for="people">Names, separated by commas</label>
+      <input id="people" name="people" type="text" maxlength="600" value="<%= values.people || '' %>">
+    </div>
+  </fieldset>
+
+  <%# 3. The checklist for this type (water and sanitation share the WASH one). %>
+  <% checklists.forEach(c => { %>
+  <section class="checklist" data-checklist-for="<%= c.key %>" aria-labelledby="h-<%= c.key %>" <%= (values.checks || []).includes(c.key) ? '' : 'hidden' %>>
+    <h2 id="h-<%= c.key %>" class="step"><%= c.title %></h2>
+    <% c.items.forEach((item, i) => { %>
+    <fieldset class="q">
+      <legend><span class="qn"><%= i + 1 %>.</span> <%= item.prompt %></legend>
+      <div class="seg">
+        <% answerOptions.forEach(a => { %>
+          <label class="opt opt-<%= a.value %>"><input type="radio" name="a_<%= item.code %>" value="<%= a.value %>" <%= values.answers[item.code] === a.value ? 'checked' : '' %>><span><%= a.label %></span></label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <% }) %>
+  </section>
+  <% }) %>
+
+  <%# 4. When and where. Both fill in automatically. %>
+  <fieldset class="field">
+    <legend class="step">When and where</legend>
+    <div class="grid-2">
+      <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required data-default-today value="<%= values.date || '' %>"></div>
+      <div class="field"><label for="site">Village or place</label><input id="site" name="site" type="text" maxlength="200" autocomplete="off" value="<%= values.site || '' %>"></div>
+    </div>
+    <div class="gps"><button class="btn" type="button" id="gps-btn">Use my location</button><span class="hint" id="gps-status" role="status"><%= values.lat && values.lng ? 'Location added.' : 'Finding your location… Works without signal.' %></span></div>
     <input type="hidden" id="lat" name="lat" value="<%= values.lat || '' %>">
     <input type="hidden" id="lng" name="lng" value="<%= values.lng || '' %>">
   </fieldset>
 
-  <div class="field" data-for-type="visit people">
-    <label for="peopleServed">People served</label>
-    <input id="peopleServed" name="peopleServed" type="number" inputmode="numeric" min="0" value="<%= values.peopleServed || '' %>">
+  <%# 5. Photos (need JavaScript to shrink them on the phone, so event.js shows this). %>
+  <div class="field" id="photo-field" hidden>
+    <label class="step" for="photos">Photos (up to <%= maxPhotos %>)</label>
+    <input id="photos" type="file" accept="image/*" capture="environment" multiple aria-describedby="photo-hint">
+    <span class="hint" id="photo-hint">Photos are shrunk on this phone to save data (about 100 to 200 KB each).</span>
+    <ul class="thumbs" id="thumbs" aria-label="Photos added"></ul>
   </div>
-  <div data-for-type="business" style="display:grid;gap:16px">
-    <div class="grid-2">
-      <div class="field"><label for="employees">Employees</label><input id="employees" name="employees" type="number" inputmode="numeric" min="0" value="<%= values.employees || '' %>"></div>
-      <div class="field"><label for="hours">Hours worked</label><input id="hours" name="hours" type="number" inputmode="numeric" min="0" value="<%= values.hours || '' %>"></div>
+  <noscript><p class="hint">Photos need JavaScript turned on, so they can be shrunk before uploading.</p></noscript>
+
+  <%# 6. Consent. Ask before photos or stories; only items with consent can ever be public. %>
+  <fieldset class="field consent">
+    <legend class="step">Consent</legend>
+    <p class="hint" id="consent-hint">Ask before taking photos of people or writing down their story.</p>
+    <label class="check"><input type="checkbox" name="photoConsent" value="true" <%= values.photoConsent ? 'checked' : '' %>><span>People in the photos agreed to them being used</span></label>
+    <label class="check"><input type="checkbox" name="storyConsent" value="true" <%= values.storyConsent ? 'checked' : '' %>><span>They agreed to their story being shared</span></label>
+    <label class="check"><input type="checkbox" name="guardianConsent" value="true" <%= values.guardianConsent ? 'checked' : '' %>><span>A child is shown or named, and a parent or guardian agreed</span></label>
+    <div class="field">
+      <label for="consentBy">Names of the people who gave consent</label>
+      <input id="consentBy" name="consentBy" type="text" maxlength="300" value="<%= values.consentBy || '' %>" aria-describedby="consent-hint">
     </div>
-    <div class="field"><label for="monthlyRevenue">Monthly revenue (SBD)</label><input id="monthlyRevenue" name="monthlyRevenue" type="number" inputmode="decimal" min="0" value="<%= values.monthlyRevenue || '' %>"></div>
-  </div>
+  </fieldset>
 
+  <%# 7. Notes %>
   <div class="field">
-    <label for="photos">Photos</label>
-    <input id="photos" name="photos" type="file" accept="image/*" capture="environment" multiple disabled aria-describedby="photo-hint">
-    <span class="hint" id="photo-hint">Photo upload will be turned on when storage is connected. Photos will be shrunk on the phone to save data.</span>
+    <label class="step" for="note">Notes</label>
+    <textarea id="note" name="note" maxlength="2000" aria-describedby="note-hint"><%= values.note || '' %></textarea>
+    <span class="hint" id="note-hint">What happened, and anything that needs fixing or following up.</span>
   </div>
 
-  <div class="field">
-    <label for="consentNames">Consent from people in photos or the story</label>
-    <input id="consentNames" name="consentNames" type="text" value="<%= values.consentNames || '' %>" aria-describedby="consent-hint">
-    <span class="hint" id="consent-hint">Names of everyone who agreed. A child needs a parent or guardian's consent.</span>
-  </div>
-
-  <div class="field"><label for="note">Short note</label><textarea id="note" name="note"><%= values.note || '' %></textarea></div>
-
-  <button class="btn solid block" type="submit">Save event</button>
+  <button class="btn solid block" type="submit" id="save-btn">Save event</button>
 </form>
 
 <%- include('partials/bottom') %>
