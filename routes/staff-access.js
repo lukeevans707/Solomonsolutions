@@ -143,7 +143,7 @@ router.post('/:id/access', async (req, res) => {
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setActive(conn, targetId(req), turnOn, req);
-    notice(req, 'ok', turnOn ? 'Access restored.' : 'Person removed from the active list and signed out.');
+    if (turnOn) notice(req, 'ok', 'Access restored.');
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);
