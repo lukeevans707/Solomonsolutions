@@ -81,6 +81,7 @@ router.get('/about', (req, res) => {
 router.get('/about/:pillar', (req, res, next) => {
   const pillar = content.pillars.find((entry) => entry.slug === req.params.pillar);
   if (!pillar) return next();
+  if (pillar.example.inline) return res.redirect('/about#' + pillar.slug);
   res.render('public/pillar-example', {
     title: pillar.example.title,
     active: null,

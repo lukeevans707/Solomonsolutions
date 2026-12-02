@@ -94,6 +94,12 @@ button, input, select, textarea { font: inherit; }
 .phead p { color: #dfe6f5; font-size: 18px; margin-top: 8px; max-width: 60ch; }
 @media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 52px; padding-bottom: 52px; } }
 
+.pillar-preview summary { display: list-item; list-style-position: inside; width: fit-content; padding: 8px 16px; }
+.pillar-preview-body { margin-top: 14px; padding: 18px; background: var(--mist); border-radius: 12px; }
+.pillar-preview-body h4 { color: var(--navy); font-size: 22px; margin-bottom: 12px; }
+.pillar-preview-body img { display: block; width: 100%; height: auto; border-radius: 8px; margin-bottom: 14px; }
+.pillar-preview-body .pillar-preview-source { margin-bottom: 0; font-size: 14px; }
+
 .pillar-example { box-sizing: content-box; max-width: 720px; margin-inline: auto; padding-top: 24px; padding-bottom: 48px; }
 .pillar-example h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 12px 0 20px; }
 .pillar-example img { display: block; width: 100%; height: auto; border-radius: 12px; }

@@ -55,8 +55,15 @@ const pillars = [
     summary: 'Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.',
     points: ['Water tanks and washing sinks for 450+ people', 'Home repairs and cyclone reinforcement', 'Food support for 65 widows and single mothers'],
     example: {
+      inline: true,
       title: 'Clean water and a place to wash',
-      description: 'This station shows how a water tank and a concrete sink can work together. Solomon Rise & Care builds tanks and sinks to help communities get access to clean water and places to wash.',
+      description: 'This station pairs a water tank with a concrete washing sink. The tank stores water, and the sink gives people a place to wash.',
+      context: {
+        count: programStats.washStations,
+        label: 'water, sanitation, and hygiene stations built',
+        source: programStats.source,
+        asOf: programStats.asOf,
+      },
       image: { src: '/static/img/tank3.webp', alt: 'Two people beside a water tank and a concrete washing sink', width: 800, height: 600 },
     },
     beforeAfter: {

@@ -32,7 +32,20 @@
         <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
         <p><%= p.summary %></p>
         <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
-        <a class="btn" href="/about/<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
+        <% if (p.example.inline) { %>
+          <details class="pillar-preview">
+            <summary class="btn">See <%= p.name.toLowerCase() %> in action</summary>
+            <div class="pillar-preview-body">
+              <h4><%= p.example.title %></h4>
+              <img src="<%= p.example.image.src %>" alt="<%= p.example.image.alt %>" width="<%= p.example.image.width %>" height="<%= p.example.image.height %>" loading="lazy">
+              <p><%= p.example.description %></p>
+              <p><strong><%= display.number(p.example.context.count) %></strong> <%= p.example.context.label %> across SRCA's program.</p>
+              <p class="pillar-preview-source"><%= p.example.context.source %>, <%= p.example.context.asOf %></p>
+            </div>
+          </details>
+        <% } else { %>
+          <a class="btn" href="/about/<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
+        <% } %>
       </div>
     </article>
   <% }) %>
