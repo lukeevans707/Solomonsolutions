@@ -59,8 +59,8 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | --- | --- | --- |
 | Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and links to the impact map. The three pillars are on About. The home page does not display impact figures. |
 | Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
-| Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form with the corresponding interest selected. |
-| Inquiry storage, spam protection and duplicate matching | Not complete | Inquiries are saved to the database (with interest, organisation, newsletter and consent) and staff read them at `/admin/inquiries`, where admins mark each one new, replied or closed. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
+| Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form. |
+| Inquiry storage, spam protection and duplicate matching | Not complete | New inquiries contain a name, email and message, and staff read them at `/admin/inquiries`. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
 | Accountability page | Complete | The page reads donation and budget data from PostgreSQL and shows empty states when records are unavailable. See [accountability data loader](lib/accountability.js). |
 | Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
 | Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
@@ -115,7 +115,7 @@ Replace `load` with `remove` to delete the sample data.
 |---|---|---|
 | `srca_consent` | Essential | Remembers the visitor's choice (6 months) |
 | `srca.sid` | Essential | Staff/field sign-in session (only set when someone signs in) |
-| `srca_prefs` | Optional | Remembers the visitor's last Get involved choice (interest and organization type) to pre-fill the form; never their name, email or message |
+| `srca_prefs` | Optional | A cookie from an earlier version of the form; the current form does not use it. |
 
 All three are `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS. Choosing Essential only deletes `srca_prefs`.
 

@@ -4,8 +4,7 @@ const content = require('../data/site-content');
 const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
 const auth = require('../lib/auth');
-const cookies = require('../lib/cookies');
-const { getDb } = require('../lib/db');
+const { getDb, isConfigured } = require('../lib/db');
 const inquiries = require('../lib/inquiries');
 
 const router = express.Router();
@@ -18,32 +17,17 @@ router.use((req, res, next) => {
 });
 
 // ---------- Inquiry form ----------
-// Simplified from the brief's draft field list: three ways to help, an
-// organization-type dropdown, and only the contact details staff need to reply.
 const INTERESTS = [
   { value: 'volunteer', label: 'Volunteer', text: 'Give your time, skills or mentoring.' },
   { value: 'donate', label: 'Donate', text: 'Fund school fees, clean water and local jobs.' },
   { value: 'partner', label: 'Partner', text: 'Work with us as a university, business or organization.' },
 ];
-const ORG_TYPES = [
-  'Individual (no organization)',
-  'University or school',
-  'Business',
-  'Foundation or grant maker',
-  'Nonprofit or NGO',
-  'Church or faith group',
-  'Government agency',
-  'Other',
-];
-const INDIVIDUAL = ORG_TYPES[0];
-
-const interestIsValid = (v) => INTERESTS.some((x) => x.value === v);
-
 function formLocals(values, errors) {
   return {
     title: 'Get involved',
     active: 'inquire',
-    options: { INTERESTS, ORG_TYPES, INDIVIDUAL },
+    options: { INTERESTS },
+    inquiryStorageConfigured: isConfigured(),
     values,
     errors,
   };
@@ -52,13 +36,9 @@ function formLocals(values, errors) {
 // Server-side validation. Returns a list of human-readable problems.
 function validateInquiry(v) {
   const errors = [];
-  if (!interestIsValid(v.interest)) errors.push('Choose how you would like to help.');
-  if (!ORG_TYPES.includes(v.orgType)) errors.push('Choose your type of organization.');
-  if (v.orgType && v.orgType !== INDIVIDUAL && !v.organization) errors.push('Enter your organization\'s name.');
   if (!v.name) errors.push('Enter your name.');
   if (!v.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) errors.push('Enter a valid email address.');
   if (!v.message) errors.push('Write a short message.');
-  if (!v.consent) errors.push('Tick the box to let us contact you.');
   return errors;
 }
 
@@ -147,37 +127,21 @@ router.get('/privacy', (req, res) => {
 });
 
 router.get('/get-involved', (req, res) => {
-  // A link like ?interest=donate wins; otherwise use what this visitor chose
-  // last time (only if they allowed optional cookies; see lib/cookies.js).
-  const saved = cookies.readPrefs(req);
-  const interest = interestIsValid(req.query.interest) ? req.query.interest
-    : interestIsValid(saved.interest) ? saved.interest : '';
-  const orgType = ORG_TYPES.includes(saved.orgType) ? saved.orgType : '';
-  res.render('public/get-involved', formLocals({ interest, orgType }, []));
+  res.render('public/get-involved', formLocals({}, []));
 });
 
 router.post('/get-involved', async (req, res) => {
   const b = req.body;
   const values = {
-    interest: b.interest || '',
-    orgType: b.orgType || '',
-    organization: (b.organization || '').trim(),
     name: (b.name || '').trim(),
     email: (b.email || '').trim(),
-    phone: (b.phone || '').trim(),
     message: (b.message || '').trim(),
-    newsletter: b.newsletter === 'yes',
-    consent: b.consent === 'yes',
-    sourcePage: b.sourcePage || req.get('referer') || '/get-involved',
   };
 
   const errors = validateInquiry(values);
   if (errors.length) {
     return res.status(400).render('public/get-involved', formLocals(values, errors));
   }
-
-  // Remember the visitor's choices for next time (no name, email or message).
-  cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
 
   // Store it for staff (admin portal → Inquiries).
   // TODO(email): send the SES auto-reply and notify staff.
@@ -194,6 +158,9 @@ router.post('/get-involved', async (req, res) => {
     }
   } else {
     console.warn('Inquiry not stored: no database configured (local development).');
+    return res.status(503).render('public/get-involved', formLocals(values, [
+      `Sorry, your message couldn't be sent just now. Please try again in a few minutes, or email us at ${content.contact.email}.`,
+    ]));
   }
   res.render('public/inquiry-thanks', { title: 'Thank you', active: 'inquire', name: values.name });
 });
