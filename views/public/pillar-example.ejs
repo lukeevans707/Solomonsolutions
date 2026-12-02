@@ -2,7 +2,7 @@
 <%- include('../partials/public-header') %>
 
 <article class="wrap pillar-example">
-  <a class="back-link" href="/about#<%= pillar.slug %>">Back to <%= pillar.name %> on About</a>
+  <a class="back-link" href="/#<%= pillar.slug %>">Back to <%= pillar.name %> on Home</a>
   <h1><%= title %></h1>
   <%- include('_pillar-story', { example: pillar.example, photo }) %>
 </article>

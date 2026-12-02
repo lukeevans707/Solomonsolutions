@@ -75,12 +75,21 @@ const inquiryLimit = rateLimit({
 });
 
 // ---------- Pages ----------
-router.get('/', async (req, res, next) => {
+router.get('/', (req, res) => {
+  res.render('public/about', {
+    title: null,
+    active: 'home',
+    pillars: content.pillars,
+    leaders: content.leaders,
+  });
+});
+
+router.get('/stories', async (req, res, next) => {
   try {
     const db = await getDb();
-    res.render('public/home', {
-      title: null,
-      active: 'home',
+    res.render('public/stories', {
+      title: 'Stories',
+      active: 'stories',
       stories: db ? await stories.list(db, true) : [],
     });
   } catch (err) { next(err); }
@@ -91,18 +100,11 @@ router.get('/stories/:id', async (req, res, next) => {
     const db = await getDb();
     const story = db ? await stories.find(db, req.params.id, true) : null;
     if (!story) return next();
-    res.render('public/story', { title: story.title, active: null, story });
+    res.render('public/story', { title: story.title, active: 'stories', story });
   } catch (err) { next(err); }
 });
 
-router.get('/about', (req, res) => {
-  res.render('public/about', {
-    title: 'About',
-    active: 'about',
-    pillars: content.pillars,
-    leaders: content.leaders,
-  });
-});
+router.get('/about', (req, res) => res.redirect(301, '/'));
 
 router.get('/about/:pillar', (req, res, next) => {
   const pillar = content.pillars.find((entry) => entry.slug === req.params.pillar);
@@ -123,7 +125,7 @@ router.get('/accountability', async (req, res, next) => {
     const finance = await loadAccountability();
     res.render('public/accountability', {
       title: 'Accountability',
-      active: 'accountability',
+      active: 'impact',
       finance,
       reports: content.reports,
       governanceDocs: content.governanceDocs,
