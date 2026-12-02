@@ -27,7 +27,6 @@ const programStats = {
 
 // Contact details shown in the team's chosen design (design/prototype).
 const contact = {
-  addressLines: ['Unit F, ACE Compound', 'Kukum Highway, Honiara'],
   email: 'solomonriseandcare@gmail.com',
   namedContact: null, // brief: donors want a named person; name not provided yet
 };
@@ -62,7 +61,6 @@ const pillars = [
     fact: { value: programStats.localEmployees, label: 'local people employed' },
     summary: 'A job first, then a business. Local crews build every tank and home, and small business classes help people start their own work.',
     points: ['Paid local build and repair crews', 'Small business classes in Honiara', "Women's café and farming pilots"],
-    image: { src: '/static/img/jobs.webp', alt: 'Women taking a small business class around a table in the SRCA office' },
   },
 ];
 
