@@ -7,15 +7,15 @@
 // There is deliberately no delete route here; retire a record by changing its
 // status once the ERD defines one.
 const express = require('express');
+const { requirePermission, requireStaff } = require('../lib/admin-access');
 
 const router = express.Router();
 
-// Sign-in is checked in server.js (auth.requireArea('staff')) before any of
-// these routes run, so res.locals.currentUser is always the signed-in staff member.
 router.use((req, res, next) => {
   res.locals.saved = req.query.saved; // "0" after a form post that couldn't be stored
   next();
 });
+router.use(requireStaff);
 
 // TODO(database): replace with Knex queries.
 const store = {
@@ -28,11 +28,11 @@ const PILLARS = ['Education', 'Basic needs', 'Job creation'];
 
 router.get('/', (req, res) => res.redirect('/admin/contacts'));
 
-// Staff access (admins only): add people, change roles, turn sign-in on/off.
+// Admins manage staff access; the mounted route checks that role.
 router.use('/staff', require('./staff-access'));
 
 // ---------- Contacts CRM ----------
-router.get('/contacts', (req, res) => {
+router.get('/contacts', requirePermission('contacts:read'), (req, res) => {
   res.render('admin/contacts', {
     title: 'Contacts',
     active: 'contacts',
@@ -41,13 +41,13 @@ router.get('/contacts', (req, res) => {
   });
 });
 
-router.get('/contacts/new', (req, res) => {
+router.get('/contacts/new', requirePermission('contacts:write'), (req, res) => {
   res.render('admin/record-form', {
     title: 'Add contact', active: 'contacts', mode: 'add', kind: 'contact', backHref: '/admin/contacts', record: null,
   });
 });
 
-router.get('/contacts/:id/edit', (req, res) => {
+router.get('/contacts/:id/edit', requirePermission('contacts:write'), (req, res) => {
   const record = store.contacts.find((c) => String(c.id) === req.params.id) || null;
   res.status(record ? 200 : 404).render('admin/record-form', {
     title: 'Edit contact', active: 'contacts', mode: 'edit', kind: 'contact', backHref: '/admin/contacts', record,
@@ -55,10 +55,10 @@ router.get('/contacts/:id/edit', (req, res) => {
 });
 
 // TODO(database): insert / update once the contact columns are defined.
-router.post(['/contacts', '/contacts/:id'], (req, res) => res.redirect('/admin/contacts?saved=0'));
+router.post(['/contacts', '/contacts/:id'], requirePermission('contacts:write'), (req, res) => res.redirect('/admin/contacts?saved=0'));
 
 // ---------- Donors (follow-up CRM) ----------
-router.get('/donors', (req, res) => {
+router.get('/donors', requirePermission('donors:read'), (req, res) => {
   const view = req.query.view === 'follow-up' ? 'follow-up' : 'all';
   const donors = store.donors;
   // "Needs follow-up" will use the ERD's status/last-contact fields; until
@@ -73,34 +73,34 @@ router.get('/donors', (req, res) => {
   });
 });
 
-router.get('/donors/new', (req, res) => {
+router.get('/donors/new', requirePermission('donors:write'), (req, res) => {
   res.render('admin/record-form', {
     title: 'Add donor', active: 'donors', mode: 'add', kind: 'donor', backHref: '/admin/donors', record: null,
   });
 });
 
-router.get('/donors/:id/edit', (req, res) => {
+router.get('/donors/:id/edit', requirePermission('donors:write'), (req, res) => {
   const record = store.donors.find((d) => String(d.id) === req.params.id) || null;
   res.status(record ? 200 : 404).render('admin/record-form', {
     title: 'Edit donor', active: 'donors', mode: 'edit', kind: 'donor', backHref: '/admin/donors', record,
   });
 });
 
-router.post(['/donors', '/donors/:id'], (req, res) => res.redirect('/admin/donors?saved=0'));
+router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), (req, res) => res.redirect('/admin/donors?saved=0'));
 
 // ---------- Editor: success stories for the home page ----------
 // Old /admin/blog links keep working.
-router.get(/^\/blog(\/.*)?$/, (req, res) => res.redirect(301, '/admin/editor' + (req.params[0] || '')));
+router.get(/^\/blog(\/.*)?$/, requirePermission('stories:read'), (req, res) => res.redirect(301, '/admin/editor' + (req.params[0] || '')));
 
-router.get('/editor', (req, res) => {
+router.get('/editor', requirePermission('stories:read'), (req, res) => {
   res.render('admin/editor', { title: 'Editor', active: 'editor', posts: store.posts });
 });
 
-router.get('/editor/new', (req, res) => {
+router.get('/editor/new', requirePermission('stories:write'), (req, res) => {
   res.render('admin/editor-story', { title: 'New story', active: 'editor', post: null, pillars: PILLARS, notice: null });
 });
 
-router.get('/editor/:id/edit', (req, res) => {
+router.get('/editor/:id/edit', requirePermission('stories:write'), (req, res) => {
   const post = store.posts.find((p) => String(p.id) === req.params.id) || null;
   res.status(post ? 200 : 404).render('admin/editor-story', {
     title: 'Edit story', active: 'editor', post, pillars: PILLARS, notice: post ? null : 'That story could not be found.',
@@ -108,7 +108,7 @@ router.get('/editor/:id/edit', (req, res) => {
 });
 
 // TODO(database): save as draft, or publish when an editor/admin chooses Publish.
-router.post(['/editor', '/editor/:id'], (req, res) => {
+router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), (req, res) => {
   const post = {
     title: (req.body.title || '').trim(),
     pillar: req.body.pillar || '',

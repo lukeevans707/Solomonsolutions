@@ -18,7 +18,16 @@
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
 
       <% if (errors.length) { %>
-        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div>
+        <% const errorTargets = {
+          'Choose how you would like to help.': '#interest-volunteer',
+          'Choose your type of organization.': '#orgType',
+          "Enter your organization's name.": '#organization',
+          'Enter your name.': '#name',
+          'Enter a valid email address.': '#email',
+          'Write a short message.': '#message',
+          'Tick the box to let us contact you.': '#consent',
+        }; %>
+        <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="<%= errorTargets[e] || '#inquiry' %>"><%= e %></a></li><% }) %></ul></div>
       <% } %>
 
       <form class="form" method="post" action="/get-involved#inquiry" novalidate>
@@ -27,7 +36,7 @@
         <fieldset class="field">
           <legend>I'd like to <span class="req">*</span></legend>
           <div class="checks">
-            <% options.INTERESTS.forEach(i => { %><label class="check"><input type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
+            <% options.INTERESTS.forEach(i => { %><label class="check"><input id="interest-<%= i.value %>" type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
           </div>
         </fieldset>
 
@@ -58,7 +67,7 @@
             instead of ticking the box, and it is tied to the checkbox with
             aria-describedby so screen readers hear it with the question. %>
         <div>
-          <label class="check"><input type="checkbox" name="consent" value="yes" required aria-describedby="consent-privacy" <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
+          <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="consent-privacy" <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
           <p class="hint consent-hint" id="consent-privacy">We use your details only to reply to you. Read our <a href="/privacy" target="_blank" rel="noopener">privacy policy (opens in a new tab)</a>.</p>
         </div>
 
