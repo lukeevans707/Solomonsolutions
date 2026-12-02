@@ -26,7 +26,16 @@ Parameters:
   DomainName:
     Type: String
     Default: ''
-    Description: SRCA's custom domain (for example srca.org). Used for the SES sending identity. Leave blank until you have one.
+    Description: >-
+      The site's custom domain (for example srca.is404.net). Shown in the outputs
+      and, when EnableSes is true, used as the SES sending identity. Leave blank
+      until you have one.
+
+  EnableSes:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Create the SES email identity for DomainName. Leave false until email sending is built.
 
   AlertEmail:
     Type: String
@@ -56,6 +65,7 @@ Parameters:
 Conditions:
   HasCert: !Not [!Equals [!Ref CertificateArn, '']]
   HasDomain: !Not [!Equals [!Ref DomainName, '']]
+  UseSes: !And [!Condition HasDomain, !Equals [!Ref EnableSes, 'true']]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
 
 Resources:
@@ -298,7 +308,7 @@ Resources:
   # =========================================================================
   EmailIdentity:
     Type: AWS::SES::EmailIdentity
-    Condition: HasDomain
+    Condition: UseSes
     Properties:
       EmailIdentity: !Ref DomainName
 
@@ -443,7 +453,7 @@ Resources:
         - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: APP_SECRET_ARN, Value: !Ref AppSecret }
         - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: S3_BUCKET, Value: !Ref UploadsBucket }
         - !If
-          - HasDomain
+          - UseSes
           - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: MAIL_FROM_DOMAIN, Value: !Ref DomainName }
           - !Ref AWS::NoValue
 
@@ -491,6 +501,10 @@ Outputs:
   AppUrl:
     Description: Beanstalk URL. Point the custom domain's CNAME here.
     Value: !Sub 'http://${Environment.EndpointURL}'
+  SiteUrl:
+    Condition: HasDomain
+    Description: The custom domain once its CNAME points at BeanstalkCname
+    Value: !If [HasCert, !Sub 'https://${DomainName}', !Sub 'http://${DomainName}']
   BeanstalkCname:
     Description: CNAME target for the outside registrar
     Value: !Sub '${EnvironmentName}.${AWS::Region}.elasticbeanstalk.com'
@@ -507,12 +521,12 @@ Outputs:
   VpcId:
     Value: !Ref VPC
   SesDkim1:
-    Condition: HasDomain
+    Condition: UseSes
     Description: Add as a CNAME at the registrar so SES can send as the domain
     Value: !Sub '${EmailIdentity.DkimDNSTokenName1} CNAME ${EmailIdentity.DkimDNSTokenValue1}'
   SesDkim2:
-    Condition: HasDomain
+    Condition: UseSes
     Value: !Sub '${EmailIdentity.DkimDNSTokenName2} CNAME ${EmailIdentity.DkimDNSTokenValue2}'
   SesDkim3:
-    Condition: HasDomain
+    Condition: UseSes
     Value: !Sub '${EmailIdentity.DkimDNSTokenName3} CNAME ${EmailIdentity.DkimDNSTokenValue3}'
