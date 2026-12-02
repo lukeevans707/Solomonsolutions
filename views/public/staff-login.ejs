@@ -6,9 +6,9 @@
   <div class="inner">
     <a class="mark brand" href="/" aria-label="Solomon Rise &amp; Care home"><svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg><span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span></a>
     <h1>Staff sign in</h1>
-    <p>Sign in with your SRCA Google account. You'll confirm it's you with Google's 2-step verification.</p>
+    <p>Sign in with your SRCA Google account.</p>
     <% if (message) { %>
-      <div class="errors" role="alert"><%= message.text %><% if (message.email) { %><br><span style="color:var(--mute)">Signed in to Google as <%= message.email %>.</span><% } %></div>
+      <div class="errors" role="alert"><% if (message.code === 'no-access') { %>You don't have SRCA access. Please reach out to an admin and give them your google email<% if (message.email) { %> (<%= message.email %>)<% } %>.<% } else { %><%= message.text %><% if (message.email) { %><br><span style="color:var(--mute)">Signed in to Google as <%= message.email %>.</span><% } %><% } %></div>
     <% } %>
     <% if (configured) { %>
       <a class="btn google-btn" href="/auth/google?app=staff&amp;next=<%= encodeURIComponent(next) %>">
@@ -18,7 +18,7 @@
     <% } else { %>
       <div class="devnote" role="note" style="margin:0"><span><b>Setup needed:</b> Google sign-in keys aren't configured on this server (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).</span></div>
     <% } %>
-    <p style="font-size:14px">Only SRCA staff with an account can sign in. Ask an SRCA admin if you need access.</p>
+    <p style="font-size:14px">Only SRCA staff with an account can sign in.</p>
     <a class="back-link" href="/">← Back to the public site</a>
   </div>
 </main>
