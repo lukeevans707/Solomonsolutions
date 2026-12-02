@@ -1,18 +1,27 @@
 // Slide-out drawers (public mobile menu, admin account panel).
-// They open and close without JavaScript: a hidden checkbox is toggled by its
-// <label>s (the icon, the dimmed backdrop, and the Close button), and CSS
-// slides the panel in. This script only adds keyboard comfort:
-//   * Escape closes an open drawer;
-//   * opening moves focus into the drawer, closing returns it to the opener;
-//   * the Close label can be reached with Tab and pressed with Enter/Space.
+// The checkbox and labels work without JavaScript. Add focus management
+// here so keyboard users can open and close the drawers from either end.
 (function () {
   var toggles = document.querySelectorAll('.drawer-toggle');
   Array.prototype.forEach.call(toggles, function (toggle) {
     var drawer = document.getElementById(toggle.getAttribute('aria-controls'));
     if (!drawer) return;
 
+    var isModal = drawer.hasAttribute('data-modal-drawer');
+    if (isModal) {
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+    }
+
+    function isOpen() {
+      return toggle.checked && drawer.getClientRects().length > 0;
+    }
+
+    function controls() {
+      return drawer.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]');
+    }
+
     function close() {
-      if (!toggle.checked) return;
       toggle.checked = false;
       toggle.setAttribute('aria-expanded', 'false');
       toggle.focus();
@@ -20,9 +29,11 @@
 
     toggle.addEventListener('change', function () {
       toggle.setAttribute('aria-expanded', toggle.checked ? 'true' : 'false');
-      if (toggle.checked) {
-        var first = drawer.querySelector('a, button, [tabindex="0"]');
-        if (first) setTimeout(function () { first.focus(); }, 50);
+      if (isOpen()) {
+        var first = controls()[0];
+        if (first) first.focus();
+      } else if (isModal && !toggle.checked) {
+        toggle.focus();
       }
     });
 
@@ -35,7 +46,23 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
+      if (!isOpen()) return;
+      if (e.key === 'Escape') {
+        close();
+        return;
+      }
+      if (!isModal || e.key !== 'Tab') return;
+
+      // The backdrop covers the page. Keep Tab on controls the user can see.
+      var items = controls();
+      var first = items[0];
+      var last = items[items.length - 1];
+      var active = document.activeElement;
+      if (!first) return;
+      if (!drawer.contains(active) || (e.shiftKey ? active === first : active === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     });
   });
 })();
