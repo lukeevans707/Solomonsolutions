@@ -4,9 +4,8 @@
     <p class="q" data-site-text="footer.tagline"><%= siteText('footer.tagline') %></p>
     <p>Solomon Rise &amp; Care Association</p>
   </div>
-  <div>
-    <h2 data-site-text="footer.heading"><%= siteText('footer.heading') %></h2>
-    <p class="footer-actions"><a class="btn solid" href="<%= siteTextLink('/contact') %>" data-site-text="link.contact"><%= siteText('link.contact') %></a></p>
+  <div class="footer-links">
+    <p class="footer-actions"><a class="btn solid" href="<%= siteTextLink('/get-involved#inquiry') %>">Get involved</a></p>
     <p class="footer-legal"><a href="<%= siteTextLink('/privacy') %>" data-site-text="link.privacy" <%- active === 'privacy' ? 'aria-current="page"' : '' %>><%= siteText('link.privacy') %></a> · <a href="/cookies?return=<%= encodeURIComponent(typeof currentPath !== 'undefined' ? currentPath : '/') %>">Cookie settings</a></p>
     <%# Staff sign-in lives here (not in the top bar) so the public nav stays focused on visitors. %>
     <p class="footer-staff"><a href="/staff/login"><svg width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg>Staff login</a></p>

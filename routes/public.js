@@ -2,11 +2,9 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
-const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
 const { loadImpact } = require('../lib/impact');
 const auth = require('../lib/auth');
-const cookies = require('../lib/cookies');
 const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
 const { consumeCaptcha } = require('../lib/captcha');
@@ -15,9 +13,8 @@ const triage = require('../lib/triage');
 
 const router = express.Router();
 
-// Every public page needs the footer contact details.
+// Shared public navigation state.
 router.use((req, res, next) => {
-  res.locals.contact = content.contact;
   res.locals.active = null;
   next();
 });
@@ -71,7 +68,7 @@ const inquiryLimit = rateLimit({
   handler(req, res) {
     res.set('Cache-Control', 'no-store');
     res.status(429).render('public/get-involved', formLocals(inquiryValues(req.body), [
-      `Too many messages were sent from this connection. Wait a minute and try again, or email us at ${content.contact.email}.`,
+      'Too many messages were sent from this connection. Wait a minute and try again.',
     ]));
   },
 });
@@ -120,32 +117,8 @@ router.get('/about/:pillar', (req, res, next) => {
 });
 
 // ---------- Impact ----------
-// One page for results, money and the map (it replaced the separate Impact
-// map and Accountability pages). Results come from approved field events
-// (lib/impact.js), money from donations and budgets (lib/accountability.js).
-// Neither loader throws; each returns empty values if the database is down.
-
-// Map pins: approved events only, rounded to 0.1 degrees (about 10 km) so no
-// home can be found from the map.
-async function loadMapLocations() {
-  try {
-    const records = await database.mapLocations();
-    if (records === null) return { locations: [], mapStatus: 'unconfigured' };
-    const locations = records
-      .filter((l) => Number.isFinite(Number(l.lat)) && Math.abs(Number(l.lat)) <= 90 &&
-        Number.isFinite(Number(l.lng)) && Math.abs(Number(l.lng)) <= 180)
-      .map((l) => ({
-        lat: Math.round(Number(l.lat) * 10) / 10,
-        lng: Math.round(Number(l.lng) * 10) / 10,
-        title: l.title,
-        type: l.type,
-      }));
-    return { locations, mapStatus: null };
-  } catch (error) {
-    console.error('Could not load approved map locations:', error.message);
-    return { locations: [], mapStatus: 'error' };
-  }
-}
+// Results come from approved field events, and money from donations and budgets.
+// Both loaders return empty values if the database is down.
 
 // "How each dollar is used": the latest budget's categories as pie slices.
 // Colours are a fixed order checked for colour-blind separation (dataviz
@@ -159,6 +132,13 @@ function budgetSlices(budget) {
   const shown = cats.length > SLICE_COLOURS.length ? cats.slice(0, SLICE_COLOURS.length - 1) : cats;
   const rest = cats.slice(shown.length);
   if (rest.length) shown.push({ name: 'Other', budgeted: rest.reduce((s, c) => s + c.budgeted, 0) });
+  const shares = shown.map((c) => c.budgeted / total * 100);
+  const cents = shares.map(Math.floor);
+  const order = shares.map((share, i) => ({ i, remainder: share - cents[i] }))
+    .sort((a, b) => b.remainder - a.remainder || a.i - b.i);
+  for (let i = 0, left = 100 - cents.reduce((sum, n) => sum + n, 0); i < left; i++) {
+    cents[order[i].i]++;
+  }
   let angle = 0;
   const point = (a) => [100 + 90 * Math.sin(a), 100 - 90 * Math.cos(a)].map((n) => n.toFixed(2)).join(' ');
   return shown.map((c, i) => {
@@ -168,13 +148,13 @@ function budgetSlices(budget) {
     const path = share >= 0.9999
       ? 'M 100 10 A 90 90 0 1 1 99.99 10 Z'
       : `M 100 100 L ${point(start)} A 90 90 0 ${share > 0.5 ? 1 : 0} 1 ${point(angle)} Z`;
-    return { name: c.name, amount: c.budgeted, percent: Math.round(share * 100), colour: SLICE_COLOURS[i], path };
+    return { name: c.name, amount: c.budgeted, percent: cents[i], colour: SLICE_COLOURS[i], path };
   });
 }
 
 router.get('/impact', async (req, res, next) => {
   try {
-    const [impactData, finance, map] = await Promise.all([loadImpact(), loadAccountability(), loadMapLocations()]);
+    const [impactData, finance] = await Promise.all([loadImpact(), loadAccountability()]);
     res.render('public/impact', {
       title: 'Our impact',
       active: 'impact',
@@ -184,8 +164,6 @@ router.get('/impact', async (req, res, next) => {
       givingOptions: content.givingOptions,
       reports: content.reports,
       governanceDocs: content.governanceDocs,
-      locations: map.locations,
-      mapStatus: map.mapStatus,
     });
   } catch (err) {
     next(err); // only a template error can land here
@@ -193,12 +171,9 @@ router.get('/impact', async (req, res, next) => {
 });
 
 // The two pages this replaced. Old links and bookmarks land on the right part.
-router.get('/impact-map', (req, res) => res.redirect(301, '/impact#where'));
+router.get('/impact-map', (req, res) => res.redirect(301, '/impact'));
 router.get('/accountability', (req, res) => res.redirect(301, '/impact#donations'));
 
-router.get('/contact', (req, res) => {
-  res.render('public/contact', { title: 'Contact', active: 'contact' });
-});
 
 // Privacy policy. The date is set here rather than in the template so the
 // visible date and the machine-readable <time datetime> can't drift apart.
@@ -247,14 +222,13 @@ router.post('/get-involved', inquiryLimit, async (req, res) => {
     // The visitor is thanked first; the AI sorts a NEW message in the background
     // (not a duplicate), and a failure there never reaches them (lib/triage.js).
     if (result === 'saved' && saved.id) triage.triageInBackground(getDb, saved.id);
-    if (values.interest || values.orgType) cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
     return res.render('public/inquiry-thanks', {
       title: 'Thank you', active: 'inquire', name: values.name, duplicate: result === 'duplicate',
     });
   } catch (err) {
     console.error('Saving an inquiry failed.');
     return res.status(503).render('public/get-involved', formLocals(values, [
-      `Sorry, your message couldn't be sent just now. Please try again in a few minutes, or email us at ${content.contact.email}.`,
+      "Sorry, your message couldn't be sent just now. Please try again in a few minutes.",
     ]));
   }
 });

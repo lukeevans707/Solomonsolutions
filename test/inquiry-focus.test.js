@@ -1,0 +1,32 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ejs = require('ejs');
+
+const template = fs.readFileSync('views/public/get-involved.ejs', 'utf8');
+
+function render(errors, values = {}) {
+  return ejs.render(template, {
+    title: 'Get involved', siteText: () => '', inquiryStorageConfigured: true,
+    errors, values, include: () => '',
+  });
+}
+
+test('focuses the first invalid inquiry field and retains entered values', () => {
+  for (const [errors, target] of [
+    [['Enter your name.', 'Enter a valid email address.'], 'name'],
+    [['Enter a valid email address.'], 'email'],
+    [['Write a short message.'], 'message'],
+    [['Complete the verification again before sending your inquiry.'], 'verification'],
+    [['Sorry, your message could not be sent.'], 'inquiry-errors'],
+    [['Name must be 200 characters or fewer.'], 'name'],
+  ]) {
+    const html = render(errors, { name: 'Sam', email: 'sam@example.org', message: 'Please help' });
+    assert.match(html, new RegExp(`<[^>]+id="${target}"[^>]*autofocus`));
+    assert.equal((html.match(/\bautofocus\b/g) || []).length, 1);
+    assert.match(html, /value="Sam"/);
+    assert.match(html, /value="sam@example\.org"/);
+    assert.match(html, />Please help<\/textarea>/);
+  }
+  assert.doesNotMatch(render([]), /\bautofocus\b/);
+});

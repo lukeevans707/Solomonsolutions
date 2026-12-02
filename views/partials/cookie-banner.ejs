@@ -2,12 +2,14 @@
 <% if (typeof showCookieBanner !== 'undefined' && showCookieBanner) { %>
   <section class="cookie-banner" role="region" aria-label="Cookie choices">
     <div class="cookie-inner wrap">
-      <p>We use essential cookies to run this website. Optional cookies remember your “Get involved” choices. We don't use advertising or tracking cookies.</p>
+      <p>We use essential cookies for your cookie choice and staff sign-in. We do not currently use optional, advertising or tracking cookies.</p>
       <div class="cookie-actions">
         <form method="post" action="/cookies"><input type="hidden" name="returnTo" value="<%= currentPath %>"><input type="hidden" name="choice" value="essential"><button class="btn" type="submit">Reject optional</button></form>
         <form method="post" action="/cookies"><input type="hidden" name="returnTo" value="<%= currentPath %>"><input type="hidden" name="choice" value="all"><button class="btn" type="submit">Accept all</button></form>
         <a class="cookie-settings" href="/cookies?return=<%= encodeURIComponent(currentPath) %>">Cookie settings</a>
+        <p role="alert" class="cookie-error"></p>
       </div>
     </div>
   </section>
 <% } %>
+<script src="/static/js/cookie-banner.js?v=<%= assetVersion %>" defer></script>

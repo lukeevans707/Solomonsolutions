@@ -15,7 +15,6 @@ const display = require('./lib/display');
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const fieldApp = require('./field/router');
-const { contact } = require('./data/site-content');
 const auth = require('./lib/auth');
 const cookies = require('./lib/cookies');
 const siteText = require('./lib/site-text');
@@ -78,8 +77,6 @@ app.use(cookies.locals);
 app.locals.display = display;
 // Fingerprint for CSS/JS links, so a new deploy never shows with an old cached stylesheet.
 app.locals.assetVersion = require('./lib/asset-version').computeAssetVersion();
-// The public footer's contact details, for every page (including /cookies).
-app.locals.contact = contact;
 // Serve the installed, self-hosted widget without copying vendor code into public/.
 app.get('/static/altcha.js', (req, res) => {
   res.sendFile(path.join(path.dirname(require.resolve('altcha')), 'altcha.min.js'));
@@ -158,7 +155,7 @@ async function start() {
 
   // Anything not matched above.
   app.use((req, res) => {
-    res.status(404).render('public/not-found', { title: 'Page not found', active: null, contact });
+    res.status(404).render('public/not-found', { title: 'Page not found', active: null });
   });
 
   app.listen(PORT, () => {

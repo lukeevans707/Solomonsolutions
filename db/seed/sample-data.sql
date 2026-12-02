@@ -1,6 +1,6 @@
 -- SAMPLE DATA for demos, testing and the IS 402 "populate the database" script.
 -- None of this is real SRCA data. People, donors, amounts and visits are made
--- up; places are real Solomon Islands locations so the impact map looks right.
+-- up; places are real Solomon Islands locations.
 --
 -- Run with scripts/sample-data.js, which runs remove-sample-data.sql first and
 -- then this file, in one transaction (so re-running replaces it, never doubles it):
@@ -59,8 +59,7 @@ INSERT INTO Beneficiary (BeneficiaryFirstName, BeneficiaryLastName, BeneficiaryB
   ('Ruth',    'Kenilorea','1999-10-10', NULL, NULL, 'Henderson, Guadalcanal [sample]');
 
 -- ---------------------------------------------------------------------------
--- Field entries: approved visits feed the impact map; a few are still
--- pending review so the staff review queue has something in it.
+-- Field entries: approved visits feed the impact results; a few are pending.
 -- ---------------------------------------------------------------------------
 INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
                         FieldEntryPhotoConsent, FieldEntryPhotoConsentSignature, FieldEntryReviewStatus, FieldEntryReceiptPath,

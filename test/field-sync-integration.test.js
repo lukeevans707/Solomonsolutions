@@ -49,7 +49,6 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     assert.equal(created.conflict, false);
     const groupId = created.eventId;
     assert.equal((await db('fieldentry').where('fieldentryid', created.fieldEntryId).first()).fieldentryreviewstatus, 'approved');
-    assert.equal((await require('../lib/database').mapLocations()).length, 1);
     response = await fetch(`${root}/field/api/events`);
     assert.equal(response.status, 200);
     const summary = await response.text();
@@ -74,7 +73,6 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     assert.equal((await db('fieldentry').where({ event_id: groupId })).length, 3);
     assert.equal((await db('field_event').where({ event_id: groupId }).first()).conflicted, true);
     response = await fetch(`${root}/field/api/events/${groupId}`);
-    assert.equal((await require('../lib/database').mapLocations()).length, 0);
     assert.equal(response.status, 409);
     const photo = Buffer.from([0xff, 0xd8, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     response = await fetch(`${root}/field/api/events/${clientId}/photos/${randomUUID()}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: photo });
@@ -100,7 +98,6 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     assert.equal((await db('photo').where('fieldentryid', conflict.fieldEntryId)).length, 1);
     assert.equal((await db('fieldentry').where({ event_id: groupId })).length, 3);
     assert.equal((await db('auditlog').where('auditaction', 'field.conflict.resolved')).length, 1);
-    assert.equal((await require('../lib/database').mapLocations()).length, 1);
     const crm = require('../lib/crm');
     assert.equal((await crm.getContact(db, person.beneficiaryid)).events.length, 1);
     assert.equal((await crm.listContacts(db, crm.parseContactFilters({}))).contacts[0].events, 1);

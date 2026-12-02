@@ -11,9 +11,14 @@
   </div>
 </section>
 
+<section class="intro wrap" aria-labelledby="about-us">
+  <h2 id="about-us" data-site-text="about.overviewTitle"><%= siteText('about.overviewTitle') %></h2>
+  <p data-site-text="about.overviewText"><%= siteText('about.overviewText') %></p>
+</section>
+
 <div class="intro wrap" id="projects">
   <h2 data-site-text="about.projects"><%= siteText('about.projects') %></h2>
-  <p data-site-text="about.projectsIntro"><%= siteText('about.projectsIntro') %></p>
+  <p data-site-text="about.projectsExplanation"><%= siteText('about.projectsExplanation') %></p>
 </div>
 
 <div class="wrap">
@@ -64,7 +69,6 @@
           <div>
             <h3><%= display.text(person.name, 'Name not provided') %></h3>
             <p><%= display.text(person.role, 'Role not provided') %></p>
-            <% if (person.email) { %><a href="mailto:<%= person.email %>">Email directly</a><% } %>
           </div>
         </div>
       <% }) %>
