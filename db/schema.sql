@@ -158,7 +158,8 @@ CREATE TABLE StaffAccount (
     GoogleSub TEXT UNIQUE,
     AccessRole TEXT NOT NULL CHECK (AccessRole IN ('admin', 'editor', 'viewer', 'field')),
     IsActive BOOLEAN NOT NULL DEFAULT TRUE,      -- Retire access without deleting the record.
-    LastLoginAt TIMESTAMPTZ
+    LastLoginAt TIMESTAMPTZ,
+    CreatedAt TIMESTAMPTZ DEFAULT now()
 );
 -- Case-insensitive, so Jane@x.org and jane@x.org can't be two accounts.
 CREATE UNIQUE INDEX staffaccount_loginemail_uq ON StaffAccount (lower(LoginEmail));

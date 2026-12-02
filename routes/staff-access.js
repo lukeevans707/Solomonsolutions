@@ -33,32 +33,45 @@ async function db() {
   const dbp = getDb();
   return dbp ? dbp : null;
 }
+function listUrl(query) {
+  const params = new URLSearchParams();
+  if (query.show === 'all') params.set('show', 'all');
+  if (typeof query.q === 'string' && query.q.trim()) params.set('q', query.q.trim());
+  if (toId(query.page)) params.set('page', String(toId(query.page)));
+  const suffix = params.toString();
+  return '/admin/staff' + (suffix ? '?' + suffix : '');
+}
 
 router.get('/', async (req, res) => {
   const msg = req.session.staffNotice || null;
   delete req.session.staffNotice;
   const values = req.session.staffForm || {};
+  const showRetired = req.query.show === 'all';
+  const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  let page = toId(req.query.page) || 1;
+  let pages = 1;
+  let total = 0;
   delete req.session.staffForm;
 
   const conn = await db();
   let accounts = [];
   if (conn) {
     try {
-      accounts = await access.listAccounts(conn);
+      ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, showRetired, page }));
     } catch (err) {
       console.error('Staff access: could not load accounts:', err.message);
       return res.status(500).render('admin/staff', {
         title: 'Staff access', active: 'staff', forbidden: false, accounts: [], roles: access.ROLES, roleLabels: access.ROLE_LABELS,
-        notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: true,
+        notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: true, showRetired, search, page, pages, total,
       });
     }
   }
   res.render('admin/staff', {
-    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn),
+    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), showRetired, search, page, pages, total,
   });
 });
 
-// Add a person (or update an existing email's role and turn access on).
+// Add a person; existing accounts are managed in the list.
 router.post('/', async (req, res) => {
   const conn = await db();
   if (!conn) { notice(req, 'error', 'No database is connected, so access can\'t be changed here.'); return res.redirect('/admin/staff'); }
@@ -69,13 +82,8 @@ router.post('/', async (req, res) => {
     role: req.body.role || '',
   };
   try {
-    if (form.email.toLowerCase() === String(req.session.user.email || '').toLowerCase()) {
-      throw new access.AccessError('You can\'t change your own access. Ask another admin.');
-    }
-    const r = await access.grantAccess(conn, form, req.session.user.email);
-    notice(req, 'ok', r.created
-      ? `Added ${form.email.toLowerCase()} as ${form.role}. They can sign in with Google now.`
-      : `${form.email.toLowerCase()} already had an account. Their role is now ${form.role}, and access is on.`);
+    await access.grantAccess(conn, form, req.session.user.email);
+    notice(req, 'ok', `Added ${form.email.toLowerCase()} as ${form.role}. They can sign in with Google now.`);
   } catch (err) {
     if (!(err instanceof access.AccessError)) console.error('Staff access: add failed:', err.message);
     notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not save. Please try again.');
@@ -96,15 +104,18 @@ function targetId(req) {
 
 router.post('/:id/role', async (req, res) => {
   const conn = await db();
+  const wantsJson = req.get('X-Requested-With') === 'XMLHttpRequest';
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setRole(conn, targetId(req), req.body.role, req.session.user.email);
-    notice(req, 'ok', 'Role updated. If they were signed in, they need to sign in again.');
+    if (wantsJson) return res.json({ ok: true });
   } catch (err) {
     if (!(err instanceof access.AccessError)) console.error('Staff access: role change failed:', err.message);
-    notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not save. Please try again.');
+    const message = err instanceof access.AccessError ? err.message : 'Could not save. Please try again.';
+    if (wantsJson) return res.status(400).json({ error: message });
+    notice(req, 'error', message);
   }
-  res.redirect('/admin/staff');
+  res.redirect(listUrl(req.query));
 });
 
 router.post('/:id/access', async (req, res) => {
@@ -113,12 +124,12 @@ router.post('/:id/access', async (req, res) => {
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setActive(conn, targetId(req), turnOn, req.session.user.email);
-    notice(req, 'ok', turnOn ? 'Access turned on.' : 'Access turned off. They have been signed out.');
+    notice(req, 'ok', turnOn ? 'Access restored.' : 'Person removed from the active list and signed out.');
   } catch (err) {
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);
     notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not save. Please try again.');
   }
-  res.redirect('/admin/staff');
+  res.redirect(listUrl(req.query));
 });
 
 module.exports = router;
