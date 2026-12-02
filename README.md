@@ -2,7 +2,7 @@
 
 INTEX Fall 2026, team 02-03. This project serves Solomon Rise & Care Association (SRCA) through a public website, a staff portal and a field agent app.
 
-**Development prototype:** authentication and form storage are not connected. Do not use it for real personal information or deploy it as a secure production application.
+**Project status:** The site is deployed to AWS. Google sign-in, staff permissions and database-backed field visits are implemented. Use approved test data while end-to-end verification is in progress. See [Behavioral requirements](#behavioral-requirements) for what is ready and what still needs work.
 
 ## Requirements and local setup
 
@@ -28,7 +28,7 @@ One Express app (Node + EJS) serves three separate areas:
 | Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/editor` | `routes/admin.js`, `views/admin/` |
-| Field agent app (separate module) | `/field/login`, `/field/contacts`, `/field/contacts/:id`, `/field/events/new` | `field/` |
+| Field agent app (separate module) | `/field/login`, `/field/contacts`, `/field/contacts/:id`, `/field/visits/new`, `/field/events/new` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
 - **Styles** follow `design/brand/README.md` (the taro leaf logo, flag colours, Montserrat headings with Atkinson Hyperlegible body text) and the layouts in `design/`.
@@ -49,22 +49,47 @@ One Express app (Node + EJS) serves three separate areas:
 
 The impact map reads approved field entries with coordinates from the PostgreSQL schema in `db/schema.sql`. It rounds coordinates before sending them to browsers. Rounded locations and 2 km circles do not guarantee anonymity or show exact project boundaries.
 
-## Current state (not wired up yet)
+## Behavioral requirements
 
-- **Database:** the impact map can read approved field entries from PostgreSQL. Other data and forms remain unconnected. `data/site-content.js` holds SRCA-provided figures and design contact details.
-- **Missing values never show as blank or "null".** Every value goes through `lib/display.js` (`text`, `number`, `money`, `date`, `list`, `initials`), which shows a placeholder or an empty-state message instead.
-- **CRM tables and forms** (Contacts, Donors) have a placeholder instead of column headings until the ERD is final. Records can be added and edited; there is no delete route on purpose.
-- **Sign-in:** Google sign-in protects `/admin` and `/field`. See "Sign-in" below.
-- **Forms:**
-  - The inquiry form and field event form validate on the server but don't save anything yet.
-  - The Editor (success stories) doesn't save either.
-  - Each of these shows a "Development note" so no one thinks data was stored.
-- **Photo uploads** are disabled until S3 is connected.
-- **Field offline support** is not implemented: the manifest alone does not provide a service worker or an IndexedDB sync queue.
-- **Contact page** offers SRCA's supplied email and office address. It does not collect or store messages.
-- **Automated tests:** no test or lint script is currently defined in `package.json`.
+This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb/intex-trello) and [Definition of Done](https://trello.com/c/he6fSgKr). **Complete** means we have evidence for the behavior listed. **Not complete** includes features that exist but still need an end-to-end check. Local checks are labeled below.
 
-Search the code for `TODO(database)` and `TODO(auth)` to find each place to connect.
+### Public site and deployment
+
+| Requirement | Status | Evidence or remaining work |
+| --- | --- | --- |
+| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and links to the impact map. The three pillars are on About. The home page does not display impact figures. |
+| Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
+| Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form with the corresponding interest selected. |
+| Inquiry storage, spam protection and duplicate matching | Not complete | The server validates the form. Saving inquiries and matching contacts are still open. |
+| Accountability page | Complete | The page reads donation and budget data from PostgreSQL and shows empty states when records are unavailable. See [accountability data loader](lib/accountability.js). |
+| Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
+| Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
+| Responsive public site | Complete | The team accepted the mobile site check. The public menu was also checked at phone and desktop widths. |
+| WCAG 2.2 AA and Lighthouse accessibility 90+ on every page | Not complete | All 10 live pages available without sign-in scored 100 on desktop and mobile. The 404 page received a manual keyboard check. Signed-in staff and field pages still need an audit. [Public keyboard fixes](https://github.com/lukeevans707/Solomonsolutions/pull/17). |
+| Sydney deployment, DNS and HTTPS | Complete | GitHub Actions deploys to Elastic Beanstalk in Sydney. The [live site](https://solomonrise.2-03.is404.net/) served over HTTPS, and the [deployment for PR #17](https://github.com/lukeevans707/Solomonsolutions/actions/runs/46786802645) succeeded. |
+
+### Staff portal and field app
+
+| Requirement | Status | Evidence or remaining work |
+| --- | --- | --- |
+| Google sign-in for staff and field agents | Complete | The team accepted the Google sign-in card. Production Google sign-in reaches the app’s account access check. An existing admin can grant access to approved Google emails. See [Sign-in](#sign-in-google). |
+| Admin, editor and viewer permissions | Not complete | Server-side permissions were merged in [PR #15](https://github.com/lukeevans707/Solomonsolutions/pull/15). Verify each role with an approved account. Story publishing also needs persistence. |
+| Donor CRM, contact records and filters | Not complete | The admin pages still use placeholder lists. Connect reads and saves before verifying filters with real records. |
+| Field records review, approval and sync conflict handling | Not complete | New visits save as pending. The staff review workflow and manual conflict handling still need to be completed and verified. |
+| Admin-only CSV export, staff notifications and overdue flags | Not complete | The donor export control is a placeholder. Staff notifications and overdue flags still need implementation. |
+| Story editing, drafts, publishing and version history | Not complete | The editor checks role permissions. Drafts and publishing do not save to PostgreSQL yet. |
+| Installable field app and WASH and schooling checklists | Complete | The field app has a manifest and service worker. New visit has both checklists and saves the answers to PostgreSQL. The standard visit form card was accepted. |
+| Offline visit save, sync and receipt confirmation | Not complete | In Chrome at phone width, a visit stayed queued after reload and synced once after simulated reconnection. The app showed an upload confirmation. Repeat on a signed-in phone. |
+| GPS, notes and photos on a field visit | Not complete | The visit form captures coordinates and notes and has a photo upload endpoint. A signed-in phone run with an approved sample photo is still needed. |
+| Photo, story and guardian consent on New visit | Not complete | The form and sync endpoint saved all three choices and the provider’s name in local PostgreSQL. A simulated offline browser run saved the record once on reconnect. A real phone check is pending. |
+| Add event | Not complete | This separate form validates its input but does not save an event. Confirm with the team whether it is needed for the demo. |
+| Resumable background photo uploads | Not complete | The field queue retries individual photo uploads. A real device check of background upload and retries is still needed. |
+| Audit logging of sensitive actions | Not complete | Staff access changes are logged. Verify coverage of other sensitive actions before closing the requirement. |
+| Daily backups and tested restore | Not complete | The AWS template configures seven days of RDS backup retention. A restore test is still pending. |
+| AI inquiry triage, reply drafts and human review | Not complete | The inquiry workflow, accuracy, privacy, cost and outage documentation are still open. |
+| Field reports per day metric for signed-in users | Not complete | The backlog calls for an in-app metric. Its display and counts still need verification. |
+
+Search the code for `TODO(database)` and `TODO(auth)` to find remaining integration points. No automated test or lint script is currently defined in `package.json`.
 
 ## Cookies (IS 403)
 
