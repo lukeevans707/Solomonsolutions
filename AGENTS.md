@@ -139,6 +139,8 @@ Never put passwords, tokens, session IDs or beneficiary details (names, notes, G
 - A person approves every AI output before it reaches anyone outside SRCA.
 - Never send beneficiary personal information, or photos without consent, to an AI service.
 - Call AI APIs from the server only. API keys live in environment variables or Secrets Manager.
+- Every Claude call goes through `lib/ai.js` (it never throws, so a failure falls back to doing it by hand). Don't add a second place that calls the API.
+- Text a stranger wrote goes to the AI fenced in tags and is treated as data; the answer is checked against fixed lists; `lib/factguard.js` flags anything not in the source material. See `docs/ai-features.md`.
 
 ## Git workflow
 
