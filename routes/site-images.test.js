@@ -70,6 +70,8 @@ test('public photos require admin approval and disappear when withdrawn', async 
   assert.equal((await send({ ...empty, selections: { 'home.hero': 'photo.webp' } })).status, 400);
   assert.equal((await fetch(`${origin}/site-image/home.hero`)).status, 404);
   const approval = { objectetag: 'test-version', alttext: 'A test photo', consentby: 'Example', consentdate: '2020-01-01', includeschild: false, confirmed: true };
+  assert.equal((await send({ ...empty, approvals: { 'photo.webp': { ...approval, objectetag: 'old-version' } } })).status, 400);
+  assert.equal((await fetch(`${origin}/site-image/home.hero`)).status, 404);
   assert.equal((await send({ ...empty, approvals: { 'photo.webp': approval }, selections: { 'home.hero': 'photo.webp' } }, 'viewer')).status, 403);
   assert.equal((await send({ ...empty, approvals: { 'photo.webp': approval }, selections: { 'home.hero': 'photo.webp' } })).status, 200);
   const response = await fetch(`${origin}/site-image/home.hero`);

@@ -92,7 +92,7 @@
         const data = await loadCatalog();
         const approved = data.approved.filter((a) => !draft.withdrawals.includes(a.objectkey)).map((a) => ({ key: a.objectkey, label: a.alttext }));
         Object.entries(draft.approvals).forEach(([key, a]) => { if (!approved.some((x) => x.key === key)) approved.push({ key, label: a.alttext }); });
-        fill(imageChoice, approved, 'Choose an approved photo');
+        fill(imageChoice, approved, approved.length ? 'Choose an approved photo' : 'No approved photos yet');
         imageChoice.value = draft.selections[element.dataset.siteImage] || '';
         preview(imagePreview, imageChoice.value, approvedEtag(imageChoice.value));
       } catch (err) { imageError.textContent = err.message; }
@@ -136,8 +136,9 @@
     reviewForm.reset(); guardian.hidden = true; byId('guardian-by').required = false; byId('guardian-date').required = false; preview(reviewPreview, ''); reviewError.textContent = ''; reviewDialog.showModal();
     try {
       const data = await loadCatalog();
-      fill(bucket, data.bucket, 'Choose a photo to review');
-      fill(withdrawChoice, data.approved.filter((a) => !draft.withdrawals.includes(a.objectkey)).map((a) => ({ key: a.objectkey, label: a.alttext })), 'Choose an approved photo');
+      fill(bucket, data.bucket, data.bucket.length ? 'Choose a photo to review' : 'No photos found in storage');
+      const available = data.approved.filter((a) => !draft.withdrawals.includes(a.objectkey)).map((a) => ({ key: a.objectkey, label: a.alttext }));
+      fill(withdrawChoice, available, available.length ? 'Choose an approved photo' : 'No approved photos yet');
     }
     catch (err) { reviewError.textContent = err.message; }
   });
