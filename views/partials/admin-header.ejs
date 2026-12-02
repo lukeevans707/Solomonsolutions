@@ -1,21 +1,27 @@
 <body class="admin-body">
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
+<% const u = currentUser;
+   const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['editor','/admin/editor','Editor']];
+   if (u && u.role === 'admin') navItems.push(['staff','/admin/staff','Staff access']); %>
 <header class="atop wrap">
   <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
+  <%# Desktop: links in the top bar. Phones: the same links become a bottom tab bar (CSS). %>
   <nav class="anav" aria-label="Admin">
-    <% const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['editor','/admin/editor','Editor']];
-       if (currentUser && currentUser.role === 'admin') navItems.push(['staff','/admin/staff','Staff access']); %>
     <% navItems.forEach(([key, href, label]) => { %>
-      <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
+      <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= label %></a>
     <% }) %>
   </nav>
-  <% const u = currentUser; %>
-  <div class="who">
-    <b><%= display.initials(u && u.name) %></b>
-    <span><%= display.text(u && u.name, 'Signed in') %><br><span style="text-transform:capitalize"><%= display.text(u && u.role, '') %></span></span>
-    <form method="post" action="/auth/logout" style="margin-left:6px"><button class="signout" type="submit">Sign out</button></form>
-  </div>
+  <%# Account menu: just the initials until opened. <details> works without JavaScript and with the keyboard. %>
+  <details class="acct">
+    <summary aria-label="Account: <%= display.text(u && u.name, 'signed in') %>"><span class="acct-avatar" aria-hidden="true"><%= display.initials(u && u.name) %></span></summary>
+    <div class="acct-menu">
+      <p class="acct-name"><%= display.text(u && u.name, 'Signed in') %></p>
+      <% if (u && u.email) { %><p class="acct-email"><%= u.email %></p><% } %>
+      <p class="acct-role"><%= display.text(u && u.role === 'field' ? 'Field agent' : u && u.role, '') %></p>
+      <form method="post" action="/auth/logout"><button class="btn acct-signout" type="submit">Sign out</button></form>
+    </div>
+  </details>
 </header>
 <div class="stripe thin"></div>
 <main id="main" class="apage wrap">

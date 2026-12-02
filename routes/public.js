@@ -1,8 +1,10 @@
 // Public website routes: donors, funders, partners and the staff login entry.
 const express = require('express');
 const content = require('../data/site-content');
+const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
 const auth = require('../lib/auth');
+const cookies = require('../lib/cookies');
 
 const router = express.Router();
 
@@ -94,12 +96,23 @@ router.get('/accountability', async (req, res, next) => {
   }
 });
 
-router.get('/impact-map', (req, res) => {
-  res.render('public/impact-map', {
-    title: 'Impact map',
-    active: 'impact',
-    locations: content.mapLocations,
-  });
+router.get('/impact-map', async (req, res) => {
+  try {
+    const records = await database.mapLocations();
+    const locations = (records || [])
+      .filter((l) => Number.isFinite(Number(l.lat)) && Math.abs(Number(l.lat)) <= 90 &&
+        Number.isFinite(Number(l.lng)) && Math.abs(Number(l.lng)) <= 180)
+      .map((l) => ({
+        lat: Math.round(Number(l.lat) * 10) / 10,
+        lng: Math.round(Number(l.lng) * 10) / 10,
+        title: l.title,
+        type: l.type,
+      }));
+    res.render('public/impact-map', { title: 'Impact map', active: 'impact', locations, mapStatus: records === null ? 'unconfigured' : null });
+  } catch (error) {
+    console.error('Could not load approved map locations:', error.message);
+    res.status(503).render('public/impact-map', { title: 'Impact map', active: 'impact', locations: [], mapStatus: 'error' });
+  }
 });
 
 router.get('/contact', (req, res) => {
@@ -121,8 +134,13 @@ router.get('/privacy', (req, res) => {
 });
 
 router.get('/get-involved', (req, res) => {
-  const interest = interestIsValid(req.query.interest) ? req.query.interest : '';
-  res.render('public/get-involved', formLocals({ interest, orgType: '' }, []));
+  // A link like ?interest=donate wins; otherwise use what this visitor chose
+  // last time (only if they allowed optional cookies; see lib/cookies.js).
+  const saved = cookies.readPrefs(req);
+  const interest = interestIsValid(req.query.interest) ? req.query.interest
+    : interestIsValid(saved.interest) ? saved.interest : '';
+  const orgType = ORG_TYPES.includes(saved.orgType) ? saved.orgType : '';
+  res.render('public/get-involved', formLocals({ interest, orgType }, []));
 });
 
 router.post('/get-involved', (req, res) => {
@@ -145,13 +163,15 @@ router.post('/get-involved', (req, res) => {
     return res.status(400).render('public/get-involved', formLocals(values, errors));
   }
 
+  // Remember the visitor's choices for next time (no name, email or message).
+  cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
+
   // TODO(database): insert the inquiry and match the contact by email,
   // then send the SES auto-reply and notify the assigned staff member.
   // Nothing is stored yet; this only confirms the form validates.
   res.render('public/inquiry-thanks', { title: 'Thank you', active: 'inquire', name: values.name });
 });
 
-// Staff login lives on the public site so staff can reach it from the home page.
 // Staff login lives on the public site so staff can reach it from the home page.
 // The button starts Google sign-in (lib/auth.js).
 router.get('/staff/login', (req, res) => {

@@ -72,6 +72,9 @@
         </div>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
+        <% if (typeof cookieConsent !== 'undefined' && cookieConsent === 'all') { %>
+          <p class="hint" style="color:var(--mute);font-size:14px">This device will remember your "I'd like to" and organization choices for next time. <a href="/cookies?return=/get-involved">Cookie settings</a></p>
+        <% } %>
       </form>
     </div>
 

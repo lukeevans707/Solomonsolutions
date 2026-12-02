@@ -8,9 +8,9 @@
 
 <%- include('_saved-note') %>
 
+<%# No Search button: pressing Enter (or the keyboard's search key on phones) runs the search. %>
 <form class="tools" method="get" action="/admin/contacts" role="search">
-  <label class="search"><span class="sr-only">Search contacts</span><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input type="search" name="q" value="<%= q %>" placeholder="Search contacts"></label>
-  <button class="btn" type="submit">Search</button>
+  <label class="search"><span class="sr-only">Search contacts (press Enter)</span><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input type="search" name="q" value="<%= q %>" placeholder="Search contacts" enterkeyhint="search"></label>
 </form>
 
 <%- include('_crm-table', { records: contacts, editBase: '/admin/contacts', canEdit: canManageContacts, emptyTitle: 'No contacts yet', emptyText: 'Contacts will appear here once the database is connected.' }) %>

@@ -3,7 +3,13 @@
 
 <div class="ahead">
   <div><h1>Donors</h1><p>Follow up with donors and funders so no one waits too long for a reply.</p></div>
-  <div class="acts"><% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/new">+ Add donor</a><% } %></div>
+  <div class="acts">
+    <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/new">+ Add donor</a><% } %>
+    <% if (currentUser && currentUser.role === 'admin') { %>
+      <%# The brief limits CSV export to admins. It's enabled once donor records have columns (ERD). %>
+      <button class="btn" type="button" disabled aria-disabled="true" title="Available once donor records exist">Export CSV</button>
+    <% } %>
+  </div>
 </div>
 
 <%- include('_saved-note') %>
@@ -21,8 +27,6 @@
   <aside class="aside-box" aria-label="Follow-up rules">
     <h2>Follow-up</h2>
     <p>Each donor has one staff owner. Donors with no reply after 5 business days will be flagged under <b>Needs follow-up</b>.</p>
-    <p style="margin-top:10px">CSV export is available to admins only.</p>
-    <p style="margin-top:14px"><button class="btn" type="button" disabled aria-disabled="true">Export CSV</button></p>
   </aside>
 </div>
 
