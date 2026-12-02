@@ -73,7 +73,7 @@ button, input, select, textarea { font: inherit; }
   .pnav .wordmark .w2 { font-size: 17px; }
   .pnav-links { display: flex; gap: 28px; align-items: center; }
   .pnav .staff { display: inline-flex; }
-  .pnav .menu-btn, .pnav .drawer, .pnav .drawer-scrim { display: none; }
+  .pnav .drawer-toggle, .pnav .menu-btn, .pnav .drawer, .pnav .drawer-scrim { display: none; }
 }
 
 /* ---------- Public: hero + band ---------- */
@@ -333,7 +333,9 @@ body:has(.cookie-banner) { padding-bottom: 120px; }
 .drawer-toggle:checked ~ .drawer { transform: none; visibility: visible; transition: transform .25s ease; }
 .drawer-scrim { position: fixed; inset: 0; z-index: 1100; background: rgba(11, 42, 91, .45); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .drawer-toggle:checked ~ .drawer-scrim { opacity: 1; pointer-events: auto; cursor: pointer; }
-body:has(.drawer-toggle:checked) { overflow: hidden; }
+body:has(#acct-toggle:checked) { overflow: hidden; }
+/* A phone menu left open during a resize must not lock desktop scrolling. */
+@media (width < 900px) { body:has(#menu-toggle:checked) { overflow: hidden; } }
 .drawer-foot { margin-top: auto; padding-top: 28px; }
 .drawer-wide { width: 100%; }
 .drawer-close { gap: 8px; cursor: pointer; }
