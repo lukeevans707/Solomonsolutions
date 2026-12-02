@@ -10,6 +10,7 @@ const { getDb, isConfigured } = require('../lib/db');
 const { consumeCaptcha } = require('../lib/captcha');
 const inquiries = require('../lib/inquiries');
 const triage = require('../lib/triage');
+const { loadMap } = require('../lib/impact-map');
 
 const router = express.Router();
 
@@ -36,6 +37,7 @@ function validateInquiry(v) {
   if (!v.name) errors.push('Enter your name.');
   if (!v.email || !/^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(v.email)) errors.push('Enter a valid email address.');
   if (!v.message) errors.push('Write a short message.');
+  if (!v.privacyConsent) errors.push('Agree to the privacy policy.');
   for (const [field, limit, label] of [
     ['interest', 200, 'Interest'], ['orgType', 200, 'Organization type'],
     ['name', 200, 'Name'], ['email', 200, 'Email'], ['phone', 50, 'Phone'],
@@ -57,6 +59,7 @@ function inquiryValues(body) {
   }));
   values.newsletter = b.newsletter === 'yes';
   values.consent = b.consent === 'yes';
+  values.privacyConsent = b.privacyConsent === 'yes';
   return values;
 }
 
@@ -170,9 +173,25 @@ router.get('/impact', async (req, res, next) => {
   }
 });
 
-// The two pages this replaced. Old links and bookmarks land on the right part.
-router.get('/impact-map', (req, res) => res.redirect(301, '/impact'));
+router.get('/impact-map', async (req, res) => {
+  const { locations, mapUnavailable } = await loadMap();
+  res.render('public/impact-map', { title: 'Impact map', active: 'impact', locations, mapUnavailable });
+});
+router.get('/checkout', (req, res) => res.render('public/checkout', { title: 'Checkout', active: 'impact' }));
 router.get('/accountability', (req, res) => res.redirect(301, '/impact#donations'));
+
+const PUBLIC_ORIGIN = `https://${(process.env.CANONICAL_HOST || 'solomonrise.2-03.is404.net').toLowerCase()}`;
+const PUBLIC_PATHS = ['/', '/stories', '/impact', '/impact-map', '/get-involved', '/privacy', '/cookies'];
+
+router.get('/robots.txt', (req, res) => res.type('text/plain').send(
+  `User-agent: *\nDisallow: /admin\nDisallow: /staff\nDisallow: /field\nDisallow: /auth\nDisallow: /checkout\nSitemap: ${PUBLIC_ORIGIN}/sitemap.xml\n`
+));
+router.get('/llms.txt', (req, res) => res.type('text/plain').send(
+  `# Solomon Rise & Care Association\n\n${PUBLIC_PATHS.map((path) => `- ${PUBLIC_ORIGIN}${path}`).join('\n')}\n`
+));
+router.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PUBLIC_PATHS.map((path) => `<url><loc>${PUBLIC_ORIGIN}${path}</loc></url>`).join('')}</urlset>`
+));
 
 
 // Privacy policy. The date is set here rather than in the template so the
@@ -212,7 +231,8 @@ router.post('/get-involved', inquiryLimit, async (req, res) => {
     const saved = {}; // saveInquiry puts the new inquiry's id here
     const result = await db.transaction(async (trx) => {
       if (!await consumeCaptcha(trx, b.altcha)) return 'captcha';
-      return inquiries.saveInquiry(trx, values, saved);
+      const { privacyConsent, ...answers } = values;
+      return inquiries.saveInquiry(trx, answers, saved);
     });
     if (result === 'captcha') {
       return res.status(400).render('public/get-involved', formLocals(values, [

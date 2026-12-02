@@ -1,0 +1,8 @@
+.impact-map > p { max-width: 70ch; margin: 0 0 20px; }
+.impact-map .empty { text-align: left; margin-bottom: 24px; }
+.impact-map-view { height: 360px; max-width: 1000px; margin: 16px 0 24px; background: var(--mist); border: 1px solid var(--line); border-radius: 8px; }
+.impact-map h3 { color: var(--navy); margin: 24px 0 12px; }
+.impact-map-areas { columns: 2 240px; padding-left: 2em; margin: 0 0 24px; }
+.impact-map-areas li { padding: 4px 0; break-inside: avoid; }
+.impact-map-areas li::marker { color: var(--navy); font-weight: bold; }
+@media (min-width: 900px) { .impact-map-view { height: 500px; } }

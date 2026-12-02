@@ -127,7 +127,7 @@ function validateEvent(raw) {
     eventId: typeof input.eventId === 'string' ? input.eventId.toLowerCase() : '',
     baseRevision: input.baseRevision,
     eventType: legacy ? 'visit' : (type ? type.value : ''),
-    date: str(input.date, 10),
+    date: typeof input.date === 'string' ? input.date.trim() : '',
     site: str(input.site, 200),
     contactIds,
     newContacts: cleanNewContacts(input.newContacts),
@@ -161,10 +161,9 @@ function validateEvent(raw) {
   if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date)) || new Date(values.date).toISOString().slice(0, 10) !== values.date) {
     errors.push('Enter the date of the event.');
   } else {
-    // Allow one day ahead: Solomon Islands time is UTC+11, ahead of the server.
-    const tomorrow = new Date(Date.now() + 36 * 3600 * 1000).toISOString().slice(0, 10);
-    if (values.date > tomorrow) errors.push('The event date can\'t be in the future.');
-    if (values.date < '2015-01-01') errors.push('Check the event date.');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (values.date > today) errors.push('The event date can\'t be in the future.');
+    if (values.date < '1900-01-01') errors.push('Check the event date.');
   }
 
   if (values.contactIds.length + values.newContacts.length > MAX_CONTACTS) {
@@ -385,6 +384,7 @@ async function findEntryByClientId(db, clientId) {
 function sniffImage(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { ext: 'jpg', type: 'image/jpeg' };
+  if (buf.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return { ext: 'png', type: 'image/png' };
   if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return { ext: 'webp', type: 'image/webp' };
   return null;
 }

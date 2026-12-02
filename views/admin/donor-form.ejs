@@ -16,14 +16,14 @@
       <div><span>Follow-up</span><b><%= record.needsFollowUp ? 'Needed' : 'Not needed' %></b></div>
     </div>
   <% } %>
-  <form class="formbox form" method="post" action="/admin/donors<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none" novalidate>
+  <form class="formbox form" method="post" action="/admin/donors<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none">
     <div class="grid-2">
       <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="off" value="<%= record.firstName %>"></div>
       <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="off" value="<%= record.lastName %>"></div>
     </div>
     <div class="grid-2">
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="200" autocomplete="off" value="<%= record.email %>"></div>
-      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="off" value="<%= record.phone %>"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" pattern="[ \(\)\-]*[0-9]([ \(\)\-]*[0-9]){0,12}[ \(\)\-]*" aria-describedby="phone-hint" autocomplete="off" value="<%= record.phone %>"><span class="hint" id="phone-hint">Up to 13 digits; spaces, hyphens and parentheses are allowed.</span></div>
     </div>
     <div class="grid-2">
       <div class="field">
@@ -66,5 +66,6 @@
     </section>
   <% } %>
 <% } %>
+<script src="/static/js/phone-input.js" defer></script>
 
 <%- include('../partials/admin-footer') %>

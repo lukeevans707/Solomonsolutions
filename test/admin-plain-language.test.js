@@ -20,7 +20,7 @@ test('inquiry filter remains usable for earlier suggestions when AI is off', asy
     const select = html.match(/<select id="f-triage"[^>]*>[\s\S]*?<\/select>/)[0];
     assert.doesNotMatch(select, /disabled/);
     assert.match(select, /value="spam" selected/);
-    assert.equal(html.includes('New AI triage is off.'), !available);
+    assert.equal(html.includes('AI is unavailable.'), !available);
     assert.equal(select.includes('aria-describedby="triage-unavailable"'), !available);
   }
 });

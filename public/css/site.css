@@ -61,8 +61,9 @@ button, input, select, textarea { font: inherit; }
 .devnote { display: flex; gap: 10px; align-items: flex-start; background: var(--mist); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; font-size: 15px; color: var(--ink); margin-bottom: 20px; }
 
 /* ---------- Public header ---------- */
-.public-body { min-height: 100vh; display: flex; flex-direction: column; }
+.public-body { min-height: 100vh; display: flex; flex-direction: column; font-size: 18px; }
 .public-body > main { flex: 1 0 auto; }
+.public-body :focus-visible { outline-color: var(--blue); box-shadow: 0 0 0 5px #fff; }
 .pnav { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-top: 8px; padding-bottom: 8px; }
 .pnav .mark { margin-right: auto; }
 .pnav .wordmark .w1 { font-size: 19px; }
@@ -81,23 +82,23 @@ button, input, select, textarea { font: inherit; }
 /* ---------- Public: hero + band ---------- */
 .hero img { display: block; width: 100%; height: 260px; object-fit: cover; object-position: 50% 40%; }
 .about-hero img { object-position: 50% 50%; }
-.band { color: var(--navy); display: grid; gap: 20px; padding-top: 32px; padding-bottom: 36px; }
+.band { color: var(--navy); display: grid; gap: 20px; padding-top: 26px; padding-bottom: 29px; }
 .band h1 { font-size: 38px; line-height: 1.08; letter-spacing: -.02em; max-width: 18ch; }
-.band p { font-size: 18px; color: var(--mute); max-width: 52ch; margin-bottom: 18px; }
+.band p { font-size: 19px; color: var(--mute); max-width: 52ch; margin-bottom: 18px; }
 .band .acts { display: flex; gap: 12px; flex-wrap: wrap; }
 .band .btn.ghost { border-color: var(--blue); color: var(--blue); }
 @media (min-width: 900px) {
   .hero img { height: 480px; }
-  .band { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; padding-top: 48px; padding-bottom: 52px; align-items: end; }
+  .band { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; padding-top: 38px; padding-bottom: 42px; align-items: end; }
   .band h1 { font-size: clamp(44px, 4.2vw, 60px); max-width: 16ch; }
 }
 
 /* Page header (non-hero pages) */
-.phead { color: var(--navy); padding-top: 32px; padding-bottom: 36px; }
+.phead { color: var(--navy); padding-top: 26px; padding-bottom: 29px; }
 .phead h1 { font-size: 36px; line-height: 1.1; letter-spacing: -.015em; }
-.phead p { color: var(--mute); font-size: 18px; margin-top: 12px; max-width: 60ch; }
+.phead p { color: var(--mute); font-size: 19px; margin-top: 12px; max-width: 60ch; }
 .phead a { color: var(--blue); }
-@media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 44px; padding-bottom: 48px; } }
+@media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 35px; padding-bottom: 38px; } }
 .phead-compact { padding-top: 20px; padding-bottom: 22px; }
 .phead-compact h1 { font-size: 30px; }
 .phead-compact p { font-size: 16px; margin-top: 6px; }
@@ -135,8 +136,9 @@ body:has(.pillar-dialog[open]) { overflow: hidden; }
 
 
 section.block { padding-top: 48px; padding-bottom: 24px; }
+.public-body section.block { padding-top: 38px; padding-bottom: 20px; }
 .sec-title { font-size: 30px; line-height: 1.1; letter-spacing: -.015em; margin-bottom: 8px; }
-.sec-lead { font-size: 17px; color: var(--mute); max-width: 62ch; margin-bottom: 24px; }
+.sec-lead { font-size: 18px; color: var(--mute); max-width: 62ch; margin-bottom: 24px; }
 .block .empty { border: 0; border-left: 4px solid var(--green); border-radius: 0; padding: 18px 20px; text-align: left; background: var(--mist); }
 @media (min-width: 900px) { .sec-title { font-size: 38px; } }
 
@@ -151,7 +153,7 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 /* Pillar rows (About) */
 .intro { display: grid; gap: 14px; padding-top: 48px; padding-bottom: 24px; }
 .intro h2 { font-size: 30px; line-height: 1.08; letter-spacing: -.015em; }
-.intro p { font-size: 18px; color: var(--mute); max-width: 60ch; }
+.intro p { font-size: 19px; color: var(--mute); max-width: 60ch; }
 .pillar { display: grid; gap: 22px; padding-top: 28px; padding-bottom: 28px; }
 .pillar + .pillar { border-top: 1px solid var(--line); }
 .media img { display: block; width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px; }
@@ -162,7 +164,7 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .ptext h3 { font-size: 28px; line-height: 1.1; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; }
 .ptext h3 i { width: 14px; height: 30px; border-radius: 2px; flex: none; }
 .fact { font-size: 19px; font-weight: 700; color: var(--blue); margin-bottom: 10px; }
-.ptext p { font-size: 17px; color: var(--mute); max-width: 52ch; margin-bottom: 14px; }
+.ptext p { font-size: 18px; color: var(--mute); max-width: 52ch; margin-bottom: 14px; }
 .ptext ul { margin: 0 0 22px; padding-left: 20px; }
 .ptext li { margin: 4px 0; }
 @media (min-width: 900px) {
@@ -290,7 +292,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .errors ul { margin: 6px 0 0; padding-left: 20px; }
 
 /* Public footer */
-.pfoot { background: var(--mist); display: grid; gap: 12px; padding-top: 20px; padding-bottom: 20px; margin-top: 56px; }
+.pfoot { background: var(--mist); display: grid; gap: 12px; padding-top: 20px; padding-bottom: 20px; margin-top: 45px; }
 .pfoot p { font-size: 15px; color: var(--mute); }
 .pfoot .q { font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-size: 21px; font-weight: 800; color: var(--navy); line-height: 1.3; max-width: 24ch; margin-bottom: 8px; }
 .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
@@ -363,6 +365,8 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-directory-head p { color: var(--mute); font-size: 15px; }
 .staff-add > p { margin-bottom: 18px; }
 .staff-add-form { gap: 14px; }
+.staff-add-form .check { align-items: flex-start; }
+.staff-add-form .check input[type=radio] { flex: 0 0 22px; margin: 2px 0 0; }
 .staff-name, .staff-email, .staff-signin-hint { display: block; }
 .staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
 .staff-table td { padding-top: 16px; padding-bottom: 16px; }

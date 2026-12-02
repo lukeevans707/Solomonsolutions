@@ -3,7 +3,11 @@
 
 <div class="ahead">
   <div><h1>Stories</h1></div>
-  <div class="acts"><% if (canManageStories) { %><a class="btn" href="/admin/editor/assist">Draft with AI</a><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div></div>
+  <div class="acts"><% if (canManageStories) { %>
+    <% if (locals.aiStatus && aiStatus.ok) { %><a class="btn" href="/admin/editor/assist">Draft with AI</a><% } else { %><button class="btn" type="button" disabled aria-describedby="ai-unavailable">Draft with AI</button><% } %>
+    <a class="btn solid" href="/admin/editor/new">+ New story</a>
+  <% } %></div></div>
+<% if (canManageStories && (!locals.aiStatus || !aiStatus.ok)) { %><p id="ai-unavailable" class="hint" role="status"><%= locals.aiStatus && aiStatus.reason === 'disabled' ? 'AI drafting is not configured.' : 'AI drafting is temporarily unavailable. Try again later.' %> You can still write a story by hand.</p><% } %>
 
 <% if (unavailable) { %><div class="devnote" role="status">Stories are unavailable because the database is not configured.</div><% } else if (typeof saved !== 'undefined' && saved === '0') { %><div class="devnote" role="status">The story was not saved.</div><% } %>
 <% const waiting = locals.aiDrafts || []; %>

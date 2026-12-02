@@ -17,6 +17,7 @@ test('focuses the first invalid inquiry field and retains entered values', () =>
     [['Enter your name.', 'Enter a valid email address.'], 'name'],
     [['Enter a valid email address.'], 'email'],
     [['Write a short message.'], 'message'],
+    [['Agree to the privacy policy.'], 'privacyConsent'],
     [['Complete the verification again before sending your inquiry.'], 'verification'],
     [['Sorry, your message could not be sent.'], 'inquiry-errors'],
     [['Name must be 200 characters or fewer.'], 'name'],
@@ -29,4 +30,9 @@ test('focuses the first invalid inquiry field and retains entered values', () =>
     assert.match(html, />Please help<\/textarea>/);
   }
   assert.doesNotMatch(render([]), /\bautofocus\b/);
+});
+
+test('preserves privacy agreement after another field fails validation', () => {
+  assert.match(render(['Write a short message.'], { privacyConsent: true }), /id="privacyConsent"[^>]*\bchecked\b/);
+  assert.doesNotMatch(render(['Agree to the privacy policy.']), /id="privacyConsent"[^>]*\bchecked\b/);
 });

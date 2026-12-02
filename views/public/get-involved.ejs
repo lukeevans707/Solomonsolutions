@@ -18,13 +18,14 @@
         'Enter your name.': 'name',
         'Enter a valid email address.': 'email',
         'Write a short message.': 'message',
+        'Agree to the privacy policy.': 'privacyConsent',
         'Complete the verification again before sending your inquiry.': 'verification',
       };
       for (const [label, field, limit] of [['Name', 'name', 200], ['Email', 'email', 200], ['Message', 'message', 5000]]) {
         errorTargets[`${label} must be ${limit} characters or fewer.`] = field;
         errorTargets[`${label} contains an invalid character.`] = field;
       }
-      const firstInvalid = ['name', 'email', 'message', 'verification'].find(field => errors.some(error => errorTargets[error] === field));
+      const firstInvalid = ['name', 'email', 'message', 'privacyConsent', 'verification'].find(field => errors.some(error => errorTargets[error] === field));
       %>
       <% if (errors.length) { %>
         <div id="inquiry-errors" class="errors" role="alert" tabindex="-1" <%- firstInvalid ? '' : 'autofocus' %> style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="#<%= errorTargets[e] || 'inquiry-errors' %>"><%= e %></a></li><% }) %></ul></div>
@@ -37,7 +38,9 @@
         </div>
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required <%- firstInvalid === 'message' ? 'autofocus' : '' %>><%= values.message || '' %></textarea></div>
 
-        <p class="hint">Read our <a href="/privacy">privacy policy</a>.</p>
+        <div class="field">
+          <label class="check" for="privacyConsent"><input id="privacyConsent" name="privacyConsent" type="checkbox" value="yes" required <%- values.privacyConsent ? 'checked' : '' %> <%- firstInvalid === 'privacyConsent' ? 'autofocus' : '' %>> <span>I agree to the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
+        </div>
 
         <div id="verification" class="field" tabindex="-1" <%- firstInvalid === 'verification' ? 'autofocus' : '' %>>
           <span><b>Spam verification</b> <span class="req">*</span></span>

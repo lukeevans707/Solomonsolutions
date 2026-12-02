@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/public-header') %>
-<link rel="stylesheet" href="/static/css/stories.css">
+<link rel="stylesheet" href="/static/css/stories.css?v=<%= assetVersion %>">
 
 <div class="stripe"></div>
 <section class="phead phead-compact wrap">
@@ -14,9 +14,9 @@
   <% } else { %>
     <div class="cards three">
       <% published.forEach(story => { %>
-        <article class="story">
+        <article class="story card">
           <% if (story.photoId) { %><img class="story-card-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>" loading="lazy"><% } %>
-          <div>
+          <div class="body">
             <span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg><%= display.text(story.pillar, 'SRCA') %></span>
             <h3><a href="/stories/<%= story.storyid %>"><%= display.text(story.title, 'Untitled story') %></a></h3>
             <p><%= display.text(story.summary, '') %></p>

@@ -61,10 +61,12 @@
     <div class="form-actions" style="margin-top:12px">
       <% if (aiEnabled) { %>
         <form method="post" action="/admin/inquiries/<%= inquiry.id %>/reply/draft"><button class="btn <%= draft || approved.length ? '' : 'solid' %>" type="submit" name="mode" value="ai"><%= draft ? 'Draft again with AI (replaces this draft)' : approved.length ? 'Draft another reply with AI' : 'Draft a reply with AI' %></button></form>
+      <% } else { %>
+        <span tabindex="0" title="AI is unavailable. Write a reply by hand." aria-describedby="reply-ai-unavailable"><button class="btn" type="button" disabled>Draft a reply with AI</button></span>
       <% } %>
       <% if (!draft) { %><form method="post" action="/admin/inquiries/<%= inquiry.id %>/reply/draft"><button class="btn" type="submit" name="mode" value="blank">Write one by hand</button></form><% } %>
     </div>
-    <% if (!aiEnabled) { %><p class="hint" style="margin-top:8px"><%= replyExplain('disabled') %></p><% } %>
+    <% if (!aiEnabled) { %><p id="reply-ai-unavailable" class="hint" style="margin-top:8px">AI is unavailable. <%= replyExplain(aiReason) %></p><% } %>
   <% } else if (!draft && !approved.length) { %>
     <p class="hint">No reply has been drafted yet.</p>
   <% } %>

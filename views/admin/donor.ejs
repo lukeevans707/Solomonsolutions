@@ -31,9 +31,9 @@
         <section class="aside-box" aria-labelledby="gift-h" style="margin-bottom:20px">
           <h2 id="gift-h" class="section-title">Record a gift</h2>
           <%- include('_form-errors', { errors: giftErrors }) %>
-          <form class="form" method="post" action="/admin/donors/<%= record.id %>/gifts" novalidate>
+          <form class="form" method="post" action="/admin/donors/<%= record.id %>/gifts">
             <div class="grid-2">
-              <div class="field"><label for="gift-date">Date received <span class="req">*</span></label><input id="gift-date" name="date" type="date" required max="<%= today %>" value="<%= giftValues.date %>"></div>
+              <div class="field"><label for="gift-date">Date received <span class="req">*</span></label><input id="gift-date" name="date" type="date" required min="1900-01-01" max="<%= today %>" value="<%= giftValues.date %>"></div>
               <div class="field"><label for="gift-amount">Amount (USD) <span class="req">*</span></label><input id="gift-amount" name="amount" type="text" inputmode="decimal" required autocomplete="off" placeholder="250.00" value="<%= giftValues.amount %>"></div>
             </div>
             <div class="field"><label for="gift-note">Note</label><input id="gift-note" name="note" type="text" maxlength="300" autocomplete="off" value="<%= giftValues.note %>"><span class="hint">Optional: how it arrived, or what it's for.</span></div>
@@ -45,7 +45,7 @@
 
       <section aria-labelledby="gifts-h">
         <h2 id="gifts-h" class="section-title">Giving history</h2>
-        <% if (staffUser.role === 'admin') { %><p><a href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
+        <% if (locals.canApproveDonors) { %><p><a href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
         <% const gifts = display.list(record.donations); %>
         <% if (!gifts.length) { %>
           <div class="empty"><strong>No gifts recorded yet</strong><%= canManageDonors ? 'Record the first one above.' : 'Gifts recorded by staff will appear here.' %></div>

@@ -1,0 +1,46 @@
+<%- include('../partials/head', { title, extraHead: '<link rel="stylesheet" href="/static/css/impact-map.css?v=' + assetVersion + '">' }) %>
+<%- include('../partials/public-header') %>
+
+<%
+  // Group projects at the same rounded location into one accessible marker.
+  const areas = new Map();
+  locations.forEach(({ lat, lng, title }) => {
+    const y = lat;
+    const x = lng;
+    const key = `${y},${x}`;
+    if (!areas.has(key)) areas.set(key, { lat: y, lng: x, titles: new Set() });
+    areas.get(key).titles.add(title || 'Unnamed project');
+  });
+  const mapAreas = Array.from(areas.values());
+%>
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Where we work</h1>
+  <p>Explore approved SRCA project locations across the Solomon Islands.</p>
+</section>
+<section class="block wrap impact-map" aria-labelledby="map-heading">
+  <h2 class="sec-title" id="map-heading">Project locations</h2>
+  <p>Locations are rounded to protect privacy. Markers show approximate areas, not exact addresses. Projects at the same location share a marker.</p>
+  <% if (mapUnavailable) { %>
+    <div class="empty" role="status">Project locations are temporarily unavailable. Please check back soon.</div>
+  <% } else { %>
+    <p>The interactive map loads map software from unpkg and map tiles from OpenStreetMap. These providers receive your IP address when you load it.</p>
+    <button class="btn" type="button" id="load-impact-map" hidden>Load interactive map</button>
+    <p id="impact-map-status" role="status"></p>
+    <div id="impact-map" class="impact-map-view" role="region" aria-label="Interactive map of approximate project locations" hidden></div>
+    <noscript><p>JavaScript is needed for the interactive map.</p></noscript>
+    <% if (mapAreas.length) { %>
+    <h3>Projects by area</h3>
+    <ol class="impact-map-areas">
+      <% mapAreas.forEach((area) => { %>
+        <li data-lat="<%= area.lat %>" data-lng="<%= area.lng %>"><%= Array.from(area.titles).join(', ') %></li>
+      <% }) %>
+    </ol>
+    <% } else { %>
+    <div class="empty">Approved project locations will appear here when available.</div>
+    <% } %>
+  <% } %>
+  <p><a class="back-link" href="/impact">Back to impact</a></p>
+</section>
+<script src="/static/js/impact-map.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/public-footer') %>

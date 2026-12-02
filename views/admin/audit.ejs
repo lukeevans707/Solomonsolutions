@@ -43,7 +43,8 @@
           <tr><td class="empty-row" colspan="4"><strong>No events found</strong>Try another search or event type.</td></tr>
         <% } %>
         <% rows.forEach(e => {
-             const name = [e.stafffirstname, e.stafflastname].filter(Boolean).join(' '); %>
+             const name = [e.stafffirstname, e.stafflastname].filter(Boolean).join(' ');
+             const targetName = [e.beneficiaryfirstname, e.beneficiarylastname].filter(Boolean).join(' ').trim(); %>
           <tr>
             <td class="audit-when"><%= display.dateTime(e.auditat) %></td>
             <td>
@@ -52,7 +53,7 @@
             </td>
             <td>
               <%= display.text(e.auditmessage, actionLabel(e.auditaction)) %>
-              <br><small style="color:var(--mute)"><%= actionLabel(e.auditaction) %><% if (e.targettype) { %> · <%= e.targettype %> <%= display.text(e.targetid, '') %><% } %><% if (e.ipaddress) { %> · IP <%= e.ipaddress %><% } %></small>
+              <br><small style="color:var(--mute)"><%= actionLabel(e.auditaction) %><% if (e.targettype) { %> · <%= e.targettype %> <%= display.text(targetName || e.targetid, '') %><% } %><% if (e.ipaddress) { %> · IP <%= e.ipaddress %><% } %></small>
             </td>
             <td class="audit-result">
               <% if (e.auditoutcome === 'success') { %>

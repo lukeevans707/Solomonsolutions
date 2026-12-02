@@ -25,11 +25,12 @@
   var legacyChecks = [];
 
   function today() {
-    var now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   }
   if (!dateInput.value) dateInput.value = today();
   dateInput.max = today();
+  dateInput.addEventListener('focus', function () { dateInput.max = today(); });
+  dateInput.addEventListener('invalid', function () { dateInput.max = today(); });
 
   // ---------- Show the checklist that goes with the event type ----------
   function chosenType() {
@@ -361,7 +362,7 @@
     var errors = [];
     if (!v.eventType) errors.push('Choose what kind of event this was.');
     if (!v.date) errors.push('Enter the date of the event.');
-    else if (v.date > today()) errors.push('The date can\'t be in the future.');
+    else if (v.date < '1900-01-01' || v.date > today()) errors.push('Enter a date from 1900 through today.');
     var left = 0;
     form.querySelectorAll('[data-checklist-for]:not([hidden]) .q').forEach(function (q) {
       if (!q.querySelector('input:checked')) left += 1;
@@ -383,6 +384,7 @@
   }
 
   form.addEventListener('submit', function (e) {
+    dateInput.max = today();
     e.preventDefault();
     if (document.getElementById('save-btn').disabled) return;
     var v = readForm();

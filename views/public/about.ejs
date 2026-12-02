@@ -1,8 +1,11 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/public-header') %>
+<link rel="stylesheet" href="/static/css/home-layout.css?v=<%= assetVersion %>">
 
-<% const hero = siteImage('home.hero', { src: '/static/img/officers.webp', alt: 'SRCA team members together in Honiara' }); %>
-<div class="hero about-hero"><img data-site-image="home.hero" data-original-src="/static/img/officers.webp" data-original-alt="SRCA team members together in Honiara" src="<%= hero.src %>" alt="<%= hero.alt %>" width="1440" height="605"></div>
+<div class="home-layout">
+
+<% const hero = siteImage('home.hero', { src: '/static/img/hero.webp', alt: 'SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach' }); %>
+<div class="hero about-hero"><img data-site-image="home.hero" data-original-src="/static/img/hero.webp" data-original-alt="SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach" src="<%= hero.src %>" alt="<%= hero.alt %>" width="1440" height="605"></div>
 <div class="stripe"></div>
 <section class="band wrap">
   <h1 data-site-text="about.heading"><%= siteText('about.heading') %></h1>
@@ -75,6 +78,7 @@
     </div>
   <% } %>
 </section>
+</div>
 
 <script src="/static/js/pillar-popup.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/public-footer') %>

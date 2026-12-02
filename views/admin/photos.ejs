@@ -6,9 +6,11 @@
 <% } else { %>
 <form class="photo-upload" action="/admin/photos/upload" method="post" enctype="multipart/form-data">
   <input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>">
-  <label for="image">Add a JPEG or WebP photo, up to 3 MB</label>
-  <div><input id="image" name="image" type="file" accept="image/jpeg,image/webp" required><button type="submit">Upload photo</button></div>
-  <p>After upload, review and record consent before using the photo.</p>
+  <label for="image">Add a JPEG, PNG or WebP photo, up to 3 MB</label>
+  <div class="photo-drop"><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-upload-hint" required><button type="submit">Upload photo</button></div>
+  <p id="photo-upload-hint">Choose a file or drop it here. After upload, review and record consent before using the photo.</p>
+  <progress class="photo-progress" max="100" value="0" aria-label="Photo upload progress" hidden></progress>
+  <p class="photo-upload-status" role="status" aria-live="polite"></p>
 </form>
 <% if (!rows.length) { %><div class="empty">No <%= picker ? 'approved ' : '' %>photos yet. Upload a photo or review a field photo.</div><% } else { %>
 <ul class="photo-grid">
@@ -24,4 +26,4 @@
   <a href="/admin/photos/<%= photo.id %><%= picker ? '?picker=1' : '' %>">Review photo</a></div>
 </li><% }) %></ul><% } %>
 <% } %>
-<% if (picker) { %><script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>
+<script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script><% if (picker) { %></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>

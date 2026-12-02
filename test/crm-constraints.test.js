@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const crm = require('../lib/crm');
+const { roleAllows } = require('../lib/admin-access');
+
+test('editor can manage CRM but cannot approve corrections or export donors', () => {
+  for (const permission of ['contacts:write', 'donors:write', 'inquiries:write']) {
+    assert.equal(roleAllows('editor', permission), true);
+    assert.equal(roleAllows('viewer', permission), false);
+  }
+  for (const permission of ['donors:approve', 'donors:export', 'field-conflicts:review']) {
+    assert.equal(roleAllows('editor', permission), false);
+    assert.equal(roleAllows('admin', permission), true);
+  }
+});
+
+test('contact and donor phones enforce digits and formatting without truncating old values', () => {
+  for (const validate of [crm.validateContact, crm.validateDonor]) {
+    for (const phone of ['', '1234567890123', '(123) 456-7890123']) {
+      assert.deepEqual(validate({ firstName: 'A', phone }).errors, []);
+    }
+    for (const phone of ['12345678901234', '+123', '123.456', '---', '123\n']) {
+      const result = validate({ firstName: 'A', phone });
+      assert.ok(result.errors.length, phone);
+      assert.equal(result.values.phone, phone);
+    }
+    const old = '+1234567890123456789012345678901234567890';
+    assert.equal(validate({ firstName: 'A', phone: old }).values.phone, old);
+  }
+});
+
+test('birth and gift dates accept 1900 through Honiara today only', () => {
+  const today = crm.honiaraToday();
+  for (const date of ['1900-01-01', '2000-02-29', today]) {
+    assert.deepEqual(crm.validateContact({ firstName: 'A', birthdate: date }).errors, []);
+    assert.deepEqual(crm.validateGift({ date, amount: '1' }).errors, []);
+  }
+  for (const date of ['1899-12-31', '1900-02-29', '2100-01-01', '2000-01-01extra']) {
+    assert.ok(crm.validateContact({ firstName: 'A', birthdate: date }).errors.length, date);
+    assert.ok(crm.validateGift({ date, amount: '1' }).errors.length, date);
+  }
+  assert.equal(crm.contactForm({ beneficiarybirthdate: '1899-12-31', beneficiaryphone: '+123' }).phone, '+123');
+  assert.equal(crm.contactForm({ beneficiarybirthdate: '1899-12-31' }).birthdate, '1899-12-31');
+  assert.equal(crm.donorForm({ donorphone: '+123' }).phone, '+123');
+});
+
+test('phone input filters pasted characters and limits digits', () => {
+  let onInput;
+  const input = { value: '+(123) 456-78901234x', selectionStart: 21, addEventListener: (_, fn) => { onInput = fn; }, setSelectionRange: () => {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public/js/phone-input.js'), 'utf8'), {
+    document: { querySelectorAll: () => [input] },
+  });
+  assert.equal(input.value, '+(123) 456-78901234x');
+  onInput();
+  assert.equal(input.value, '(123) 456-7890123');
+});

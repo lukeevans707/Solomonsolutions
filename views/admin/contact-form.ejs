@@ -8,20 +8,19 @@
 <% } else { %>
   <%- include('_flash') %>
   <%- include('_form-errors') %>
-  <form class="formbox form" method="post" action="/admin/contacts<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none" novalidate>
+  <form class="formbox form" method="post" action="/admin/contacts<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none">
     <div class="grid-2">
       <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="off" value="<%= record.firstName %>"></div>
       <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="off" value="<%= record.lastName %>"></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label for="birthdate">Birth date</label><input id="birthdate" name="birthdate" type="date" value="<%= record.birthdate %>"></div>
+      <div class="field"><label for="birthdate">Birth date</label><input id="birthdate" name="birthdate" type="date" min="1900-01-01" max="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Guadalcanal' }) %>" value="<%= record.birthdate %>"></div>
       <div class="field"><label for="address">Village or address</label><input id="address" name="address" type="text" maxlength="200" autocomplete="off" value="<%= record.address %>"></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="off" value="<%= record.phone %>"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" pattern="[ \(\)\-]*[0-9]([ \(\)\-]*[0-9]){0,12}[ \(\)\-]*" aria-describedby="phone-hint" autocomplete="off" value="<%= record.phone %>"><span class="hint" id="phone-hint">Up to 13 digits; spaces, hyphens and parentheses are allowed.</span></div>
       <div class="field"><label for="messenger">Messenger name</label><input id="messenger" name="messenger" type="text" maxlength="120" autocomplete="off" value="<%= record.messenger %>"></div>
     </div>
-    <p class="hint">Beneficiaries can't be deleted. Correct the details here instead.</p>
     <div class="form-actions">
       <button class="btn solid" type="submit"><%= mode === 'add' ? 'Add beneficiary' : 'Save changes' %></button>
       <a class="btn" href="/admin/contacts">Cancel</a>
@@ -52,5 +51,6 @@
     </section>
   <% } %>
 <% } %>
+<script src="/static/js/phone-input.js" defer></script>
 
 <%- include('../partials/admin-footer') %>

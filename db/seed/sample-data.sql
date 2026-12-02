@@ -98,7 +98,8 @@ FROM (VALUES
   ('HER Project - Makira',                     'john.toata@sample.srca.test',  '2026-11-04', 'Kirakira, Makira',          'Planning visit with World Vision and the women''s group.',                    false, 'approved', 260.00,  '5a3e0000-0000-4000-8000-000000000019', -10.45230, 161.91870, false)
 ) AS v(proj, agent, d, loc, note, photo, status, spend, cid, lat, lng, story)
 JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample]'
-JOIN Staff s ON s.StaffEmail = v.agent;
+JOIN Staff s ON s.StaffEmail = v.agent
+ON CONFLICT (FieldEntryClientID) DO NOTHING;
 
 -- First visits: the assessment each family had before SRCA's work started,
 -- so the Impact page can compare first and latest checks. Client IDs end in
@@ -123,7 +124,8 @@ FROM (VALUES
   ('School fees - Malaita',     'peter.ramo@sample.srca.test',  '2026-08-07', 'Malu''u, Malaita',       'Assessment: enrolled and attending; needs books.',             '5a3e0000-0000-4000-8000-00000000010c', -8.36210, 160.63120)
 ) AS v(proj, agent, d, loc, note, cid, lat, lng)
 JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample]'
-JOIN Staff s ON s.StaffEmail = v.agent;
+JOIN Staff s ON s.StaffEmail = v.agent
+ON CONFLICT (FieldEntryClientID) DO NOTHING;
 
 -- First-visit answers: "yes" only for the items listed, "no" for the rest.
 INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
@@ -143,7 +145,8 @@ FROM (VALUES
   ('5a3e0000-0000-4000-8000-00000000010c', 'Schooling', ARRAY['school_enrolled', 'school_fees_paid', 'school_attending', 'school_safe_travel'])
 ) AS v(cid, list, yes)
 JOIN FieldEntry f ON f.FieldEntryClientID = v.cid::uuid
-JOIN ChecklistItem c ON c.ChecklistName = v.list;
+JOIN ChecklistItem c ON c.ChecklistName = v.list
+ON CONFLICT DO NOTHING;
 
 -- Checklist answers for the later WASH and school visits (mostly "yes", a
 -- few "no" so reports have something to show).
@@ -155,7 +158,8 @@ JOIN Project p ON p.ProjectID = f.ProjectID
 JOIN ChecklistItem c ON c.ChecklistName = CASE WHEN p.ProjectName LIKE 'WASH%' THEN 'WASH'
                                                WHEN p.ProjectName LIKE 'School fees%' THEN 'Schooling' END
 WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
-  AND f.FieldEntryClientID::text NOT LIKE '5a3e0000-0000-4000-8000-0000000001__';
+  AND f.FieldEntryClientID::text NOT LIKE '5a3e0000-0000-4000-8000-0000000001__'
+ON CONFLICT DO NOTHING;
 
 -- Link families to the visits at their homes.
 INSERT INTO FieldEntryBeneficiary (FieldEntryID, BeneficiaryID)
@@ -165,6 +169,39 @@ JOIN Beneficiary b ON b.BeneficiaryAddress LIKE split_part(f.FieldEntryLocation,
 WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
   AND b.BeneficiaryAddress LIKE '%[sample]'
 ON CONFLICT DO NOTHING;
+
+-- Two offline edits of one synthetic visit. No coordinates or consent: even a
+-- resolved version cannot appear on the public map.
+CREATE TEMP TABLE new_sample_conflict ON COMMIT DROP AS
+WITH inserted AS (
+  INSERT INTO field_event (event_id, revision, conflicted)
+  VALUES ('5a3e0000-0000-4000-8000-000000000200', 1, true)
+  ON CONFLICT DO NOTHING RETURNING event_id
+)
+SELECT event_id FROM inserted;
+
+INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType,
+                        FieldEntryNotes, FieldEntryReviewStatus, FieldEntryClientID, event_id,
+                        base_revision, submitted_conflict, FieldEntryRecordedAt)
+SELECT p.ProjectID, s.StaffID, '2026-11-25', 'Sample record — Auki, Malaita', 'visit',
+       v.note, 'conflict', v.client_id::uuid, c.event_id, v.base_revision, v.submitted,
+       '2026-11-25 10:30+11'::timestamptz
+FROM new_sample_conflict c
+CROSS JOIN (VALUES
+  ('5a3e0000-0000-4000-8000-000000000201', 'Sample visit: tank delivered; installation still needed.', 0, false),
+  ('5a3e0000-0000-4000-8000-000000000202', 'Sample visit: tank delivered and installed; tap needs repair.', 0, true)
+) AS v(client_id, note, base_revision, submitted)
+CROSS JOIN LATERAL (SELECT ProjectID FROM Project WHERE ProjectName = 'WASH stations - Malaita' AND ProjectDescription LIKE '%[sample]' ORDER BY ProjectID DESC LIMIT 1) p
+CROSS JOIN LATERAL (SELECT StaffID FROM Staff WHERE StaffEmail = 'peter.ramo@sample.srca.test' ORDER BY StaffID DESC LIMIT 1) s;
+
+UPDATE field_event e SET head_entry_id = f.FieldEntryID
+FROM FieldEntry f, new_sample_conflict c
+WHERE e.event_id = c.event_id AND f.event_id = c.event_id
+  AND f.FieldEntryClientID = '5a3e0000-0000-4000-8000-000000000201';
+
+INSERT INTO field_event_revision (event_id, revision, fieldentryid)
+SELECT e.event_id, e.revision, e.head_entry_id FROM field_event e JOIN new_sample_conflict c USING (event_id);
+DROP TABLE new_sample_conflict;
 
 -- ---------------------------------------------------------------------------
 -- Donors and donations (amounts in USD)

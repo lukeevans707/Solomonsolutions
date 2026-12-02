@@ -5,6 +5,7 @@
 <div class="ahead"><div><h1><%= title %></h1></div></div>
 <% if (errors.length) { %><div class="story-errors" role="alert"><strong>Action not completed</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
 <% const aiDraft = locals.aiDraft; %>
+<% const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); %>
 <% if (aiDraft) { %>
   <div class="devnote" role="note" style="margin-bottom:16px"><span><b>This story was first written by an AI from your notes.</b> It can be wrong. Read every line against your notes before you publish.
     <% if (aiDraft.warnings.numbers.length) { %><br><b>Numbers, links or emails not in your notes:</b> <% aiDraft.warnings.numbers.forEach(n => { %><code><%= n %></code> <% }) %><% } %>
@@ -16,7 +17,7 @@
   <section><h2>Story details</h2>
     <div class="grid-2">
       <div class="field"><label for="title">Title <span class="req">*</span></label><input id="title" name="title" type="text" required maxlength="200" value="<%= post.title || '' %>"></div>
-      <div class="field"><label for="pillar">Pillar <span class="req">*</span></label><select id="pillar" name="pillar" required><option value="" disabled <%= !post.pillar ? 'selected' : '' %>>Choose a pillar</option><% pillars.forEach(x => { %><option value="<%= x %>" <%= post.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
+      <div class="field"><label for="pillar">Pillar <span class="req">*</span></label><select id="pillar" name="pillar" required><option value="" <%= !post.pillar ? 'selected' : '' %>>Choose a pillar</option><% pillars.forEach(x => { %><option value="<%= x %>" <%= post.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
     </div>
     <div class="field"><label for="summary">Short summary <span class="req">*</span></label><span class="hint" id="summary-hint">One or two sentences for the stories page.</span><textarea id="summary" name="summary" rows="3" required maxlength="500" aria-describedby="summary-hint"><%= post.summary || '' %></textarea></div>
     <div class="field"><label for="body">Story <span class="req">*</span></label><textarea id="body" name="body" required maxlength="50000" rows="10"><%= post.body || '' %></textarea></div>
@@ -38,16 +39,16 @@
     <iframe id="story-photo-picker" title="Photo library"></iframe>
   </dialog>
   <fieldset class="story-consent"><legend>Permission to publish</legend><p>Record permission from the person who shared this story. If it includes a child, also record their parent or guardian's permission.</p>
-    <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" required value="<%= post.consentDate || '' %>"></div></div>
+    <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" min="1900-01-01" max="<%= today %>" required value="<%= post.consentDate || '' %>"></div></div>
     <fieldset class="story-choice"><legend>Does this story include a child? <span class="req">*</span></legend><div class="story-options"><label><input type="radio" name="child" value="yes" required <%= post.child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="child" value="no" required <%= post.child === 'no' ? 'checked' : '' %>> No</label></div></fieldset>
-    <div class="grid-2"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
+    <div class="grid-2" id="guardian-fields"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" min="1900-01-01" max="<%= today %>" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
     <% if (aiDraft) { %>
       <input type="hidden" name="draftId" value="<%= aiDraft.id %>">
       <label class="story-confirm"><input type="checkbox" name="aiChecked" value="yes" required><span>I read this story against my notes and checked every fact. The AI wrote the first draft.</span></label>
     <% } %>
     <label class="story-confirm"><input type="checkbox" name="consentConfirmed" value="yes" required <%= post.consentConfirmed === 'yes' ? 'checked' : '' %>><span>I confirm that permission to publish this story has been given<%= post.child === 'yes' ? ', including by a parent or guardian' : '' %>.</span></label>
   </fieldset>
-  <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately.</p>
+  <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><% if (!aiDraft && post.status !== 'published' && post.status !== 'withdrawn') { %><button class="btn" type="submit" name="action" value="draft" formnovalidate onclick="for (const input of this.form.querySelectorAll('input[type=date]')) { if (input.validity.badInput || input.validity.rangeUnderflow || input.validity.rangeOverflow) { input.reportValidity(); return false; } }">Save draft</button><% } %><button class="btn solid" type="submit" name="action" value="publish">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately.</p>
 </form>
 <% if (post.id && (post.status === 'published' || post.status === 'draft')) { %>
   <form class="formbox form" method="post" action="/admin/editor/<%= post.id %>/<%= post.status === 'published' ? 'unpublish' : 'delete' %>">

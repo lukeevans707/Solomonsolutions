@@ -5,11 +5,11 @@
 <p>The gift will not change until an administrator approves this request.</p>
 <p>Recorded: <%= display.date(gift.date, 'No date') %> · <%= display.money(gift.amount, 'USD', 'No amount', 2) %> · <%= display.text(gift.note, 'No note') %></p>
 <%- include('_form-errors', { errors }) %>
-<form class="form" method="post" action="/admin/donor-corrections/new/<%= gift.donorid %>/<%= gift.id %>" novalidate>
+<form class="form" method="post" action="/admin/donor-corrections/new/<%= gift.donorid %>/<%= gift.id %>">
   <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
   <input type="hidden" name="original" value="<%= original %>">
   <div class="grid-2">
-    <div class="field"><label for="date">Correct date <span class="req">*</span></label><input id="date" type="date" name="date" required max="<%= today %>" value="<%= values.date %>"></div>
+    <div class="field"><label for="date">Correct date <span class="req">*</span></label><input id="date" type="date" name="date" required min="1900-01-01" max="<%= today %>" value="<%= values.date %>"></div>
     <div class="field"><label for="amount">Correct amount (USD) <span class="req">*</span></label><input id="amount" name="amount" inputmode="decimal" required value="<%= values.amount %>"></div>
   </div>
   <div class="field"><label for="note">Correct note</label><input id="note" name="note" maxlength="300" value="<%= values.note %>"></div>
