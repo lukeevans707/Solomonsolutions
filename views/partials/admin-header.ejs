@@ -2,7 +2,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
 <% const u = currentUser;
-   const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['editor','/admin/editor','Editor']];
+   const navItems = [['contacts','/admin/contacts','Contacts'],['donors','/admin/donors','Donors'],['inquiries','/admin/inquiries','Inquiries'],['editor','/admin/editor','Editor']];
    if (u && u.role === 'admin') navItems.push(['staff','/admin/staff','Staff access'], ['audit','/admin/audit','Audit log']); %>
 <header class="atop wrap">
   <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>

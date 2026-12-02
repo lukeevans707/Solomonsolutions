@@ -1,0 +1,56 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<p><a class="back-link" href="/admin/contacts">&larr; All contacts</a></p>
+<div class="ahead"><div><h1><%= title %></h1></div></div>
+<% if (!record) { %>
+  <div class="empty"><strong>Contact not found</strong>That contact doesn't exist, or the database isn't connected.</div>
+<% } else { %>
+  <%- include('_flash') %>
+  <%- include('_form-errors') %>
+  <form class="formbox form" method="post" action="/admin/contacts<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none" novalidate>
+    <div class="grid-2">
+      <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="off" value="<%= record.firstName %>"></div>
+      <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="off" value="<%= record.lastName %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="birthdate">Birth date</label><input id="birthdate" name="birthdate" type="date" value="<%= record.birthdate %>"></div>
+      <div class="field"><label for="address">Village or address</label><input id="address" name="address" type="text" maxlength="200" autocomplete="off" value="<%= record.address %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="off" value="<%= record.phone %>"></div>
+      <div class="field"><label for="messenger">Messenger name</label><input id="messenger" name="messenger" type="text" maxlength="120" autocomplete="off" value="<%= record.messenger %>"></div>
+    </div>
+    <p class="hint">Contacts can't be deleted. Correct the details here instead.</p>
+    <div class="form-actions">
+      <button class="btn solid" type="submit"><%= mode === 'add' ? 'Add contact' : 'Save changes' %></button>
+      <a class="btn" href="/admin/contacts">Cancel</a>
+    </div>
+  </form>
+
+  <% if (mode === 'edit') { %>
+    <section style="margin-top:28px" aria-labelledby="ev-h">
+      <h2 id="ev-h" class="section-title">Field events</h2>
+      <% const evs = display.list(record.events); %>
+      <% if (!evs.length) { %>
+        <p class="hint">No field events with this person yet.</p>
+      <% } else { %>
+        <div class="tablebox"><table class="crm-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">Review</th></tr></thead>
+          <tbody>
+            <% evs.forEach(e => { %>
+              <tr>
+                <td class="crm-main"><b><%= display.date(e.date) %></b></td>
+                <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(eventTypeLabel(e.type), '—') %></td>
+                <td><span class="crm-label" aria-hidden="true">Place</span><%= display.text(e.place, '—') %></td>
+                <td><span class="crm-label" aria-hidden="true">Review</span><span class="chip <%= e.status === 'approved' ? 'ok' : 'rev' %>"><%= e.status === 'approved' ? 'Approved' : e.status === 'rejected' ? 'Rejected' : 'Pending review' %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </section>
+  <% } %>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

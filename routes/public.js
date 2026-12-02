@@ -5,6 +5,8 @@ const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
 const auth = require('../lib/auth');
 const cookies = require('../lib/cookies');
+const { getDb } = require('../lib/db');
+const inquiries = require('../lib/inquiries');
 
 const router = express.Router();
 
@@ -154,7 +156,7 @@ router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', formLocals({ interest, orgType }, []));
 });
 
-router.post('/get-involved', (req, res) => {
+router.post('/get-involved', async (req, res) => {
   const b = req.body;
   const values = {
     interest: b.interest || '',
@@ -177,9 +179,22 @@ router.post('/get-involved', (req, res) => {
   // Remember the visitor's choices for next time (no name, email or message).
   cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
 
-  // TODO(database): insert the inquiry and match the contact by email,
-  // then send the SES auto-reply and notify the assigned staff member.
-  // Nothing is stored yet; this only confirms the form validates.
+  // Store it for staff (admin portal → Inquiries).
+  // TODO(email): send the SES auto-reply and notify staff.
+  const dbp = getDb();
+  if (dbp) {
+    try {
+      await inquiries.saveInquiry(await dbp, values);
+    } catch (err) {
+      // Never pretend it was sent: show the form again, with their message kept.
+      console.error('Saving an inquiry failed:', err.message);
+      return res.status(503).render('public/get-involved', formLocals(values, [
+        `Sorry, your message couldn't be sent just now. Please try again in a few minutes, or email us at ${content.contact.email}.`,
+      ]));
+    }
+  } else {
+    console.warn('Inquiry not stored: no database configured (local development).');
+  }
   res.render('public/inquiry-thanks', { title: 'Thank you', active: 'inquire', name: values.name });
 });
 

@@ -1,0 +1,42 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<div class="ahead"><div><h1>Inquiries</h1><p class="hint">Messages from the website's Get involved form.</p></div></div>
+
+<%- include('_flash') %>
+
+<% const qs = q ? '&q=' + encodeURIComponent(q) : ''; %>
+<div class="tools">
+  <nav class="seg" aria-label="Filter inquiries">
+    <% [['new','New'],['replied','Replied'],['closed','Closed'],['all','All']].forEach(([v, label]) => { %>
+      <a href="/admin/inquiries?view=<%= v %><%= qs %>" class="<%= view === v ? 'on' : '' %>" <%- view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
+    <% }) %>
+  </nav>
+  <form method="get" action="/admin/inquiries" role="search" style="flex:1;min-width:220px">
+    <input type="hidden" name="view" value="<%= view %>">
+    <label class="search"><span class="sr-only">Search inquiries (press Enter)</span><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input type="search" name="q" value="<%= q %>" placeholder="Search name, email or message" enterkeyhint="search"></label>
+  </form>
+</div>
+
+<div class="tablebox">
+  <table class="crm-table">
+    <thead><tr><th scope="col">From</th><th scope="col">Interested in</th><th scope="col">Message</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      <% if (inquiries.length === 0) { %>
+        <tr><td class="empty-row" colspan="5"><strong><%= q ? 'No matching inquiries' : view === 'new' ? 'No new inquiries' : 'No inquiries here' %></strong><%= view === 'new' && !q ? 'You\'re all caught up.' : 'Try another filter.' %></td></tr>
+      <% } %>
+      <% inquiries.forEach(i => { %>
+        <tr>
+          <td class="crm-main"><a href="/admin/inquiries/<%= i.id %>"><b><%= display.text(i.name, i.email || 'No name') %></b></a><% if (i.organization) { %><small><%= i.organization %></small><% } %></td>
+          <td><span class="crm-label" aria-hidden="true">Interested in</span><%= display.text(i.interestLabel, '—') %></td>
+          <td class="crm-msg"><span class="crm-label" aria-hidden="true">Message</span><%= i.message && i.message.length > 140 ? i.message.slice(0, 140) + '…' : display.text(i.message, '—') %></td>
+          <td><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.date) %></td>
+          <td><span class="crm-label" aria-hidden="true">Status</span><span class="chip <%= i.status === 'new' ? 'info' : 'ok' %>"><%= i.statusLabel %></span></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% if (more) { %><p class="hint" style="margin-top:10px">Showing the newest <%= inquiries.length %>. Search to find older ones.</p><% } %>
+
+<%- include('../partials/admin-footer') %>

@@ -48,8 +48,18 @@ CREATE TABLE Inquiry (
     InquiryDate DATE,
     InquiryFirstName TEXT,
     InquiryLastName TEXT,
-    InquiryPhone TEXT
+    InquiryPhone TEXT,
+    -- Added by migration 005 (Get involved form details and reply tracking).
+    InquiryInterest TEXT,
+    InquiryOrgType TEXT,
+    InquiryOrganization TEXT,
+    InquiryNewsletterOptIn BOOLEAN NOT NULL DEFAULT FALSE,
+    InquiryContactConsent BOOLEAN NOT NULL DEFAULT FALSE,
+    InquiryReceivedAt TIMESTAMPTZ DEFAULT now(),
+    InquiryStatus TEXT NOT NULL DEFAULT 'new',
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed'))
 );
+CREATE INDEX inquiry_status_idx ON Inquiry (InquiryStatus, InquiryDate DESC);
 
 CREATE TABLE Beneficiary (
     BeneficiaryID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

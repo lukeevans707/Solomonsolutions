@@ -1,0 +1,6 @@
+<% if (errors && errors.length) { %>
+  <div class="errors" role="alert" tabindex="-1" id="form-errors" style="margin-bottom:18px">
+    <b>Please fix the following:</b>
+    <ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
+  </div>
+<% } %>
