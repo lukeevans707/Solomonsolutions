@@ -1,15 +1,4 @@
 </main>
-<script>
-  // Close the account menu on Escape or a tap outside it. Without JavaScript
-  // it still opens and closes by tapping the initials.
-  (function () {
-    var menu = document.querySelector('.acct');
-    if (!menu) return;
-    document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
-    });
-  })();
-</script>
+<script src="/static/js/drawer.js" defer></script>
 </body>
 </html>
