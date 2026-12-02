@@ -1,10 +1,14 @@
 // Public website routes: donors, funders, partners and the staff login entry.
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
 const database = require('../lib/database');
 const { loadAccountability } = require('../lib/accountability');
 const auth = require('../lib/auth');
+const cookies = require('../lib/cookies');
+const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
+const { consumeCaptcha } = require('../lib/captcha');
 const inquiries = require('../lib/inquiries');
 
 const router = express.Router();
@@ -31,18 +35,64 @@ function formLocals(values, errors) {
 function validateInquiry(v) {
   const errors = [];
   if (!v.name) errors.push('Enter your name.');
-  if (!v.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) errors.push('Enter a valid email address.');
+  if (!v.email || !/^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(v.email)) errors.push('Enter a valid email address.');
   if (!v.message) errors.push('Write a short message.');
+  for (const [field, limit, label] of [
+    ['interest', 200, 'Interest'], ['orgType', 200, 'Organization type'],
+    ['name', 200, 'Name'], ['email', 200, 'Email'], ['phone', 50, 'Phone'],
+    ['organization', 200, 'Organization name'], ['message', 5000, 'Message'],
+    ['sourcePage', 500, 'Source page'],
+  ]) {
+    if (v[field].length > limit) errors.push(`${label} must be ${limit} characters or fewer.`);
+    if (v[field].includes('\0')) errors.push(`${label} contains an invalid character.`);
+  }
   return errors;
 }
 
+const INQUIRY_FIELDS = ['interest', 'orgType', 'organization', 'name', 'email', 'phone', 'message', 'sourcePage'];
+function inquiryValues(body) {
+  const b = body || {};
+  const values = Object.fromEntries(INQUIRY_FIELDS.map((field) => {
+    const value = typeof b[field] === 'string' ? b[field] : '';
+    return [field, ['organization', 'name', 'email', 'phone', 'message'].includes(field) ? value.trim() : value];
+  }));
+  values.newsletter = b.newsletter === 'yes';
+  values.consent = b.consent === 'yes';
+  return values;
+}
+
+const inquiryLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.status(429).render('public/get-involved', formLocals(inquiryValues(req.body), [
+      `Too many messages were sent from this connection. Wait a minute and try again, or email us at ${content.contact.email}.`,
+    ]));
+  },
+});
+
 // ---------- Pages ----------
-router.get('/', (req, res) => {
-  res.render('public/home', {
-    title: null,
-    active: 'home',
-    stories: content.stories,
-  });
+router.get('/', async (req, res, next) => {
+  try {
+    const db = await getDb();
+    res.render('public/home', {
+      title: null,
+      active: 'home',
+      stories: db ? await stories.list(db, true) : [],
+    });
+  } catch (err) { next(err); }
+});
+
+router.get('/stories/:id', async (req, res, next) => {
+  try {
+    const db = await getDb();
+    const story = db ? await stories.find(db, req.params.id, true) : null;
+    if (!story) return next();
+    res.render('public/story', { title: story.title, active: null, story });
+  } catch (err) { next(err); }
 });
 
 router.get('/about', (req, res) => {
@@ -124,39 +174,41 @@ router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', formLocals({}, []));
 });
 
-router.post('/get-involved', async (req, res) => {
-  const b = req.body;
-  const values = {
-    name: (b.name || '').trim(),
-    email: (b.email || '').trim(),
-    message: (b.message || '').trim(),
-  };
-
+router.post('/get-involved', inquiryLimit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const b = req.body || {};
+  const values = inquiryValues(b);
   const errors = validateInquiry(values);
-  if (errors.length) {
-    return res.status(400).render('public/get-involved', formLocals(values, errors));
+  if (INQUIRY_FIELDS.some((field) => b[field] !== undefined && typeof b[field] !== 'string')
+    || (b.newsletter !== undefined && b.newsletter !== 'yes')
+    || (b.consent !== undefined && b.consent !== 'yes')) {
+    errors.push('Please check the form fields and try again.');
   }
+  if (errors.length) return res.status(400).render('public/get-involved', formLocals(values, errors));
 
-  // Store it for staff (admin portal → Inquiries).
-  // TODO(email): send the SES auto-reply and notify staff.
-  const dbp = getDb();
-  if (dbp) {
-    try {
-      await inquiries.saveInquiry(await dbp, values);
-    } catch (err) {
-      // Never pretend it was sent: show the form again, with their message kept.
-      console.error('Saving an inquiry failed:', err.message);
-      return res.status(503).render('public/get-involved', formLocals(values, [
-        `Sorry, your message couldn't be sent just now. Please try again in a few minutes, or email us at ${content.contact.email}.`,
+  try {
+    const dbp = getDb();
+    if (!dbp) throw new Error('Database unavailable');
+    const db = await dbp;
+    const result = await db.transaction(async (trx) => {
+      if (!await consumeCaptcha(trx, b.altcha)) return 'captcha';
+      return inquiries.saveInquiry(trx, values);
+    });
+    if (result === 'captcha') {
+      return res.status(400).render('public/get-involved', formLocals(values, [
+        'Complete the verification again before sending your inquiry.',
       ]));
     }
-  } else {
-    console.warn('Inquiry not stored: no database configured (local development).');
+    if (values.interest || values.orgType) cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
+    return res.render('public/inquiry-thanks', {
+      title: 'Thank you', active: 'inquire', name: values.name, duplicate: result === 'duplicate',
+    });
+  } catch (err) {
+    console.error('Saving an inquiry failed.');
     return res.status(503).render('public/get-involved', formLocals(values, [
       `Sorry, your message couldn't be sent just now. Please try again in a few minutes, or email us at ${content.contact.email}.`,
     ]));
   }
-  res.render('public/inquiry-thanks', { title: 'Thank you', active: 'inquire', name: values.name });
 });
 
 // Staff login lives on the public site so staff can reach it from the home page.

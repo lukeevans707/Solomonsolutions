@@ -6,8 +6,7 @@
   <div class="empty"><strong>Inquiry not found</strong>That inquiry doesn't exist, or the database isn't connected.</div>
 <% } else { %>
   <div class="ahead">
-    <div><h1><%= display.text(inquiry.name, 'Inquiry') %></h1>
-      <p class="hint">Received <%= inquiry.receivedAt ? display.dateTime(inquiry.receivedAt) : display.date(inquiry.date) %><% if (inquiry.status === 'new' && inquiry.ageDays !== null) { %> &middot; <%= inquiry.ageDays === 0 ? 'today' : inquiry.ageDays + (inquiry.ageDays === 1 ? ' day ago' : ' days ago') %><% } %></p></div>
+    <div><h1><%= display.text(inquiry.name, 'Inquiry') %></h1></div>
     <div class="acts">
       <% if (inquiry.email) { %><a class="btn solid" href="mailto:<%= inquiry.email %>?subject=<%= encodeURIComponent('Your message to Solomon Rise & Care') %>">Reply by email</a><% } %>
       <% if (inquiry.phone) { %><a class="btn" href="tel:<%= inquiry.phone.replace(/[^+\d]/g, '') %>">Call</a><% } %>
@@ -44,8 +43,9 @@
       <div class="aside-box">
         <h2 class="section-title">About them</h2>
         <dl class="dl-grid">
+          <dt>Received</dt><dd><%= inquiry.receivedAt ? display.dateTime(inquiry.receivedAt) : display.date(inquiry.date) %></dd>
           <dt>Interested in</dt><dd><%= display.text(inquiry.interestLabel, '—') %></dd>
-          <dt>Organisation</dt><dd><%= display.text(inquiry.organization, '—') %><% if (inquiry.orgType) { %> <span class="hint">(<%= inquiry.orgType %>)</span><% } %></dd>
+          <dt>Organization</dt><dd><%= display.text(inquiry.organization, '—') %><% if (inquiry.orgType) { %> <span class="hint">(<%= inquiry.orgType %>)</span><% } %></dd>
           <dt>Email</dt><dd><% if (inquiry.email) { %><a href="mailto:<%= inquiry.email %>"><%= inquiry.email %></a><% } else { %>—<% } %></dd>
           <dt>Phone</dt><dd><% if (inquiry.phone) { %><a href="tel:<%= inquiry.phone.replace(/[^+\d]/g, '') %>"><%= inquiry.phone %></a><% } else { %>—<% } %></dd>
           <dt>Newsletter</dt><dd><%= inquiry.newsletter ? 'Asked for it' : 'No' %></dd>

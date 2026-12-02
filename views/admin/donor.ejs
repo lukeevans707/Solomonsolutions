@@ -6,8 +6,7 @@
   <div class="empty"><strong>Donor not found</strong>That donor doesn't exist, or the database isn't connected.</div>
 <% } else { %>
   <div class="ahead">
-    <div><h1><%= display.text(record.name || record.organization, 'Name not set') %></h1>
-      <p class="hint"><%= [record.typeLabel, record.name && record.organization ? record.organization + (record.role ? ' · ' + record.role : '') : '', record.country].filter(Boolean).join(' · ') || 'No details recorded yet' %></p></div>
+    <div><h1><%= display.text(record.name || record.organization, 'Name not set') %></h1></div>
     <div class="acts">
       <% if (record.email) { %><a class="btn" href="mailto:<%= record.email %>">Email<span class="sr-only"> <%= record.name || record.organization %></span></a><% } %>
       <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/<%= record.id %>/edit">Edit</a><% } %>
@@ -74,7 +73,7 @@
           <dt>Email</dt><dd><% if (record.email) { %><a href="mailto:<%= record.email %>"><%= record.email %></a><% } else { %>—<% } %></dd>
           <dt>Phone</dt><dd><% if (record.phone) { %><a href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>"><%= record.phone %></a><% } else { %>—<% } %></dd>
           <dt>Type</dt><dd><%= display.text(record.typeLabel, '—') %></dd>
-          <dt>Organisation</dt><dd><%= display.text(record.organization, '—') %></dd>
+          <dt>Organization</dt><dd><%= display.text(record.organization, '—') %></dd>
           <dt>Role</dt><dd><%= display.text(record.role, '—') %></dd>
           <dt>Country</dt><dd><%= display.text(record.country, '—') %></dd>
           <dt>Newsletter</dt><dd><%= record.newsletter ? 'Subscribed' : 'Not subscribed' %></dd>

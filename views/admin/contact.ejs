@@ -8,8 +8,7 @@
   <% const evs = display.list(record.events);
      const pending = evs.filter(e => e.status !== 'approved' && e.status !== 'rejected').length; %>
   <div class="ahead">
-    <div><h1><%= display.text(record.name, 'Name not set') %></h1>
-      <p class="hint"><%= display.text(record.address, 'No village recorded') %><% if (record.age !== null) { %> &middot; <%= record.age %> years old<% } %></p></div>
+    <div><h1><%= display.text(record.name, 'Name not set') %></h1></div>
     <div class="acts">
       <% if (record.phone) { %><a class="btn" href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>">Call<span class="sr-only"> <%= record.name %></span></a><% } %>
       <% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/<%= record.id %>/edit">Edit</a><% } %>
