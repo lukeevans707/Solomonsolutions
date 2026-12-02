@@ -26,7 +26,7 @@
       <tbody>
         <% const rows = display.list(events); %>
         <% if (rows.length === 0) { %>
-          <tr><td class="empty-row" colspan="4"><strong>No events yet</strong>Sign-ins, staff access changes and field uploads will appear here as they happen.</td></tr>
+          <tr><td class="empty-row" colspan="4"><strong>No events recorded yet</strong>Logging started when this page was released, so earlier activity isn't here. Someone signing in, an access change or a field upload will show up here as soon as it happens.</td></tr>
         <% } %>
         <% rows.forEach(e => {
              const name = [e.stafffirstname, e.stafflastname].filter(Boolean).join(' '); %>
