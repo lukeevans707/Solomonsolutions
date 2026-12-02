@@ -57,7 +57,7 @@ CREATE TABLE Inquiry (
     InquiryContactConsent BOOLEAN NOT NULL DEFAULT FALSE,
     InquiryReceivedAt TIMESTAMPTZ DEFAULT now(),
     InquiryStatus TEXT NOT NULL DEFAULT 'new',
-    -- Added by migration 006 (AI triage). The AI's suggestion and the staff
+    -- Added by migration 016 (AI triage). The AI's suggestion and the staff
     -- decision are kept in separate columns; see the migration for why.
     InquiryAiStatus TEXT,
     InquiryAiAt TIMESTAMPTZ,
@@ -269,6 +269,6 @@ CREATE TRIGGER auditlog_no_truncate
     BEFORE TRUNCATE ON AuditLog
     FOR EACH STATEMENT EXECUTE FUNCTION auditlog_append_only();
 
--- Inquiry.InquiryTriagedBy (migration 006) points at Staff, which is created
+-- Inquiry.InquiryTriagedBy (migration 016) points at Staff, which is created
 -- after Inquiry above, so the foreign key is added here.
 ALTER TABLE Inquiry ADD CONSTRAINT inquiry_triagedby_fk FOREIGN KEY (InquiryTriagedBy) REFERENCES Staff(StaffID);

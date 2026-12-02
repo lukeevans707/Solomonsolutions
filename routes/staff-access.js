@@ -98,7 +98,6 @@ router.post('/', async (req, res) => {
   };
   try {
     await access.grantAccess(conn, form, req);
-    notice(req, 'ok', `Added ${form.email.toLowerCase()} as ${form.role}. They can sign in with Google now.`);
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: add failed:', err.message);
@@ -141,7 +140,6 @@ router.post('/:id/access', async (req, res) => {
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setActive(conn, targetId(req), turnOn, req);
-    notice(req, 'ok', turnOn ? 'Access turned on.' : 'Access turned off. They have been signed out.');
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);
@@ -155,7 +153,6 @@ router.post('/:id/remove', async (req, res) => {
   try {
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.removeAccount(conn, targetId(req), req);
-    notice(req, 'ok', 'Person removed from the list and signed out.');
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: remove failed:', err.message);

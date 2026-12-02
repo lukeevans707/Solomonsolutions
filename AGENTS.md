@@ -83,6 +83,7 @@ Forms that don't save yet must say so on screen with a `.devnote` ("Development 
 - Validate every form on the server, and re-render the form with the user's values and a list of errors. Browser JavaScript is only an enhancement; every page must work without it.
 - EJS: use `<%= %>` for any user or database value. Use `<%- %>` only for `include(...)` or HTML the code itself built.
 - Keep secrets out of git: `.env` is ignored. Add an `.env.example` when variables are introduced.
+- **Keep interface text necessary.** Use only text needed for navigation, actions, accessibility, errors, legal requirements or essential context. Avoid filler, redundant instructions and unnecessary success messages.
 
 ## Design system
 

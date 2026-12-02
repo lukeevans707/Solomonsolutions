@@ -2,9 +2,10 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Editor</h1></div>
+  <div><h1>Stories</h1></div>
   <div class="acts"><% if (canManageStories) { %><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div></div>
 
+<% if (unavailable) { %><div class="devnote" role="status">Stories are unavailable because the database is not configured.</div><% } else if (typeof saved !== 'undefined' && saved === '0') { %><div class="devnote" role="status">The story was not saved.</div><% } %>
 <div class="admin-grid">
   <div class="tablebox" style="padding:4px 18px">
     <% const rows = display.list(posts); %>
@@ -16,7 +17,7 @@
           <li>
             <span><b><%= display.text(p.title, 'Untitled story') %></b><br><small style="color:var(--mute)"><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
             <span style="display:flex;gap:10px;align-items:center">
-              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Draft</span><% } %>
+              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Withdrawn</span><% } %>
               <% if (canManageStories) { %><a class="btn" href="/admin/editor/<%= p.id %>/edit">Edit</a><% } %>
             </span>
           </li>

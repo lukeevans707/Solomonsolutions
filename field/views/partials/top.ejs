@@ -7,8 +7,31 @@
       <a href="/field/home" class="<%= tab === 'home' ? 'on' : '' %>" <%- tab === 'home' ? 'aria-current="page"' : '' %>>Home</a>
       <a href="/field/sync" class="<%= tab === 'sync' ? 'on' : '' %>" <%- tab === 'sync' ? 'aria-current="page"' : '' %>>Sync</a>
     </nav>
-    <span class="who" title="<%= display.text(agent && agent.name, 'Not signed in') %>"><%= display.initials(agent && agent.name) %></span>
-    <form method="post" action="/auth/logout"><button class="signout" type="submit">Sign out</button></form>
+    <%# Account panel: the person icon slides a panel in from the right, like
+        the admin portal's. Works without JavaScript (checkbox + labels);
+        field.js adds Escape, focus and the Install app button. %>
+    <input type="checkbox" id="acct-toggle" class="drawer-toggle" aria-controls="acct-drawer" aria-expanded="false" aria-label="Account menu">
+    <label for="acct-toggle" class="icon-btn icon-btn-light" title="Account"><svg width="24" height="24" aria-hidden="true"><use href="#i-person"/></svg></label>
+    <label for="acct-toggle" class="drawer-scrim" aria-hidden="true"></label>
+    <aside id="acct-drawer" class="drawer" aria-label="Account">
+      <div class="drawer-profile">
+        <span class="drawer-avatar" aria-hidden="true"><%= display.initials(agent && agent.name) %></span>
+        <p class="acct-name"><%= display.text(agent && agent.name, 'Field agent') %></p>
+        <% if (agent && agent.email) { %><p class="acct-email"><%= agent.email %></p><% } %>
+      </div>
+      <ul class="drawer-list">
+        <li><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#i-badge"/></svg><%= agent && agent.role === 'admin' ? 'Admin' : 'Field agent' %></span></li>
+        <%# Shown by field.js unless the app is already installed. %>
+        <li id="install-row" hidden><button class="drawer-row" type="button" id="install-btn" aria-controls="install-help" aria-expanded="false"><svg width="24" height="24" aria-hidden="true"><use href="#i-install"/></svg>Install app</button></li>
+        <li id="install-help" class="install-help" hidden></li>
+        <li id="installed-row" hidden><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#ok"/></svg>App installed</span></li>
+        <li><form method="post" action="/auth/logout" id="signout-form"><button class="drawer-row" type="submit"><svg width="24" height="24" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form></li>
+        <li id="signout-note" class="install-help" hidden></li>
+      </ul>
+      <div class="drawer-foot">
+        <label for="acct-toggle" class="drawer-row drawer-close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
+      </div>
+    </aside>
   </div>
 </header>
 <div class="stripe"></div>

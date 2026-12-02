@@ -1,46 +1,24 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
-
+<link rel="stylesheet" href="/static/css/stories.css">
 <p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
 <div class="ahead"><div><h1><%= title %></h1></div></div>
-<% if (notice) { %><div class="devnote" role="status"><span><%= notice %></span></div><% } %>
-<% const p = post || {}; %>
-
-<form class="formbox form" method="post" action="/admin/editor<%= p.id ? '/' + p.id : '' %>" enctype="application/x-www-form-urlencoded" style="max-width:none">
-  <div class="grid-2">
-    <div class="field"><label for="title">Title <span class="req">*</span></label><input id="title" name="title" type="text" required value="<%= p.title || '' %>"></div>
-    <div class="field">
-      <label for="pillar">Pillar <span class="req">*</span></label>
-      <select id="pillar" name="pillar" required>
-        <option value="">Choose a pillar</option>
-        <% pillars.forEach(x => { %><option <%= p.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %>
-      </select>
-    </div>
-  </div>
-  <div class="field"><label for="summary">Short summary</label><span class="hint" id="summary-hint">One or two sentences shown on the home page card.</span><input id="summary" name="summary" type="text" aria-describedby="summary-hint" value="<%= p.summary || '' %>"></div>
-  <div class="field"><label for="body">Story <span class="req">*</span></label><textarea id="body" name="body" required style="min-height:220px"><%= p.body || '' %></textarea></div>
-
-  <div class="field">
-    <label for="photo">Photo</label>
-    <span class="hint" id="photo-hint">Photos are resized and compressed on upload.</span>
-    <input id="photo" name="photo" type="file" accept="image/*" aria-describedby="photo-hint" disabled>
-    <span class="hint">Photo upload will be enabled when S3 storage is connected.</span>
-  </div>
-
-  <fieldset class="field" style="background:var(--mist);padding:16px;border-radius:8px">
-    <legend style="padding:0">Photo consent</legend>
-    <p class="hint">Record who gave consent and when if a photo is attached. A photo of a child also needs a parent or guardian's consent.</p>
+<% if (errors.length) { %><div class="story-errors" role="alert"><strong>Story not published</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
+<form class="formbox form story-form" method="post" action="/admin/editor<%= post.id ? '/' + post.id : '' %>">
+  <section><h2>Story details</h2>
     <div class="grid-2">
-      <div class="field"><label for="consentName">Consent given by</label><input id="consentName" name="consentName" type="text" value="<%= p.consentName || '' %>"></div>
-      <div class="field"><label for="consentDate">Date consent was given</label><input id="consentDate" name="consentDate" type="date" value="<%= p.consentDate || '' %>"></div>
+      <div class="field"><label for="title">Title <span class="req">*</span></label><input id="title" name="title" type="text" required maxlength="200" value="<%= post.title || '' %>"></div>
+      <div class="field"><label for="pillar">Pillar <span class="req">*</span></label><select id="pillar" name="pillar" required><option value="" disabled <%= !post.pillar ? 'selected' : '' %>>Choose a pillar</option><% pillars.forEach(x => { %><option value="<%= x %>" <%= post.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
     </div>
-    <label class="check"><input type="checkbox" name="guardianConsent" value="yes" <%= p.guardianConsent ? 'checked' : '' %>>A child appears, and a parent or guardian gave consent</label>
+    <div class="field"><label for="summary">Short summary <span class="req">*</span></label><span class="hint" id="summary-hint">One or two sentences for the stories page.</span><textarea id="summary" name="summary" rows="3" required maxlength="500" aria-describedby="summary-hint"><%= post.summary || '' %></textarea></div>
+    <div class="field"><label for="body">Story <span class="req">*</span></label><textarea id="body" name="body" required maxlength="50000" rows="10"><%= post.body || '' %></textarea></div>
+  </section>
+  <fieldset class="story-consent"><legend>Permission to publish</legend><p>Record permission from the person who shared this story. If it includes a child, also record their parent or guardian's permission.</p>
+    <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" required value="<%= post.consentDate || '' %>"></div></div>
+    <fieldset class="story-choice"><legend>Does this story include a child? <span class="req">*</span></legend><div class="story-options"><label><input type="radio" name="child" value="yes" required <%= post.child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="child" value="no" required <%= post.child === 'no' ? 'checked' : '' %>> No</label></div></fieldset>
+    <div class="grid-2"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
+    <label class="story-confirm"><input type="checkbox" name="consentConfirmed" value="yes" required <%= post.consentConfirmed === 'yes' ? 'checked' : '' %>><span>I confirm that permission to publish this story has been given<%= post.child === 'yes' ? ', including by a parent or guardian' : '' %>.</span></label>
   </fieldset>
-
-  <div class="form-actions">
-    <button class="btn" type="submit" name="action" value="draft">Save draft</button>
-    <button class="btn solid" type="submit" name="action" value="publish">Publish</button>
-  </div>
+  <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately. Photo upload is not available.</p>
 </form>
-
 <%- include('../partials/admin-footer') %>

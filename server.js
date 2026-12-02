@@ -18,6 +18,8 @@ const fieldApp = require('./field/router');
 const { contact } = require('./data/site-content');
 const auth = require('./lib/auth');
 const cookies = require('./lib/cookies');
+const siteText = require('./lib/site-text');
+const siteTextRoutes = require('./routes/site-text');
 const { loadAppSecrets } = require('./lib/secrets');
 const { KnexSessionStore } = require('./lib/session-store');
 const { isConfigured: dbConfigured } = require('./lib/db');
@@ -77,6 +79,11 @@ app.locals.display = display;
 app.locals.assetVersion = require('./lib/asset-version').computeAssetVersion();
 // The public footer's contact details, for every page (including /cookies).
 app.locals.contact = contact;
+// Serve the installed, self-hosted widget without copying vendor code into public/.
+app.get('/static/altcha.js', (req, res) => {
+  res.sendFile(path.join(path.dirname(require.resolve('altcha')), 'altcha.min.js'));
+});
+
 
 // Static files for the website and admin portal.
 // Deploys roll out one server at a time, so for a few minutes an old server
@@ -137,10 +144,13 @@ async function start() {
   });
 
   app.use(auth.router());
-  app.use(cookies.router());
   app.use('/field', fieldApp);
   // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
   app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);
+  app.use(siteTextRoutes);
+  app.use(siteText.locals);
+  app.use(cookies.router());
+  app.use('/captcha', require('./routes/captcha'));
   app.use('/', publicRoutes);
 
   // Anything not matched above.

@@ -4,16 +4,14 @@
 <div class="hero"><img src="/static/img/hero.webp" alt="SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach" width="1440" height="605" fetchpriority="high"></div>
 <div class="stripe"></div>
 <section class="band wrap">
-  <h1>Local support for families</h1>
+  <h1 data-site-text="home.heading"><%= siteText('home.heading') %></h1>
   <div>
-    <p>Solomon Rise &amp; Care supports families through education, basic needs and local jobs.</p>
-    <div class="acts"><a class="btn sun" href="/about">About our work</a></div>
+    <div class="acts"><a class="btn sun" href="/about" data-site-text="link.about"><%= siteText('link.about') %></a></div>
   </div>
 </section>
 
 <section class="block wrap" aria-labelledby="stories">
-  <h2 class="sec-title" id="stories">Stories from families and crews</h2>
-  <p class="sec-lead">Shared with their permission.</p>
+  <h2 class="sec-title" id="stories" data-site-text="home.stories"><%= siteText('home.stories') %></h2>
   <% const published = display.list(stories); %>
   <% if (published.length === 0) { %>
     <div class="empty"><strong>No stories published yet</strong>Stories from families and crews will appear here when they are published.</div>
@@ -21,12 +19,10 @@
     <div class="cards three">
       <% published.forEach(story => { %>
         <article class="story">
-          <% if (story.photo && story.photo.src) { %><div class="media"><img src="<%= story.photo.src %>" alt="<%= display.text(story.photo.alt, '') %>" loading="lazy"></div><% } %>
           <div>
             <span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg><%= display.text(story.pillar, 'SRCA') %></span>
-            <h3><%= display.text(story.title, 'Untitled story') %></h3>
+            <h3><a href="/stories/<%= story.storyid %>"><%= display.text(story.title, 'Untitled story') %></a></h3>
             <p><%= display.text(story.summary, '') %></p>
-            <p class="source"><%= display.date(story.publishedAt) %></p>
           </div>
         </article>
       <% }) %>
@@ -35,9 +31,8 @@
 </section>
 
 <section class="block wrap">
-  <h2 class="sec-title">Get involved</h2>
-  <p class="sec-lead">Volunteer, donate or partner with SRCA.</p>
-  <a class="btn solid" href="/get-involved">Get involved</a>
+  <h2 class="sec-title" data-site-text="home.involved"><%= siteText('home.involved') %></h2>
+  <a class="btn solid" href="/get-involved" data-site-text="link.involved"><%= siteText('link.involved') %></a>
 </section>
 
 <%- include('../partials/public-footer') %>

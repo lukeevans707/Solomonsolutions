@@ -1,0 +1,11 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+<link rel="stylesheet" href="/static/css/stories.css">
+<article class="wrap story-article">
+  <a class="back-link" href="/stories">&larr; All stories</a>
+  <p><%= story.pillar %></p>
+  <h1><%= story.title %></h1>
+  <p><strong><%= story.summary %></strong></p>
+  <div class="story-body"><%= story.body %></div>
+</article>
+<%- include('../partials/public-footer') %>

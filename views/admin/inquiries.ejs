@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<div class="ahead"><div><h1>Inquiries</h1><p class="hint">Messages from the website's Get involved form. New ones waiting more than <%= overdueDays %> days are flagged overdue.</p></div></div>
+<div class="ahead"><div><h1>Inquiries</h1></div></div>
 
 <%- include('_flash') %>
 
@@ -24,7 +24,7 @@
   <% if (filters.view !== 'new') { %><input type="hidden" name="view" value="<%= filters.view %>"><% } %>
   <div class="field filters-q">
     <label for="f-q">Search</label>
-    <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, email, organisation or message" enterkeyhint="search"></div>
+    <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, email, organization or message" enterkeyhint="search"></div>
   </div>
   <div class="field"><label for="f-interest">Type of message</label>
     <select id="f-interest" name="interest"><option value="">Anything</option>

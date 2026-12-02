@@ -91,6 +91,20 @@ const stories = [];
 const reports = []; // [{ title, year, url }]
 const governanceDocs = []; // [{ title, url }]
 
+// Impact page "give a gift" picker, inspired by the Giving Machines: each
+// project has one gift with a set price. Prices are placeholders until SRCA
+// confirms them (USD). Payments aren't connected: the page says so.
+const givingOptions = [
+  { key: 'water', project: 'Clean water', gift: 'Clean water supply', amount: 50, image: '/static/img/tank.webp',
+    text: 'Pipes, a tap and tank fittings that bring water to one family\'s home.' },
+  { key: 'sanitation', project: 'Sanitation', gift: 'Sanitation supplies', amount: 25, image: '/static/img/sink.webp',
+    text: 'Soap, a handwashing station and toilet repairs for one family.' },
+  { key: 'education', project: 'School enrollment', gift: 'School enrollment', amount: 40, image: '/static/img/edu.webp',
+    text: 'One term of school fees, so a student can enroll and stay in class.' },
+  { key: 'jobs', project: 'Jobs', gift: 'Job clothes', amount: 30, image: '/static/img/jobs.webp',
+    text: 'Work clothes and safety boots for someone starting a job with an SRCA crew.' },
+];
+
 module.exports = {
-  programStats, contact, pillars, leaders, stories, reports, governanceDocs,
+  programStats, contact, pillars, leaders, stories, reports, governanceDocs, givingOptions,
 };

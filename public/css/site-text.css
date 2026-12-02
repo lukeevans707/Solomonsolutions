@@ -1,0 +1,16 @@
+#site-text-toolbar { background: var(--navy); color: white; padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#site-text-toolbar a { color: white; min-height: 44px; display: inline-flex; align-items: center; }
+[data-site-text][role="button"] { outline: 2px dashed var(--blue); outline-offset: 3px; cursor: pointer; }
+[data-site-text][role="button"]:focus-visible { outline: 3px solid var(--green); }
+#site-text-dialog { max-width: min(90vw, 36rem); width: 100%; border: 2px solid var(--navy); padding: 24px; }
+#site-text-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+#site-text-dialog label { display: block; font-weight: bold; }
+#site-text-input { width: 100%; min-height: 8rem; margin: 8px 0; font: inherit; }
+#site-text-error { color: #a21b1b; }
+#site-text-form button { min-height: 44px; margin-right: 8px; }
+[data-site-image][role="button"] { outline: 3px dashed var(--blue); outline-offset: -3px; cursor: pointer; }
+#site-image-dialog, #site-image-review-dialog { width: min(90vw, 36rem); max-height: 85vh; overflow: auto; border: 2px solid var(--navy); padding: 20px; }
+#site-image-dialog::backdrop, #site-image-review-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+#site-image-dialog label, #site-image-review-dialog label { display: block; margin-top: 12px; }
+#site-image-dialog select, #site-image-review-dialog select, #site-image-review-dialog input:not([type="checkbox"]) { display: block; width: 100%; min-height: 44px; }
+#site-image-dialog img, #site-image-review-dialog img { display: block; max-width: 100%; max-height: 200px; object-fit: contain; margin-top: 10px; }

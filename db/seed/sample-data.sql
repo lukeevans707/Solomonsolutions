@@ -101,8 +101,53 @@ FROM (VALUES
 JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample]'
 JOIN Staff s ON s.StaffEmail = v.agent;
 
--- Checklist answers for WASH and school visits (mostly "yes", a few "no"
--- so reports have something to show).
+-- First visits: the assessment each family had before SRCA's work started,
+-- so the Impact page can compare first and latest checks. Client IDs end in
+-- 1xx so the answers below can be set by hand.
+INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
+                        FieldEntryReviewStatus, FieldEntryClientID, FieldEntryLatitude, FieldEntryLongitude,
+                        FieldEntryRecordedAt, FieldEntryReceivedAt)
+SELECT p.ProjectID, s.StaffID, v.d::date, v.loc, 'visit', v.note, 'approved', v.cid::uuid, v.lat, v.lng,
+       (v.d || ' 10:30+11')::timestamptz, (v.d || ' 17:45+11')::timestamptz + interval '1 day'
+FROM (VALUES
+  ('WASH stations - Honiara',   'mary.kokoe@sample.srca.test',  '2026-06-10', 'Kola''a Ridge, Honiara', 'Assessment: family carries water from the river twice a day.', '5a3e0000-0000-4000-8000-000000000101', -9.44120, 159.96210),
+  ('WASH stations - Honiara',   'mary.kokoe@sample.srca.test',  '2026-06-17', 'White River, Honiara',   'Assessment: shared tap down the road, no toilet at home.',     '5a3e0000-0000-4000-8000-000000000102', -9.43180, 159.91240),
+  ('WASH stations - Honiara',   'ruth.manele@sample.srca.test', '2026-06-24', 'Burns Creek, Honiara',   'Assessment: old tank cracked, latrine unusable.',              '5a3e0000-0000-4000-8000-000000000103', -9.44310, 160.02790),
+  ('WASH stations - Honiara',   'ruth.manele@sample.srca.test', '2026-07-08', 'Kukum, Honiara',         'Assessment: tank works but no handwashing station.',           '5a3e0000-0000-4000-8000-000000000104', -9.43020, 159.97250),
+  ('WASH stations - Honiara',   'mary.kokoe@sample.srca.test',  '2026-07-15', 'Tuvaruhu, Honiara',      'Assessment: no tank, pit latrine shared with neighbours.',     '5a3e0000-0000-4000-8000-000000000105', -9.44680, 159.94810),
+  ('WASH stations - Malaita',   'peter.ramo@sample.srca.test',  '2026-07-22', 'Auki, Malaita',          'Assessment: water from a stream, cloudy after rain.',          '5a3e0000-0000-4000-8000-000000000106', -8.76920, 160.70310),
+  ('WASH stations - Malaita',   'peter.ramo@sample.srca.test',  '2026-08-05', 'Malu''u, Malaita',       'Assessment: no toilet; family uses the beach.',                '5a3e0000-0000-4000-8000-000000000107', -8.35880, 160.63740),
+  ('School fees - Guadalcanal', 'ruth.manele@sample.srca.test', '2026-06-12', 'Burns Creek, Honiara',   'Assessment: two children out of school, fees owing.',          '5a3e0000-0000-4000-8000-000000000108', -9.44450, 160.03120),
+  ('School fees - Guadalcanal', 'mary.kokoe@sample.srca.test',  '2026-06-26', 'Tetere, Guadalcanal',    'Assessment: enrolled but missing most days to work in the garden.', '5a3e0000-0000-4000-8000-000000000109', -9.45210, 160.22340),
+  ('School fees - Guadalcanal', 'ruth.manele@sample.srca.test', '2026-07-10', 'Ruavatu, Guadalcanal',   'Assessment: not enrolled this term, no uniform.',              '5a3e0000-0000-4000-8000-00000000010a', -9.42070, 160.32150),
+  ('School fees - Malaita',     'peter.ramo@sample.srca.test',  '2026-07-24', 'Auki, Malaita',          'Assessment: fees unpaid, student sent home.',                  '5a3e0000-0000-4000-8000-00000000010b', -8.77310, 160.69880),
+  ('School fees - Malaita',     'peter.ramo@sample.srca.test',  '2026-08-07', 'Malu''u, Malaita',       'Assessment: enrolled and attending; needs books.',             '5a3e0000-0000-4000-8000-00000000010c', -8.36210, 160.63120)
+) AS v(proj, agent, d, loc, note, cid, lat, lng)
+JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample]'
+JOIN Staff s ON s.StaffEmail = v.agent;
+
+-- First-visit answers: "yes" only for the items listed, "no" for the rest.
+INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
+SELECT f.FieldEntryID, c.ChecklistItemCode, CASE WHEN c.ChecklistItemCode = ANY (v.yes) THEN 'yes' ELSE 'no' END
+FROM (VALUES
+  ('5a3e0000-0000-4000-8000-000000000101', 'WASH',      ARRAY['wash_toilet_usable', 'wash_repair_contact']),
+  ('5a3e0000-0000-4000-8000-000000000102', 'WASH',      ARRAY['wash_water_clear']),
+  ('5a3e0000-0000-4000-8000-000000000103', 'WASH',      ARRAY['wash_soap']),
+  ('5a3e0000-0000-4000-8000-000000000104', 'WASH',      ARRAY['wash_water_flows', 'wash_water_clear', 'wash_toilet_usable', 'wash_toilet_private']),
+  ('5a3e0000-0000-4000-8000-000000000105', 'WASH',      ARRAY['wash_soap', 'wash_drainage']),
+  ('5a3e0000-0000-4000-8000-000000000106', 'WASH',      ARRAY['wash_water_flows', 'wash_toilet_usable', 'wash_soap']),
+  ('5a3e0000-0000-4000-8000-000000000107', 'WASH',      ARRAY['wash_water_flows', 'wash_water_clear']),
+  ('5a3e0000-0000-4000-8000-000000000108', 'Schooling', ARRAY['school_safe_travel']),
+  ('5a3e0000-0000-4000-8000-000000000109', 'Schooling', ARRAY['school_enrolled', 'school_fees_paid', 'school_safe_travel']),
+  ('5a3e0000-0000-4000-8000-00000000010a', 'Schooling', ARRAY['school_safe_travel', 'school_teacher_ok']),
+  ('5a3e0000-0000-4000-8000-00000000010b', 'Schooling', ARRAY['school_supplies']),
+  ('5a3e0000-0000-4000-8000-00000000010c', 'Schooling', ARRAY['school_enrolled', 'school_fees_paid', 'school_attending', 'school_safe_travel'])
+) AS v(cid, list, yes)
+JOIN FieldEntry f ON f.FieldEntryClientID = v.cid::uuid
+JOIN ChecklistItem c ON c.ChecklistName = v.list;
+
+-- Checklist answers for the later WASH and school visits (mostly "yes", a
+-- few "no" so reports have something to show).
 INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
 SELECT f.FieldEntryID, c.ChecklistItemCode,
        CASE WHEN abs(hashtext(f.FieldEntryClientID::text || c.ChecklistItemCode)) % 7 = 0 THEN 'no' ELSE 'yes' END
@@ -110,7 +155,8 @@ FROM FieldEntry f
 JOIN Project p ON p.ProjectID = f.ProjectID
 JOIN ChecklistItem c ON c.ChecklistName = CASE WHEN p.ProjectName LIKE 'WASH%' THEN 'WASH'
                                                WHEN p.ProjectName LIKE 'School fees%' THEN 'Schooling' END
-WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%';
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
+  AND f.FieldEntryClientID::text NOT LIKE '5a3e0000-0000-4000-8000-0000000001__';
 
 -- Link families to the visits at their homes.
 INSERT INTO FieldEntryBeneficiary (FieldEntryID, BeneficiaryID)
