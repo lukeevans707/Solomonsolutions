@@ -208,7 +208,7 @@ router.get('/visits/new', async (req, res) => {
 function visitFromForm(body) {
   const answers = {};
   visits.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
-  return { ...body, answers };
+  return { ...body, answers, recordedAt: new Date().toISOString() };
 }
 
 // No-JavaScript path: post the form, save straight to the database.
