@@ -32,19 +32,17 @@
         <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
         <p><%= p.summary %></p>
         <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
-        <% if (p.example.inline) { %>
-          <details class="pillar-preview">
-            <summary class="btn">See <%= p.name.toLowerCase() %> in action</summary>
-            <div class="pillar-preview-body">
-              <h4><%= p.example.title %></h4>
-              <img src="<%= p.example.image.src %>" alt="<%= p.example.image.alt %>" width="<%= p.example.image.width %>" height="<%= p.example.image.height %>" loading="lazy">
-              <p><%= p.example.description %></p>
-              <p><strong><%= display.number(p.example.context.count) %></strong> <%= p.example.context.label %> across SRCA's program.</p>
-              <p class="pillar-preview-source"><%= p.example.context.source %>, <%= p.example.context.asOf %></p>
+        <a class="btn" href="/about/<%= p.slug %>" <% if (p.example.popup) { %>data-pillar-popup="story-<%= p.slug %>"<% } %>>See <%= p.name.toLowerCase() %> in action</a>
+        <% if (p.example.popup) { %>
+          <dialog class="pillar-dialog" id="story-<%= p.slug %>" aria-labelledby="story-title-<%= p.slug %>">
+            <div class="pillar-dialog-header">
+              <h2 id="story-title-<%= p.slug %>"><%= p.example.title %></h2>
+              <form method="dialog">
+                <button class="btn" type="submit" autofocus>Close</button>
+              </form>
             </div>
-          </details>
-        <% } else { %>
-          <a class="btn" href="/about/<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
+            <%- include('_pillar-story', { example: p.example, photo: p.example.image || p.image }) %>
+          </dialog>
         <% } %>
       </div>
     </article>
@@ -73,4 +71,5 @@
   <% } %>
 </section>
 
+<script src="/static/js/pillar-popup.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/public-footer') %>

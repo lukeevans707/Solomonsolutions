@@ -1,0 +1,6 @@
+<img src="<%= photo.src %>" alt="<%= photo.alt %>" width="<%= photo.width %>" height="<%= photo.height %>" loading="lazy">
+<p><%= example.description %></p>
+<% if (example.context) { %>
+  <p class="pillar-story-fact"><strong><%= display.number(example.context.count) %></strong> <%= example.context.label %> across SRCA's program.</p>
+  <p class="pillar-story-source"><%= example.context.source %>, <%= example.context.asOf %></p>
+<% } %>
