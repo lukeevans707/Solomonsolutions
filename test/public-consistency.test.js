@@ -6,29 +6,54 @@ const vm = require('node:vm');
 const ejs = require('ejs');
 const display = require('../lib/display');
 
-test('gift picker uses the displayed finance currency for totals', () => {
+test('gift cart updates quantities, exact totals and checkout state', () => {
   const elements = {};
   function element() {
     return { dataset: {}, hidden: false, textContent: '', disabled: false, classList: { toggle() {} },
       addEventListener(type, fn) { this[type] = fn; } };
   }
-  ['give-summary', 'give-amount'].forEach((id) => { elements[id] = element(); });
-  const minus = element();
-  const plus = element();
-  plus.dataset.step = '1';
-  const output = element();
-  const gift = element();
-  gift.dataset = { name: 'Water', amount: '50' };
-  gift.querySelector = (selector) => selector === 'output' ? output : minus;
-  gift.querySelectorAll = () => [minus, plus];
+  ['give-summary', 'give-amount', 'give-checkout'].forEach((id) => { elements[id] = element(); });
+  function gift(name, amount) {
+    const minus = element();
+    const plus = element();
+    minus.dataset.step = '-1';
+    plus.dataset.step = '1';
+    const output = element();
+    const card = element();
+    card.dataset = { name, amount };
+    card.querySelector = (selector) => selector === 'output' ? output : minus;
+    card.querySelectorAll = () => [minus, plus];
+    return { card, minus, plus, output };
+  }
+  const water = gift('Water', '50.10');
+  const soap = gift('Soap', '0.20');
   elements.give = element();
   elements.give.dataset.currency = 'SBD';
-  elements.give.querySelectorAll = (selector) => selector === '.gift' ? [gift] : [];
+  elements.give.querySelectorAll = (selector) => selector === '.gift' ? [water.card, soap.card] : [];
   const document = { getElementById: (id) => elements[id] };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/give.js'), 'utf8'), { document, Intl });
-  plus.click();
-  const expected = display.money(50, 'SBD');
+  let destination;
+  const window = { location: { assign: (url) => { destination = url; } } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/give.js'), 'utf8'), { document, window, Intl });
+  assert.equal(elements['give-checkout'].disabled, true);
+  elements['give-checkout'].click();
+  assert.equal(destination, undefined);
+  water.plus.click();
+  water.plus.click();
+  soap.plus.click();
+  assert.equal(water.output.textContent, 2);
+  assert.equal(elements['give-summary'].textContent, '2 × Water, 1 × Soap');
+  const expected = display.money(100.40, 'SBD', undefined, 2);
   assert.equal(elements['give-amount'].textContent, expected);
+  assert.equal(elements['give-checkout'].textContent, `Checkout — ${expected}`);
+  assert.equal(elements['give-checkout'].disabled, false);
+  elements['give-checkout'].click();
+  assert.equal(destination, '/checkout');
+  water.minus.click();
+  water.minus.click();
+  soap.minus.click();
+  assert.equal(elements['give-checkout'].disabled, true);
+  assert.equal(elements['give-summary'].textContent, 'No gifts selected.');
+  assert.equal(water.minus.disabled, true);
 });
 
 test('impact hides small family counts and offers an inquiry instead of card collection', async () => {
@@ -55,6 +80,16 @@ test('impact hides small family counts and offers an inquiry instead of card col
   const html = await render(5);
   assert.match(html, /5 families checked so far/);
   assert.match(html, /5 families visited so far/);
+});
+
+test('checkout states donations are unavailable and directs inquiries', async () => {
+  const html = await ejs.renderFile(path.join(__dirname, '../views/public/checkout.ejs'), {
+    title: 'Checkout', assetVersion: 'test', siteTextEditing: false, active: 'impact',
+    siteText: (key) => key, siteTextLink: (href) => href,
+  });
+  assert.match(html, /Online donations are not currently available/);
+  assert.match(html, /href="\/get-involved#inquiry"/);
+  assert.doesNotMatch(html, /Card number|Security code|pay-card|pay-cvc/);
 });
 
 test('copy fallback reports failure instead of claiming success', () => {

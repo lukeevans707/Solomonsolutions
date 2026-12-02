@@ -2,7 +2,7 @@
 // sign-in on or off. Mounted inside the admin router, so the person is
 // already signed in with a staff role; this file adds "admins only".
 //
-// The rules (never delete, keep at least one admin, sign people out when
+// The rules (keep staff history and at least one admin, sign people out when
 // their access changes) live in lib/staff-access.js, shared with the CLI.
 const express = require('express');
 const { getDb } = require('../lib/db');

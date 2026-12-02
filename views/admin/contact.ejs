@@ -10,7 +10,6 @@
   <div class="ahead">
     <div><h1><%= display.text(record.name, 'Name not set') %></h1></div>
     <div class="acts">
-      <% if (record.phone) { %><a class="btn" href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>">Call<span class="sr-only"> <%= record.name %></span></a><% } %>
       <% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/<%= record.id %>/edit">Edit</a><% } %>
     </div>
   </div>
@@ -54,7 +53,6 @@
           <dt>Village or address</dt><dd><%= display.text(record.address, '—') %></dd>
           <dt>Born</dt><dd><%= display.date(record.birthdate, '—') %></dd>
         </dl>
-        <p class="hint" style="margin-top:10px">Beneficiaries can't be deleted. Correct the details with Edit instead.</p>
       </div>
       <%- include('_history') %>
     </aside>

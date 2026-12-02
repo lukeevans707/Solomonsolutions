@@ -3,6 +3,7 @@
 // Rule from the team: CRM records can be added and edited, never deleted.
 // There is deliberately no delete route here.
 const express = require('express');
+const crypto = require('crypto');
 const { getDb } = require('../lib/db');
 const { averageReportsReceivedPerDay } = require('../lib/field-reports');
 const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-access');
@@ -288,7 +289,7 @@ router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async
 router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
-    const aiTriageAvailable = ai.enabled();
+    const aiTriageAvailable = (await ai.availability()).ok;
     const filters = inquiries.parseFilters(req.query);
     const data = await withDb((db) => inquiries.listInquiries(db, filters), {
       inquiries: [], pager: list.pager(0, 1), counts: { new: 0, replied: 0, closed: 0, all: 0 },
@@ -306,9 +307,11 @@ router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, re
     const inquiry = await withDb((db) => inquiries.getInquiry(db, req.params.id), null);
     const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
     const replyData = inquiry ? await withDb((db) => replies.getReplies(db, inquiry.id, inquiry), { draft: null, approved: [] }) : { draft: null, approved: [] };
+    const availability = inquiry ? await ai.availability() : { ok: false, reason: 'disabled' };
+    if (inquiry && !req.session.inquiryStatusToken) req.session.inquiryStatusToken = crypto.randomBytes(32).toString('hex');
     res.status(inquiry ? 200 : 404).render('admin/inquiry', {
       title: 'Inquiry', active: 'inquiries', inquiry, history, replyData, contactEmail: srcaFacts.CONTACT_EMAIL, statuses: inquiries.STATUSES,
-      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: ai.enabled(), explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
+      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: availability.ok, aiReason: availability.reason, statusToken: req.session.inquiryStatusToken, explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -320,6 +323,11 @@ router.post('/inquiries/:id/triage', requirePermission('inquiries:write'), async
     const dbp = getDb();
     const id = req.params.id;
     if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
+    const availability = await ai.availability();
+    if (!availability.ok) {
+      flash(req, availability.reason === 'disabled' ? 'AI is unavailable. Choose the details by hand.' : triage.explain(availability.reason));
+      return res.redirect(303, `/admin/inquiries/${id}`);
+    }
     const result = await triage.runTriage(await dbp, Number(id), { force: true });
     flash(req, result.ok ? 'The AI has made a new suggestion. Check it before you confirm.' : triage.explain(result.reason));
     res.redirect(303, `/admin/inquiries/${id}`);
@@ -338,7 +346,7 @@ router.post('/inquiries/:id/triage/confirm', requirePermission('inquiries:write'
       return res.redirect(303, `/admin/inquiries/${id}`);
     }
     if (!(await triage.confirmTriage(await dbp, req, Number(id), values))) return res.redirect(303, '/admin/inquiries');
-    flash(req, values.isSpam ? 'Marked as spam and closed.' : 'Triage saved.');
+    flash(req, values.isSpam ? 'Marked as spam and closed.' : 'Message details saved.');
     res.redirect(303, values.isSpam ? '/admin/inquiries' : `/admin/inquiries/${id}`);
   } catch (err) { next(err); }
 });
@@ -360,6 +368,8 @@ function replyRoute(handler) {
 
 router.post('/inquiries/:id/reply/draft', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
   if (req.body.mode === 'blank') return (await replies.startBlank(db, req, id)) ? 'Started a reply. Write it, then approve it.' : 'That inquiry no longer exists.';
+  const availability = await ai.availability();
+  if (!availability.ok) return replies.explain(availability.reason);
   const r = await replies.draftWithAi(db, req, id);
   if (!r.ok) return replies.explain(r.reason);
   return r.needsStaff.length ? 'The AI drafted a reply. Check it carefully: it flagged questions it could not answer.' : 'The AI drafted a reply. Read it and edit it before you approve.';
@@ -381,13 +391,25 @@ router.post('/inquiries/:id/reply/approve', requirePermission('inquiries:write')
 }));
 
 router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async (req, res, next) => {
+  const wantsJson = req.get('Accept') === 'application/json';
+  const fail = (code, message) => {
+    if (wantsJson) return res.status(code).json({ error: message });
+    return res.status(code).send(message);
+  };
   try {
-    const dbp = getDb();
     const id = req.params.id;
-    if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
-    await inquiries.setStatus(await dbp, req, Number(id), String(req.body.status || ''));
-    res.redirect(303, `/admin/inquiries/${id}`);
-  } catch (err) { next(err); }
+    const status = String(req.body.status || '');
+    if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return fail(403, 'Your session has expired. Reload this page and try again.');
+    if (!/^\d{1,9}$/.test(id) || !inquiries.STATUSES.some((s) => s.value === status)) return fail(400, 'Invalid inquiry or status.');
+    const dbp = getDb();
+    if (!dbp) return fail(503, 'The database is unavailable. Try again.');
+    if (!(await inquiries.setStatus(await dbp, req, Number(id), status))) return fail(404, 'This inquiry no longer exists.');
+    if (wantsJson) return res.json({ status });
+    res.redirect(303, status === 'closed' ? '/admin/inquiries' : `/admin/inquiries/${id}`);
+  } catch (err) {
+    if (wantsJson) return fail(500, 'Status could not be saved. Try again.');
+    next(err);
+  }
 });
 
 // ---------- Stories ----------
@@ -398,20 +420,26 @@ router.get('/editor', requirePermission('stories:read'), async (req, res, next) 
     const db = await getDb();
     const posts = db ? await stories.list(db) : [];
     const aiDrafts = db ? await storyAssist.listDrafts(db) : [];
-    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, aiDrafts, unavailable: !db });
+    const aiStatus = await ai.availability();
+    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, aiDrafts, unavailable: !db, aiStatus });
   } catch (err) { next(err); }
 });
 
 // ---- AI story assistant (lib/story-assist.js). These routes sit before the
 // generic /editor/:id routes below so "assist" is never read as a story id.
-router.get('/editor/assist', requirePermission('stories:write'), (req, res) => {
-  res.render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values: { notes: '', pillar: '' }, errors: [], possibleNames: [], pillars: stories.PILLARS, aiEnabled: ai.enabled(), explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+router.get('/editor/assist', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const aiStatus = await ai.availability();
+    res.status(aiStatus.ok ? 200 : 503).render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values: { notes: '', pillar: '' }, errors: aiStatus.ok ? [] : [storyAssist.explain(aiStatus.reason)], possibleNames: [], pillars: stories.PILLARS, aiEnabled: aiStatus.ok, explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+  } catch (err) { next(err); }
 });
 
 router.post('/editor/assist', requirePermission('stories:write'), async (req, res, next) => {
   try {
     const { values, errors, possibleNames } = storyAssist.checkNotes(req.body);
-    const render = (status) => res.status(status).render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values, errors, possibleNames, pillars: stories.PILLARS, aiEnabled: ai.enabled(), explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+    const aiStatus = await ai.availability();
+    const render = (status) => res.status(status).render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values, errors, possibleNames, pillars: stories.PILLARS, aiEnabled: aiStatus.ok, explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+    if (!aiStatus.ok) { errors.push(storyAssist.explain(aiStatus.reason)); return render(503); }
     if (errors.length) return render(400);
     const db = await getDb();
     if (!db) { errors.push('Stories are unavailable because the database is not configured.'); return render(503); }
@@ -490,7 +518,8 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
   const post = stories.values(req.body);
   post.id = req.params.id;
   if (req.body.removePhoto === 'yes') post.photoId = '';
-  const errors = stories.validate(post);
+  const draft = req.body.action === 'draft';
+  const errors = stories.validate(post, draft);
   // A story that started as an AI draft also needs the editor's confirmation
   // that they checked every fact (on top of the consent confirmation above).
   const draftId = /^\d{1,9}$/.test(String(req.body.draftId || '')) ? Number(req.body.draftId) : null;
@@ -500,7 +529,8 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
     const d = dbForDraft ? await storyAssist.getDraft(dbForDraft, draftId) : null;
     if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
     else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
-    if (req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
+    if (draft) errors.push('Publish this AI draft from the review screen.');
+    else if (req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
   }
   const render = (status) => res.status(status).render('admin/editor-story', {
     title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors, aiDraft,
@@ -512,22 +542,35 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       errors.push('Stories are unavailable because the database is not configured. Your story has not been published.');
       return render(503);
     }
-    if (post.photoId && !(await photos.isUsable(db, post.photoId))) {
+    if (post.id) {
+      const existing = await stories.find(db, post.id);
+      if (!existing) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+      post.status = existing.status;
+      if (existing.status === 'withdrawn' || (draft && existing.status !== 'draft')) {
+        errors.push('This story cannot be saved as a draft. Reload the page and try again.');
+        return render(409);
+      }
+    }
+    if (post.photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.photoId)) {
+      errors.push('Choose an approved photo with permission to publish, or remove the photo.');
+      return render(400);
+    }
+    if (!draft && post.photoId && !(await photos.isUsable(db, post.photoId))) {
       errors.push('Choose an approved photo with permission to publish, or remove the photo.');
       return render(400);
     }
     const id = await db.transaction(async (trx) => {
-      const saved = await stories.publish(trx, post);
+      const saved = draft ? await stories.save(trx, post, true) : await stories.publish(trx, post);
       if (!saved) return null;
-      await audit.record(trx, req, { action: 'story.publish', targetType: 'story', targetId: saved });
+      await audit.record(trx, req, { action: draft ? 'story.save_draft' : 'story.publish', targetType: 'story', targetId: saved });
       if (draftId && !(await storyAssist.markPublished(trx, req, draftId, saved, post))) throw new Error('AI draft was no longer available');
       return saved;
     });
-    if (!id) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+    if (!id) { errors.push('This story changed. Reload the page and try again.'); return render(409); }
     res.redirect('/admin/editor');
   } catch (err) {
-    console.error('Could not publish story:', err.message);
-    errors.push('The story could not be published. Your entries are still below; please try again.');
+    console.error('Could not save story:', err.message);
+    errors.push('The story could not be saved. Your entries are still below; please try again.');
     return render(503);
   }
 });

@@ -16,8 +16,8 @@
 ] }) %>
 <% if (reportAverage !== null) { %><p class="hint" style="margin:-6px 0 16px"><strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average</p><% } %>
 
-<%# No Apply needed for the search box alone: Enter submits the form. Every filter works without JavaScript. %>
-<form class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter beneficiaries">
+<%# The form also works without JavaScript. %>
+<form id="beneficiary-filters" class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter beneficiaries">
   <div class="field filters-q">
     <label for="f-q">Search</label>
     <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, village, phone or Messenger" enterkeyhint="search"></div>
@@ -42,6 +42,9 @@
     </select></div>
   <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/contacts">Clear</a></div>
 </form>
+
+<p id="beneficiary-search-status" class="sr-only" role="status" aria-live="polite"></p>
+<div id="beneficiary-results">
 
 <%- include('_active-filters', { clearHref: '/admin/contacts', active: [
   ...(filters.q ? [{ label: 'Search: ' + filters.q, href: '/admin/contacts' + qs({ q: '', page: 1 }) }] : []),
@@ -72,5 +75,8 @@
 </div>
 
 <%- include('_pager', { basePath: '/admin/contacts', noun: 'beneficiaries' }) %>
+</div>
+
+<script src="/static/js/beneficiary-search.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/admin-footer') %>

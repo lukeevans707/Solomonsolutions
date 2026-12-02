@@ -14,8 +14,8 @@
   </div>
   <%- include('_flash') %>
 
-  <% if (inquiry.overdue) { %>
-    <div class="devnote" role="note" style="margin-bottom:16px"><span><b>Overdue.</b> This has been waiting <%= inquiry.ageDays %> days without a reply. Reply, then mark it replied below.</span></div>
+  <% if (inquiry.ageDays != null && inquiry.ageDays > overdueDays) { %>
+    <div id="inquiry-overdue" class="devnote" role="note" style="margin-bottom:16px" <%= inquiry.overdue ? '' : 'hidden' %>><span><b>Overdue.</b> This has been waiting <%= inquiry.ageDays %> days without a reply. Reply, then mark it replied below.</span></div>
   <% } %>
 
   <div class="admin-grid">
@@ -29,12 +29,13 @@
       <% const t = inquiry.triage, ai = t.ai;
          const pick = (confirmedVal, aiVal, fallback) => confirmedVal || (ai.status === 'done' ? aiVal : '') || fallback; %>
       <section class="formbox" style="max-width:none;margin-top:20px" aria-labelledby="triage-h">
-        <h2 id="triage-h" class="section-title">Triage</h2>
+        <h2 id="triage-h" class="section-title">Organize message</h2>
 
-        <% if (t.spamLikely && !t.confirmed) { %>
+        <% if (aiEnabled && t.spamLikely && !t.confirmed) { %>
           <div class="devnote" role="note" style="margin-bottom:12px"><span><b>This looks like spam.</b> Check it before you reply. Choosing "Spam" below closes it.</span></div>
         <% } %>
 
+        <% if (!aiEnabled) { %><details><summary>Earlier AI suggestion and status</summary><% } %>
         <% if (ai.status === 'done') { %>
           <div style="margin-bottom:14px">
             <p class="hint" style="margin-bottom:4px"><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>AI suggestion</span> &nbsp;Written by an AI. It can be wrong, so please check it.</p>
@@ -44,10 +45,11 @@
         <% } else if (ai.status === 'pending') { %>
           <p class="hint" style="margin-bottom:12px"><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>AI is working</span> &nbsp;Refresh in a few seconds. You can also choose the details below yourself.</p>
         <% } else if (ai.status === 'failed' || ai.status === 'skipped') { %>
-          <p class="hint" style="margin-bottom:12px"><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>No AI suggestion</span> &nbsp;<%= explain(ai.error) %></p>
+          <p class="hint" style="margin-bottom:12px"><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>No AI suggestion</span> &nbsp;<%= ai.error === 'disabled' ? 'AI was unavailable. Choose the details by hand.' : explain(ai.error) %></p>
         <% } else { %>
-          <p class="hint" style="margin-bottom:12px"><%= aiEnabled ? 'The AI has not looked at this message yet.' : explain('disabled') %></p>
+          <p class="hint" style="margin-bottom:12px"><%= aiEnabled ? 'The AI has not looked at this message yet.' : 'No earlier AI suggestion.' %></p>
         <% } %>
+        <% if (!aiEnabled) { %></details><% } %>
 
         <% if (t.confirmed) { %>
           <p class="hint" style="margin-bottom:10px"><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Confirmed</span> &nbsp;by <%= display.text(t.confirmed.byName, 'a staff member') %> on <%= display.dateTime(t.confirmed.at) %>.</p>
@@ -72,34 +74,40 @@
                 </select></div>
               <div class="field"><label for="tri-spam">Is it spam?</label>
                 <select id="tri-spam" name="spam">
-                  <option value="no" <%= (t.confirmed ? !t.confirmed.isSpam : !(ai.status === 'done' && ai.spam === 'high')) ? 'selected' : '' %>>Not spam</option>
-                  <option value="yes" <%= (t.confirmed ? t.confirmed.isSpam : (ai.status === 'done' && ai.spam === 'high')) ? 'selected' : '' %>>Spam (closes it)</option>
+                  <option value="no" <%= (t.confirmed ? !t.confirmed.isSpam : !(aiEnabled && ai.status === 'done' && ai.spam === 'high')) ? 'selected' : '' %>>Not spam</option>
+                  <option value="yes" <%= (t.confirmed ? t.confirmed.isSpam : (aiEnabled && ai.status === 'done' && ai.spam === 'high')) ? 'selected' : '' %>>Spam (closes it)</option>
                 </select></div>
             </div>
-            <div class="form-actions"><button class="btn solid" type="submit"><%= t.confirmed ? 'Save changes' : ai.status === 'done' ? 'Confirm' : 'Save triage' %></button></div>
+            <div class="form-actions"><button class="btn solid" type="submit"><%= t.confirmed ? 'Save changes' : ai.status === 'done' ? 'Confirm' : 'Save details' %></button></div>
           </form>
           <% if (aiEnabled && ai.status !== 'pending') { %>
             <form method="post" action="/admin/inquiries/<%= inquiry.id %>/triage" style="margin-top:10px">
-              <button class="btn" type="submit"><%= ai.status === 'done' ? 'Ask the AI again' : 'Try the AI again' %></button>
+              <button class="btn" type="submit"><%= ai.status === 'done' ? 'Ask the AI again' : 'Ask AI to organize' %></button>
             </form>
+          <% } else if (!aiEnabled) { %>
+            <p id="sort-ai-unavailable" class="hint" style="margin-top:10px">AI is unavailable. <%= aiReason === 'disabled' ? 'Choose the details by hand.' : explain(aiReason) %></p>
+            <span tabindex="0" title="AI is unavailable. Choose the details by hand." aria-describedby="sort-ai-unavailable"><button class="btn" type="button" disabled>Ask AI to organize</button></span>
           <% } %>
         <% } else { %>
-          <p class="hint">Only admins can confirm triage.</p>
+          <p class="hint">You do not have permission to change these details.</p>
         <% } %>
       </section>
 
       <%- include('_reply') %>
 
       <section style="margin-top:20px" aria-labelledby="status-h">
-        <h2 id="status-h" class="section-title">Status: <%= inquiry.statusLabel %></h2>
+        <h2 id="status-h" class="section-title">Status: <span id="inquiry-status"><%= inquiry.statusLabel %></span></h2>
         <% if (canManageInquiries) { %>
-          <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions">
-            <% statuses.filter(s => s.value !== inquiry.status).forEach(s => { %>
-              <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>"><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
+          <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions" id="inquiry-status-form">
+            <input type="hidden" name="token" value="<%= statusToken %>">
+            <% statuses.forEach(s => { %>
+              <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>" <%= s.value === inquiry.status ? 'hidden' : '' %>><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
             <% }) %>
           </form>
+          <p id="inquiry-status-message" class="hint" role="status" aria-live="polite"></p>
+          <script src="/static/js/inquiry-status.js?v=<%= assetVersion %>" defer></script>
         <% } else { %>
-          <p class="hint">Only admins can change an inquiry's status.</p>
+          <p class="hint">You do not have permission to change this status.</p>
         <% } %>
       </section>
     </div>

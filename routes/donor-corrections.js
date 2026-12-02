@@ -106,7 +106,7 @@ router.post('/new/:donorId/:giftId', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
-router.get('/', requirePermission('donors:write'), async (req, res, next) => {
+router.get('/', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     const db = await dbOrUnavailable(res); if (!db) return;
     const rows = await pendingRequests(db);
@@ -114,7 +114,7 @@ router.get('/', requirePermission('donors:write'), async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
-router.post('/:id/:decision', requirePermission('donors:write'), async (req, res, next) => {
+router.post('/:id/:decision', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Your session expired. Reload and try again.');
     if (!idValid(req.params.id) || !['approve', 'reject'].includes(req.params.decision)) return res.sendStatus(404);

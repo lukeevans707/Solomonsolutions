@@ -29,11 +29,11 @@
   <div class="field"><label for="f-interest">Type of message</label>
     <select id="f-interest" name="interest"><option value="">Anything</option>
       <% Object.entries(interests).forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.interest === v ? 'selected' : '' %>><%= label %></option><% }) %></select></div>
-  <div class="field"><label for="f-triage">AI triage</label>
+  <div class="field"><label for="f-triage">AI suggestions</label>
     <select id="f-triage" name="triage" <% if (!aiTriageAvailable) { %>aria-describedby="triage-unavailable"<% } %>>
       <% [['', 'All'], ['check', 'AI suggested, not yet checked'], ['spam', 'Likely spam']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.triage === v ? 'selected' : '' %>><%= label %></option><% }) %>
     </select>
-    <% if (!aiTriageAvailable) { %><small id="triage-unavailable">New AI triage is off. You can still filter earlier suggestions.</small><% } %></div>
+    <% if (!aiTriageAvailable) { %><small id="triage-unavailable">AI is unavailable. You can still filter earlier suggestions.</small><% } %></div>
   <div class="field"><label for="f-age">Received</label>
     <select id="f-age" name="age">
       <% [['', 'Any time'], ['overdue', 'Overdue (new, over ' + overdueDays + ' days)'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
@@ -51,7 +51,7 @@
 <%- include('_active-filters', { clearHref: '/admin/inquiries' + (filters.view !== 'new' ? '?view=' + filters.view : ''), active: [
   ...(filters.q ? [{ label: 'Search: ' + filters.q, href: '/admin/inquiries' + qs({ q: '', page: 1 }) }] : []),
   ...(filters.interest ? [{ label: 'Interested in: ' + interests[filters.interest], href: '/admin/inquiries' + qs({ interest: '', page: 1 }) }] : []),
-  ...(filters.triage ? [{ label: 'AI triage: ' + triageLabels[filters.triage], href: '/admin/inquiries' + qs({ triage: '', page: 1 }) }] : []),
+  ...(filters.triage ? [{ label: 'AI suggestions: ' + triageLabels[filters.triage], href: '/admin/inquiries' + qs({ triage: '', page: 1 }) }] : []),
   ...(filters.age ? [{ label: ageLabels[filters.age], href: '/admin/inquiries' + qs({ age: '', page: 1 }) }] : []),
 ] }) %>
 
@@ -75,7 +75,7 @@
             <% if (i.overdue) { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Overdue</span>
             <% } else { %><span class="chip <%= i.status === 'new' ? 'info' : 'ok' %>"><%= i.statusLabel %></span><% } %>
             <% if (i.triage.spamLikely) { %><span class="chip rev" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Likely spam</span>
-            <% } else if (i.triage.needsCheck) { %><span class="chip info" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Check AI triage</span><% } %></td>
+            <% } else if (i.triage.needsCheck) { %><span class="chip info" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Check AI suggestion</span><% } %></td>
         </tr>
       <% }) %>
     </tbody>

@@ -27,10 +27,9 @@ const { isConfigured: dbConfigured } = require('./lib/db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// On AWS the app sits behind the load balancer, which ends HTTPS and passes
-// the original protocol in X-Forwarded-Proto. Trusting one proxy hop lets
-// req.secure and req.protocol reflect what the visitor actually used.
-app.set('trust proxy', 1);
+// Only local nginx and the ALB behind its security group are trusted.
+// Development has no proxy, so forwarded headers must not affect req.ip.
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? require('./lib/audit').trustProxy : false);
 
 // Load balancer health check. Kept separate from '/' so it stays fast and
 // won't fail just because a page or the database has a problem.

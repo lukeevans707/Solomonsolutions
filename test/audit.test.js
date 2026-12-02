@@ -15,6 +15,9 @@ test('audit backlog pages deterministically and combines literal search with eve
     await db.schema.createTable('staff', (t) => {
       t.increments('staffid'); t.text('stafffirstname'); t.text('stafflastname');
     });
+    await db.schema.createTable('beneficiary', (t) => {
+      t.increments('beneficiaryid'); t.text('beneficiaryfirstname'); t.text('beneficiarylastname');
+    });
     await db.schema.createTable('auditlog', (t) => {
       t.bigIncrements('auditlogid'); t.timestamp('auditat', { useTz: true });
       t.integer('actorstaffid'); t.text('actoremail'); t.text('auditaction'); t.text('auditoutcome');
@@ -24,9 +27,15 @@ test('audit backlog pages deterministically and combines literal search with eve
       auditat: '2026-01-01T00:00:00Z', auditaction: i % 2 ? 'auth.sign_in' : 'contact.edited',
       auditoutcome: 'success', auditmessage: i === 0 ? 'literal 100% complete' : 'Routine action',
     })));
+    await db('beneficiary').insert({ beneficiaryfirstname: '<Ada>', beneficiarylastname: 'Example' });
+    await db('auditlog').where('auditlogid', 205).update({ targettype: 'beneficiary', targetid: '1' });
+    await db('auditlog').where('auditlogid', 204).update({ targettype: 'contact', targetid: 'missing' });
     const first = await audit.backlog(db);
     assert.equal(first.events.length, 100);
     assert.equal(String(first.events[0].auditlogid), '205');
+    assert.equal(first.events[0].beneficiaryfirstname, '<Ada>');
+    assert.equal(first.events[1].beneficiaryfirstname, null);
+    assert.equal((await audit.backlog(db, { search: '<Ada> Example' })).events[0].targetid, '1');
     const second = await audit.backlog(db, { before: first.next });
     assert.equal(String(second.events[0].auditlogid), '105');
     const third = await audit.backlog(db, { before: second.next });
@@ -83,4 +92,41 @@ test('audit route only lets admins query the backlog', async (t) => {
   assert.equal(body.search, 'hello');
   assert.equal(body.action, 'auth.sign_in');
   assert.equal(calls, 1);
+});
+
+test('audit records client IP only through the trusted proxy chain', async () => {
+  const app = express();
+  app.set('trust proxy', audit.trustProxy);
+  const request = (remote, forwarded) => {
+    const req = Object.create(app.request);
+    req.app = app;
+    req.socket = { remoteAddress: remote };
+    req.headers = { 'x-forwarded-for': forwarded };
+    return req;
+  };
+  const rows = [];
+  const db = () => ({ insert: async row => rows.push(row) });
+  const event = { action: 'test' };
+  await audit.record(db, request('127.0.0.1', '203.0.113.99, 198.51.100.4, 10.0.0.8'), event);
+  await audit.record(db, request('::1', '2001:db8::123, 10.0.0.8'), event);
+  await audit.record(db, request('198.51.100.7', '203.0.113.99, 10.0.0.8'), event);
+  await audit.record(db, request('::ffff:192.0.2.7', '203.0.113.99'), event);
+  assert.deepEqual(rows.map(row => row.ipaddress), ['198.51.100.4', '2001:db8::123', '198.51.100.7', '192.0.2.7']);
+});
+
+test('audit view escapes beneficiary names and falls back to missing IDs', async () => {
+  const ejs = require('ejs');
+  const path = require('node:path');
+  const html = await ejs.renderFile(path.join(__dirname, '../views/admin/audit.ejs'), {
+    title: 'Audit log', active: 'audit', currentUser: { role: 'admin' }, assetVersion: '',
+    display: require('../lib/display'), forbidden: false, dbReady: true, loadError: false,
+    search: '', action: '', eventTypes: [], previous: '', next: '', actionLabel: audit.actionLabel,
+    events: [
+      { targettype: 'beneficiary', targetid: '1', beneficiaryfirstname: '<script>', beneficiarylastname: 'Name', auditoutcome: 'success' },
+      { targettype: 'contact', targetid: 'deleted-2', auditoutcome: 'success' },
+    ],
+  });
+  assert.match(html, /&lt;script&gt; Name/);
+  assert.doesNotMatch(html, /<script> Name/);
+  assert.match(html, /contact deleted-2/);
 });

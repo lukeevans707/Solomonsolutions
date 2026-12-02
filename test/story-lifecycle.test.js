@@ -55,5 +55,9 @@ test('edit form renders both persisted consent dates as date inputs', async () =
   });
   assert.match(html, /name="consentDate"[^>]*value="2020-01-02"/);
   assert.match(html, /name="guardianDate"[^>]*value="2020-02-03"/);
+  assert.match(html, /name="consentDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"/);
+  assert.match(html, /name="guardianDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"/);
+  assert.doesNotMatch(html, /value="draft" formnovalidate/);
+  assert.match(html, /name="consentConfirmed"[^>]*required/);
   assert.match(html, /action="\/admin\/editor\/1\/unpublish"/);
 });

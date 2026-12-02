@@ -6,19 +6,20 @@
 
   const money = (n) => {
     const currency = give.dataset.currency;
-    const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
+    const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n / 100);
     return formatted.includes(currency) ? formatted : `${formatted} ${currency}`;
   };
   const gifts = [...give.querySelectorAll('.gift')].map((el) => ({
     el,
     name: el.dataset.name,
-    amount: Number(el.dataset.amount),
+    amount: Math.round(Number(el.dataset.amount) * 100),
     count: 0,
     out: el.querySelector('output'),
     minus: el.querySelector('[data-step="-1"]'),
   }));
   const summary = document.getElementById('give-summary');
   const amount = document.getElementById('give-amount');
+  const checkout = document.getElementById('give-checkout');
 
   const chosen = () => gifts.filter((g) => g.count > 0);
   const total = () => gifts.reduce((s, g) => s + g.count * g.amount, 0);
@@ -32,8 +33,11 @@
     const items = chosen();
     summary.textContent = items.length
       ? items.map((g) => `${g.count} × ${g.name}`).join(', ')
-      : 'Choose a gift above.';
-    amount.textContent = money(total());
+      : 'No gifts selected.';
+    const formatted = money(total());
+    amount.textContent = formatted;
+    checkout.textContent = `Checkout — ${formatted}`;
+    checkout.disabled = items.length === 0;
   }
 
   gifts.forEach((g) => {
@@ -43,6 +47,9 @@
         render();
       });
     });
+  });
+  checkout.addEventListener('click', () => {
+    if (!checkout.disabled) window.location.assign('/checkout');
   });
 
 

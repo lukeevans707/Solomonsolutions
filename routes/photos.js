@@ -76,7 +76,7 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
     const form = multipart(req);
     if (!form || !csrf(req, form.csrfToken)) return res.status(403).send('Your session expired or the upload was invalid. Reload and try again.');
     const image = sniffImage(form.image);
-    if (!image || form.image.length > MAX) return res.status(400).send('Choose a JPEG or WebP image no larger than 3 MB.');
+    if (!image || form.image.length > MAX) return res.status(400).send('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
     const db = await database();
     const id = crypto.randomUUID(), key = `library/${id}.${image.ext}`;
     await storage.putFile(key, form.image, image.type);
@@ -85,7 +85,10 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
         await trx('photo_library').insert({ id, object_key: key });
         await audit.record(trx, req, { action: 'photo.uploaded', targetType: 'photo', targetId: id });
       });
-    } catch (err) { await storage.deleteFile(key).catch(() => {}); throw err; }
+    } catch (err) {
+      await storage.deleteFile(key).catch((cleanupErr) => console.error('Photo upload cleanup failed:', key, cleanupErr.message));
+      throw err;
+    }
     return res.redirect(`/admin/photos/${id}${form.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
 });
@@ -96,7 +99,7 @@ admin.get('/:id/preview', async (req, res, next) => {
     const db = await database();
     const photo = await db('photo_library').where({ id: req.params.id }).first('object_key', 'object_etag');
     if (!photo || !(photos.safeKey(photo.object_key) || photo.object_etag)) return res.sendStatus(404);
-    const data = await photos.getFile(photo), image = sniffImage(data) || (photo.object_etag && data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? { type: 'image/png' } : null);
+    const data = await photos.getFile(photo), image = sniffImage(data);
     res.set('X-Content-Type-Options', 'nosniff');
     if (!image || data.length > MAX) return res.sendStatus(404);
     return res.type(image.type).send(data);
@@ -110,7 +113,7 @@ async function detail(req, res, next, errors = [], values = null, status = 200) 
     const photo = await db('photo_library').where({ id: req.params.id }).first();
     if (!photo) return res.sendStatus(404);
     const field = photo.field_entry_id ? await db('fieldentry').where({ fieldentryid: photo.field_entry_id }).first('fieldentrydate', 'fieldentrylocation', 'fieldentrytype', 'fieldentryphotoconsent', 'fieldentryphotoconsentsignature', 'fieldentryguardianconsent', 'fieldentryreviewstatus') : null;
-    return res.status(status).render('admin/photo-detail', { title: 'Review photo', active: 'photos', photo, field, errors, values: values || photo, csrfToken: token(req), picker: req.query.picker === '1' || req.body && req.body.picker === '1', usable: await photos.isUsable(db, photo.id) });
+    return res.status(status).render('admin/photo-detail', { title: 'Review photo', active: 'photos', photo, field, errors, values: values || photo, csrfToken: token(req), picker: req.query.picker === '1' || req.body && req.body.picker === '1', usable: await photos.isUsable(db, photo.id), today: photos.today(), dateValue: photos.dateValue });
   } catch (err) { return next(err); }
 }
 admin.get('/:id', detail);
@@ -156,8 +159,10 @@ admin.post('/:id/withdraw', async (req, res, next) => {
 });
 admin.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  if (err.status === 413) return res.status(413).send('Choose a JPEG or WebP image no larger than 3 MB.');
+  if (err.status === 413) return res.status(413).send('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
   console.error('Photo library unavailable:', err.message);
+  if (req.path === '/upload' && err.code === 'S3_BUCKET_REQUIRED') return res.status(503).send('Photo storage is not configured. Contact an administrator.');
+  if (req.path === '/upload') return res.status(503).send('Photo upload failed. Check your connection and try again; contact an administrator if the problem continues.');
   if (req.path.endsWith('/preview')) return res.status(503).send('Photo unavailable. Please try again.');
   return res.status(503).render('admin/photos', {
     title: 'Photo library', active: 'photos', rows: [], csrfToken: token(req), unavailable: true,
@@ -172,7 +177,7 @@ media.get('/media/:id', async (req, res, next) => {
     const db = await database();
     if (!await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
     const photo = await db('photo_library').where({ id: req.params.id }).first('object_key', 'object_etag');
-    const data = await photos.getFile(photo), image = sniffImage(data) || (photo.object_etag && data.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) ? { type: 'image/png' } : null);
+    const data = await photos.getFile(photo), image = sniffImage(data);
     if (!image || data.length > MAX || !await photos.isUsable(db, req.params.id)) return res.sendStatus(404);
     res.set('X-Content-Type-Options', 'nosniff');
     return res.type(image.type).send(data);

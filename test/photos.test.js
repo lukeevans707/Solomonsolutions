@@ -16,6 +16,28 @@ test('photo consent requires a real date, named consent, explicit child answer a
   assert.deepEqual(photos.reviewValues({ ...valid, includes_child: 'yes', guardian_name: 'Guardian', guardian_consent_date: '2025-01-03' }).errors, []);
 });
 
+test('photo consent dates use Honiara today and reject dates before 1900', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T14:00:00Z') });
+  assert.equal(photos.today(), '2026-12-02');
+  assert.deepEqual(photos.reviewValues({ ...valid, consent_date: '2026-12-02' }).errors, []);
+  assert.deepEqual(photos.reviewValues({ ...valid, consent_date: '1900-01-01' }).errors, []);
+  assert.deepEqual(photos.reviewValues({ ...valid, consent_date: '2000-02-29' }).errors, []);
+  for (const date of ['1899-12-31', '1900-02-29', '2026-12-03']) {
+    assert.ok(photos.reviewValues({ ...valid, consent_date: date }).errors.length);
+    assert.ok(photos.reviewValues({ ...valid, includes_child: 'yes', guardian_name: 'Guardian', guardian_consent_date: date }).errors.length);
+    assert.ok(photos.reviewValues({ ...valid, guardian_consent_date: date }).errors.length);
+  }
+  assert.equal(photos.dateValue(new Date(2020, 0, 1)), '2020-01-01');
+});
+
+test('PNG is sniffed by bytes and uses a safe library key', () => {
+  const { sniffImage } = require('../field/events');
+  assert.deepEqual(sniffImage(Buffer.from('89504e470d0a1a0a00000000', 'hex')), { ext: 'png', type: 'image/png' });
+  assert.equal(sniffImage(Buffer.from('89504e470d0a1a0b00000000', 'hex')), null);
+  assert.equal(photos.safeKey(`library/${randomUUID()}.png`), true);
+  assert.equal(photos.safeKey('../outside.png'), false);
+});
+
 test('multipart parser preserves image bytes and rejects duplicate fields', () => {
   const boundary = 'test-boundary';
   const image = Buffer.from([255, 216, 255, 0, 1, 2, 3, 4, 5, 6, 7, 8]);

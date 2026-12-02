@@ -48,14 +48,26 @@ test('impact allocation and public route responses', async (t) => {
   setCategories([1, 2, 3]);
   assert.deepEqual((await slices()).map((s) => s.percent), [17, 33, 50]);
 
-  const redirect = await fetch(`${origin}/impact-map`, { redirect: 'manual' });
-  assert.equal(redirect.status, 301);
-  assert.equal(redirect.headers.get('location'), '/impact');
+  const map = await (await fetch(`${origin}/impact-map`)).json();
+  assert.equal(map.view, 'public/impact-map');
+  assert.equal(map.mapUnavailable, true);
+  assert.deepEqual(map.locations, []);
+  assert.equal((await (await fetch(`${origin}/checkout`)).json()).view, 'public/checkout');
+  const robots = await (await fetch(`${origin}/robots.txt`)).text();
+  assert.match(robots, /Disallow: \/admin/);
+  assert.match(robots, /Disallow: \/staff/);
+  assert.match(robots, /Disallow: \/field/);
+  assert.match(robots, /Sitemap: https:\/\/solomonrise\.2-03\.is404\.net\/sitemap\.xml/);
+  for (const path of ['/sitemap.xml', '/llms.txt']) {
+    const text = await (await fetch(`${origin}${path}`)).text();
+    assert.match(text, /https:\/\/solomonrise\.2-03\.is404\.net\/impact-map/);
+    assert.doesNotMatch(text, /\/(?:admin|staff|field)(?:\/|<|\s|$)/);
+  }
   assert.equal((await fetch(`${origin}/contact`)).status, 404);
   const post = () => fetch(`${origin}/get-involved`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ name: 'Visitor', email: 'visitor@example.com', message: 'Hello' }),
+    body: new URLSearchParams({ name: 'Visitor', email: 'visitor@example.com', message: 'Hello', privacyConsent: 'yes' }),
   });
   const unavailable = await post();
   assert.equal(unavailable.status, 503);

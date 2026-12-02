@@ -11,7 +11,7 @@
   <ul id="form-errors-list"><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul>
 </div>
 
-<form class="form" id="event-form" method="post" action="/field/events" novalidate>
+<form class="form" id="event-form" method="post" action="/field/events">
   <p class="hint" id="edit-info" hidden></p>
   <input type="hidden" name="clientId" id="clientId" value="<%= values.clientId %>">
 
@@ -74,7 +74,7 @@
   <fieldset class="field">
     <legend class="step">When and where</legend>
     <div class="grid-2">
-      <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required data-default-today value="<%= values.date || '' %>"></div>
+      <div class="field"><label for="date">Date <span class="req">*</span></label><input id="date" name="date" type="date" required min="1900-01-01" max="<%= new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) %>" data-default-today value="<%= values.date || '' %>"></div>
       <div class="field"><label for="site">Village or place</label><input id="site" name="site" type="text" maxlength="200" autocomplete="off" value="<%= values.site || '' %>"></div>
     </div>
     <div class="gps"><button class="btn" type="button" id="gps-btn">Use my location</button><span class="hint" id="gps-status" role="status"><%= values.lat && values.lng ? 'Location added.' : 'Tap "Use my location". Works without signal.' %></span></div>

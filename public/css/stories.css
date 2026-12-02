@@ -25,5 +25,7 @@
 .story-photo-dialog-head h2 { margin: 0; }
 .story-photo-dialog iframe { display: block; width: 100%; height: calc(100% - 4rem); border: 0; }
 .story-image { display: block; width: 100%; max-height: 36rem; object-fit: contain; margin: 1.5rem 0; }
-.story-card-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.story.card .story-card-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--mist); }
+.story.card .chip { align-self: flex-start; }
+.story.card p { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .story-consent { padding: 1rem; } .story-form .form-actions > * { flex: 1; text-align: center; } }

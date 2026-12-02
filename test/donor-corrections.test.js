@@ -12,7 +12,9 @@ test('gift correction permissions separate requests from approval', () => {
   for (const role of ['admin', 'editor']) assert.equal(roleAllows(role, 'donors:correct'), true);
   for (const role of ['viewer', 'field']) assert.equal(roleAllows(role, 'donors:correct'), false);
   assert.equal(roleAllows('admin', 'donors:write'), true);
-  assert.equal(roleAllows('editor', 'donors:write'), false);
+  assert.equal(roleAllows('editor', 'donors:write'), true);
+  for (const role of ['editor', 'viewer', 'field']) assert.equal(roleAllows(role, 'donors:approve'), false);
+  assert.equal(roleAllows('admin', 'donors:approve'), true);
 });
 
 test('review routes deny editors and viewers and require a valid request token', async (t) => {
@@ -31,6 +33,7 @@ test('review routes deny editors and viewers and require a valid request token',
   for (const role of ['editor', 'viewer']) {
     assert.equal((await fetch(base, { headers: { 'x-role': role } })).status, 403);
     assert.equal((await fetch(`${base}/1/approve`, { method: 'POST', headers: { 'x-role': role } })).status, 403);
+    assert.equal((await fetch(`${base}/1/reject`, { method: 'POST', headers: { 'x-role': role } })).status, 403);
   }
   assert.equal((await fetch(`${base}/new/1/1`, { method: 'POST', headers: { 'x-role': 'viewer' } })).status, 403);
   assert.equal((await fetch(`${base}/new/1/1`, { method: 'POST', headers: { 'x-role': 'editor' } })).status, 403);
@@ -46,7 +49,7 @@ test('gift correction validation and donor money retain cents', () => {
 
 test('donor pages show cents and permit editors to request gift corrections', async () => {
   const record = { ...crm.donorForm(null), id: 1, name: 'Donor', given: 12.34, gifts: 1, averageGift: 12.34, firstGift: '2020-01-01', lastGift: '2020-01-01', donations: [{ id: 2, date: '2020-01-01', amount: 12.34 }] };
-  const locals = { title: 'Donor', active: 'donors', assetVersion: '1', currentUser: { role: 'editor' }, staffUser: { role: 'editor' }, canCorrectDonors: true, canManageDonors: false, dbReady: true, display, record, history: null, followUpDays: 180, giftErrors: [], giftValues: {}, today: '2020-01-01' };
+  const locals = { title: 'Donor', active: 'donors', assetVersion: '1', currentUser: { role: 'editor' }, staffUser: { role: 'editor' }, canCorrectDonors: true, canApproveDonors: false, canManageDonors: true, dbReady: true, display, record, history: null, followUpDays: 180, giftErrors: [], giftValues: {}, today: '2020-01-01' };
   const html = await ejs.renderFile(path.join(__dirname, '../views/admin/donor.ejs'), locals);
   assert.match(html, /\$12\.34/);
   assert.match(html, /1 Jan 2020/);

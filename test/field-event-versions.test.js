@@ -44,6 +44,17 @@ test('event validation rejects impossible calendar dates', () => {
   assert.deepEqual(events.validateEvent({ ...raw, date: '2024-02-29' }).errors, []);
 });
 
+test('event dates use Honiara today and exact calendar bounds', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T14:00:00Z') });
+  const raw = { clientId: randomUUID(), eventType: 'home_checkin' };
+  for (const date of ['1900-01-01', '2000-02-29', '2026-12-02']) {
+    assert.deepEqual(events.validateEvent({ ...raw, date }).errors, []);
+  }
+  for (const date of ['1899-12-31', '1900-02-29', '2026-12-03', '2026-12-02extra']) {
+    assert.ok(events.validateEvent({ ...raw, date }).errors.length);
+  }
+});
+
 const url = process.env.TEST_DATABASE_URL;
 test('migration and concurrent versions retain retries, conflicts, people, consent and delayed photos', { skip: !url }, async () => {
   const schema = `field_test_${randomBytes(8).toString('hex')}`;

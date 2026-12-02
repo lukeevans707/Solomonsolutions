@@ -4,7 +4,7 @@
 <div class="ahead">
   <div><h1>Donors</h1></div>
   <div class="acts">
-    <% if (canManageDonors) { %><a class="btn" href="/admin/donor-corrections">Gift correction requests</a><% } %>
+    <% if (canApproveDonors) { %><a class="btn" href="/admin/donor-corrections">Gift correction requests</a><% } %>
     <% if (canExport) { %><a class="btn" href="/admin/donors/export.csv<%= qs({ page: 1 }) %>">Export CSV</a><% } %>
     <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/new">+ Add donor</a><% } %>
   </div>

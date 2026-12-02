@@ -3,6 +3,11 @@
 .photo-upload { border-left: .3rem solid var(--green); background: #f3f7f4; padding: 1rem; margin: 1rem 0 2rem; }
 .photo-upload label, .photo-form > label { display: block; font-weight: 700; margin: 1rem 0 .35rem; }
 .photo-upload div { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.photo-drop { border: 2px dashed #8aa99a; border-radius: 8px; padding: .75rem; }
+.photo-drop.dragging { border-color: var(--blue); background: #eaf1fb; }
+.photo-progress { width: 100%; margin-top: .75rem; }
+.photo-upload-status:empty { display: none; }
+.photo-upload button:disabled { opacity: .6; cursor: wait; }
 .photo-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
 .photo-card { border: 1px solid #ccd7d0; border-radius: 10px; background: white; overflow: hidden; }
 .photo-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }

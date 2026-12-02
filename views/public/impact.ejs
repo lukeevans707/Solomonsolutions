@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title }) %>
+<%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/gift-cart.css?v=${encodeURIComponent(assetVersion)}">` }) %>
 <%- include('../partials/public-header') %>
 
 <%
@@ -7,7 +7,11 @@
   const cur = finance.currency;
   const money = (value, fallback = 'Not yet published') => {
     const formatted = display.money(value, cur, fallback);
-    return formatted === fallback ? fallback : `${formatted} USD`;
+    return formatted === fallback || formatted.includes(cur) ? formatted : `${formatted} ${cur}`;
+  };
+  const giftMoney = (value) => {
+    const formatted = display.money(value, cur, 'Not yet published', 2);
+    return formatted === 'Not yet published' || formatted.includes(cur) ? formatted : `${formatted} ${cur}`;
   };
   const f = finance.funding;
   const budget = finance.budget;
@@ -20,15 +24,13 @@
 <section class="phead wrap">
   <h1 data-site-text="impact.heading"><%= siteText('impact.heading') %></h1>
   <p data-site-text="impact.overview"><%= siteText('impact.overview') %></p>
-  <nav class="jump" aria-label="On this page">
-    <a href="#results">Results</a><a href="#donations">Donations</a>
-  </nav>
 </section>
 
 <%# ---------- 1. Results for families ---------- %>
 <section class="block wrap" aria-labelledby="results">
   <h2 class="sec-title" id="results" data-site-text="impact.results"><%= siteText('impact.results') %></h2>
   <p class="sec-intro" data-site-text="impact.resultsSummary"><%= siteText('impact.resultsSummary') %></p>
+  <p><a href="/impact-map">Explore the impact map</a></p>
   <% if (impact.status === 'error') { %>
     <div class="devnote" role="status"><span>Results are temporarily unavailable. Please check back soon.</span></div>
   <% } else if (impact.status === 'not-configured') { %>
@@ -76,10 +78,8 @@
             <div class="trend-row"><span>Latest visit</span><span class="trend-bar"><i style="width:<%= m.trend.latest %>%"></i></span><b><%= m.trend.latest %>%</b></div>
           </div>
           <p class="trend-change"><% const d = m.trend.latest - m.trend.first; %><%= d > 0 ? `Up ${d} percentage points` : d < 0 ? `Down ${-d} percentage points` : 'No change' %> since the first visit.</p>
-        <% } else { %>
-          <p class="missing">The first-to-latest comparison appears once at least <%= impact.minGroup %> families have had a second visit.</p>
         <% } %>
-        <% if (m.percent === null) { %><p class="missing"><%= notEnough %>, so no family can be identified.</p><% } %>
+        <% if (m.percent === null) { %><p><%= notEnough %>, so no family can be identified.</p><% } %>
       </div>
     </details>
     <% }) %>
@@ -98,7 +98,7 @@
       <div class="istat-body">
         <p><b>How we measure it.</b> The share of families SRCA has visited where someone works on an SRCA crew, in an SRCA business (like the cafe or farming pilots) or in a business SRCA supports.</p>
         <p><% if (impact.jobs.reached >= impact.minGroup) { %>Based on <%= display.number(impact.jobs.reached) %> families visited so far. <% } %>SRCA's job projects started in 2026, so this is a new measure.</p>
-        <% if (impact.jobs.percent === null) { %><p class="missing"><%= notEnough %>, so no family can be identified.</p><% } %>
+        <% if (impact.jobs.percent === null) { %><p><%= notEnough %>, so no family can be identified.</p><% } %>
       </div>
     </details>
   </div>
@@ -183,21 +183,26 @@
             <p class="gift-project"><%= g.project %></p>
             <h4><%= g.gift %></h4>
             <p><%= g.text %></p>
-            <p class="gift-price"><%= money(g.amount) %></p>
+            <p class="gift-price"><%= giftMoney(g.amount) %></p>
             <div class="gift-qty js-only" hidden>
               <button type="button" class="qty-btn" data-step="-1" aria-label="Remove one <%= g.gift %>" disabled>−</button>
-              <output aria-live="polite" aria-label="<%= g.gift %> in your gift">0</output>
+              <output aria-label="<%= g.gift %> in your gift">0</output>
               <button type="button" class="qty-btn" data-step="1" aria-label="Add one <%= g.gift %>">+</button>
             </div>
           </div>
         </article>
       <% }) %>
     </div>
-    <div class="give-total js-only" hidden>
-      <p><span id="give-summary">Choose a gift above.</span> <b id="give-amount"><%= money(0) %></b></p>
-    </div>
+    <section class="gift-cart js-only" aria-labelledby="gift-cart-title" hidden>
+      <h4 id="gift-cart-title">Your gift selection</h4>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <p id="give-summary">No gifts selected.</p>
+        <p class="gift-cart-total">Total <strong id="give-amount"><%= giftMoney(0) %></strong></p>
+      </div>
+      <button type="button" class="btn solid" id="give-checkout" disabled>Checkout — <%= giftMoney(0) %></button>
+    </section>
     <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
-    <noscript><p class="missing">Choosing gifts needs JavaScript.</p></noscript>
+    <noscript><p>JavaScript is required to select gifts. Please contact us using the link above.</p></noscript>
   </div>
 
 

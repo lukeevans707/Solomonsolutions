@@ -130,11 +130,22 @@ test('submission fails closed, keeps inputs, and inbox requires staff', async (t
   });
   t.after(() => new Promise((resolve) => server.close(resolve)));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const body = new URLSearchParams({ ...form, newsletter: 'yes', consent: 'yes', altcha: 'proof' });
+  const body = new URLSearchParams({ ...form, newsletter: 'yes', consent: 'yes', privacyConsent: 'yes', altcha: 'proof' });
   async function send() {
     const response = await fetch(`${base}/get-involved`, { method: 'POST', body });
     return { status: response.status, body: await response.json() };
   }
+  body.delete('privacyConsent');
+  let rejected = await send();
+  assert.equal(rejected.status, 400);
+  assert.ok(rejected.body.errors.includes('Agree to the privacy policy.'));
+  assert.equal(rejected.body.values.message, form.message);
+  assert.equal(db.rows.size, 0);
+  body.set('privacyConsent', 'no');
+  rejected = await send();
+  assert.equal(rejected.status, 400);
+  assert.ok(rejected.body.errors.includes('Agree to the privacy policy.'));
+  body.set('privacyConsent', 'yes');
   let result = await send();
   assert.equal(result.status, 400);
   assert.equal(result.body.values.message, form.message);
@@ -162,7 +173,7 @@ test('submission fails closed, keeps inputs, and inbox requires staff', async (t
   assert.equal(inbox.counts.new, 1);
   assert.equal(inbox.inquiries[0].name, 'Ada Example');
   assert.equal(inbox.inquiries[0].organization, form.organization);
-  const simple = new URLSearchParams({ name: 'Simple Visitor', email: 'simple@example.org', message: 'Hello', altcha: 'proof' });
+  const simple = new URLSearchParams({ name: 'Simple Visitor', email: 'simple@example.org', message: 'Hello', privacyConsent: 'yes', altcha: 'proof' });
   const simpleResponse = await fetch(`${base}/get-involved`, { method: 'POST', body: simple });
   assert.equal(simpleResponse.status, 200);
   assert.equal((await simpleResponse.json()).duplicate, false);

@@ -1,0 +1,8 @@
+.gift-cart { margin-top: 24px; padding: 20px; background: #fff; border-left: 4px solid var(--green); }
+.gift-cart h4 { font-family: Montserrat, "Segoe UI", Arial, sans-serif; color: var(--navy); font-size: 20px; }
+.gift-cart p { margin-top: 10px; }
+.gift-cart-total { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.gift-cart-total strong { font-size: 20px; }
+.gift-cart .btn { width: 100%; margin-top: 16px; justify-content: center; }
+.gift-cart .btn:disabled { opacity: .5; cursor: not-allowed; }
+@media (min-width: 600px) { .gift-cart .btn { width: auto; } }
