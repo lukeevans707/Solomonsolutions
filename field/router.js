@@ -198,7 +198,8 @@ function blankVisit() {
 
 router.get('/visits/new', async (req, res) => {
   const locals = visitFormLocals(blankVisit(), [], null, await loadProjects());
-  locals.savedOk = req.query.saved === '1';
+  locals.savedOk = req.query.saved === '1' && req.session.visitReceived === true;
+  if (locals.savedOk) delete req.session.visitReceived;
   res.render(view('visit-new'), locals);
 });
 
@@ -227,6 +228,7 @@ router.post('/visits', async (req, res) => {
     return res.status(500).render(view('visit-new'), visitFormLocals(values, ['The visit couldn\'t be saved. Please try again.'], null, projects));
   }
   // Post/redirect/get, so refreshing the page can't post the visit again.
+  req.session.visitReceived = true;
   res.redirect(303, '/field/visits/new?saved=1');
 });
 
