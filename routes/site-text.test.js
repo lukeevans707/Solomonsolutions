@@ -28,6 +28,21 @@ test('site text writes require an admin, same origin, token, and a known nonempt
   assert.equal((await post('admin', 'test-token', { key: '__proto__', text: 'x' })).status, 400);
   assert.equal((await post('admin', 'test-token', { key: 'home.heading', text: '   ' })).status, 400);
   assert.equal((await post('admin', 'test-token', { key: 'home.heading', text: 'a'.repeat(2001) })).status, 400);
+  const batch = (role, token, body) => fetch(`${origin}/site-text/batch`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin, 'x-test-role': role, 'x-site-text-token': token },
+    body: JSON.stringify(body),
+  });
+  const emptyDraft = { changes: {}, approvals: {}, selections: {}, withdrawals: [] };
+  assert.equal((await batch('viewer', 'test-token', emptyDraft)).status, 403);
+  assert.equal((await batch('admin', 'wrong', emptyDraft)).status, 403);
+  assert.equal((await batch('admin', 'test-token', { ...emptyDraft, changes: { '__proto__': 'x', 'unknown.key': 'x' } })).status, 400);
+  assert.equal((await batch('admin', 'test-token', { ...emptyDraft, selections: { 'not-a-slot': 'photo.webp' } })).status, 400);
+  assert.equal((await batch('admin', 'test-token', { ...emptyDraft, approvals: { 'photo.webp': { confirmed: true, alttext: 'Photo', consentby: 'Person', consentdate: '2020-01-01', includeschild: true } } })).status, 400);
+  assert.equal((await batch('admin', 'test-token', { ...emptyDraft, changes: { 'home.heading': 'Updated' } })).status, 503);
+  assert.equal((await fetch(`${origin}/site-images/catalog`, { headers: { 'x-test-role': 'viewer' } })).status, 403);
+  assert.equal((await fetch(`${origin}/site-images/preview?key=private.webp`, { headers: { 'x-test-role': 'viewer' } })).status, 403);
+  assert.equal((await fetch(`${origin}/site-image/not-a-slot`)).status, 404);
   assert.equal((await fetch(`${origin}/site-history`, { headers: { 'x-test-role': 'editor' } })).status, 403);
   const restore = (role, token, requestOrigin = origin) => fetch(`${origin}/site-history/1/restore`, {
     method: 'POST',
