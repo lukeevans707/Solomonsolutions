@@ -1,14 +1,4 @@
-// Staff admin portal: Contacts CRM, Donors (follow-up CRM), Inquiries (from
-// the website's Get involved form) and Editor (success stories).
-//
-// Contacts, donors and inquiries are stored in PostgreSQL (lib/crm.js,
-// lib/inquiries.js). Every add, edit and status change is written to the
-// audit log in the same transaction as the change.
-// Lists have search, filters, sorting and paging (lib/list.js); contacts,
-// donors and inquiries each have a detail page. Admins can export donors to
-// CSV (audited), and see each record's change history.
-// TODO(database): stories (Editor) and approving field events still need to
-// be connected, with audit events.
+// Staff admin portal: Contacts CRM, Donors, Inquiries and Stories.
 //
 // Rule from the team: CRM records can be added and edited, never deleted.
 // There is deliberately no delete route here.
@@ -26,6 +16,7 @@ const triageCfg = require('../data/triage-config');
 const audit = require('../lib/audit');
 const list = require('../lib/list');
 const { toCsv } = require('../lib/csv');
+const stories = require('../lib/stories');
 
 const router = express.Router();
 
@@ -35,13 +26,6 @@ router.use((req, res, next) => {
   next();
 });
 router.use(requireStaff);
-
-// TODO(database): replace with Knex queries.
-const store = {
-  posts: [],
-};
-
-const PILLARS = ['Education', 'Basic needs', 'Job creation'];
 
 router.get('/', (req, res) => res.redirect('/admin/contacts'));
 
@@ -149,7 +133,6 @@ router.post(['/contacts', '/contacts/:id'], requirePermission('contacts:write'),
     } else {
       id = await crm.createContact(db, req, values);
     }
-    flash(req, `${editing ? 'Saved' : 'Added'} ${[values.firstName, values.lastName].filter(Boolean).join(' ')}.`);
     res.redirect(303, `/admin/contacts/${id}`);
   } catch (err) { next(err); }
 });
@@ -187,7 +170,7 @@ router.get('/donors/export.csv', requirePermission('donors:export'), async (req,
     const money = (n) => Number(n || 0).toFixed(2);
     const csv = toCsv(rows, [
       { header: 'Name', value: (d) => d.name },
-      { header: 'Organisation', value: (d) => d.organization },
+      { header: 'Organization', value: (d) => d.organization },
       { header: 'Role', value: (d) => d.role },
       { header: 'Type', value: (d) => d.typeLabel },
       { header: 'Email', value: (d) => d.email },
@@ -293,13 +276,13 @@ router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async
     } else {
       id = await crm.createDonor(db, req, values);
     }
-    flash(req, `${editing ? 'Saved' : 'Added'} ${[values.firstName, values.lastName].filter(Boolean).join(' ') || values.organization}.`);
     res.redirect(303, `/admin/donors/${id}`);
   } catch (err) { next(err); }
 });
 
 // ---------- Inquiries (from the Get involved form) ----------
 router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
   try {
     const filters = inquiries.parseFilters(req.query);
     const data = await withDb((db) => inquiries.listInquiries(db, filters), {
@@ -397,51 +380,63 @@ router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async
     const dbp = getDb();
     const id = req.params.id;
     if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
-    const ok = await inquiries.setStatus(await dbp, req, Number(id), String(req.body.status || ''));
-    if (ok) flash(req, `Marked ${req.body.status}.`);
+    await inquiries.setStatus(await dbp, req, Number(id), String(req.body.status || ''));
     res.redirect(303, `/admin/inquiries/${id}`);
   } catch (err) { next(err); }
 });
 
-// ---------- Editor: success stories for the home page ----------
-// Old /admin/blog links keep working.
+// ---------- Stories ----------
 router.get(/^\/blog(\/.*)?$/, requirePermission('stories:read'), (req, res) => res.redirect(301, '/admin/editor' + (req.params[0] || '')));
 
-router.get('/editor', requirePermission('stories:read'), (req, res) => {
-  res.render('admin/editor', { title: 'Editor', active: 'editor', posts: store.posts });
+router.get('/editor', requirePermission('stories:read'), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    const posts = db ? await stories.list(db) : [];
+    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, unavailable: !db });
+  } catch (err) { next(err); }
 });
 
 router.get('/editor/new', requirePermission('stories:write'), (req, res) => {
-  res.render('admin/editor-story', { title: 'New story', active: 'editor', post: null, pillars: PILLARS, notice: null });
+  res.render('admin/editor-story', { title: 'New story', active: 'editor', post: {}, pillars: stories.PILLARS, errors: [] });
 });
 
-router.get('/editor/:id/edit', requirePermission('stories:write'), (req, res) => {
-  const post = store.posts.find((p) => String(p.id) === req.params.id) || null;
-  res.status(post ? 200 : 404).render('admin/editor-story', {
-    title: 'Edit story', active: 'editor', post, pillars: PILLARS, notice: post ? null : 'That story could not be found.',
-  });
+router.get('/editor/:id/edit', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    if (!db) return res.status(503).render('admin/editor-story', { title: 'Edit story', active: 'editor', post: {}, pillars: stories.PILLARS, errors: ['Stories are unavailable because the database is not configured.'] });
+    const post = await stories.find(db, req.params.id);
+    if (!post) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+    res.render('admin/editor-story', { title: 'Edit story', active: 'editor', post, pillars: stories.PILLARS, errors: [] });
+  } catch (err) { next(err); }
 });
 
-// TODO(database): save as draft, or publish when an editor/admin chooses Publish.
-// TODO(database): require photo consent when photo uploads are connected, including guardian consent for photos of children.
-router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), (req, res) => {
-  const post = {
-    title: (req.body.title || '').trim(),
-    pillar: req.body.pillar || '',
-    summary: (req.body.summary || '').trim(),
-    body: (req.body.body || '').trim(),
-    consentName: (req.body.consentName || '').trim(),
-    consentDate: req.body.consentDate || '',
-    guardianConsent: req.body.guardianConsent === 'yes',
-  };
-  const action = req.body.action === 'publish' ? 'publish' : 'draft';
-  res.render('admin/editor-story', {
-    title: 'New story',
-    active: 'editor',
-    post,
-    pillars: PILLARS,
-    notice: `Development note: "${action === 'publish' ? 'Publish' : 'Save draft'}" isn't connected to the database yet, so this story wasn't saved.`,
+router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
+  const post = stories.values(req.body);
+  post.id = req.params.id;
+  const errors = stories.validate(post);
+  const render = (status) => res.status(status).render('admin/editor-story', {
+    title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors,
   });
+  if (errors.length) return render(400);
+  try {
+    const db = await getDb();
+    if (!db) {
+      errors.push('Stories are unavailable because the database is not configured. Your story has not been published.');
+      return render(503);
+    }
+    const id = await db.transaction(async (trx) => {
+      const saved = await stories.publish(trx, post);
+      if (!saved) return null;
+      await audit.record(trx, req, { action: 'story.publish', targetType: 'story', targetId: saved });
+      return saved;
+    });
+    if (!id) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+    res.redirect('/admin/editor');
+  } catch (err) {
+    console.error('Could not publish story:', err.message);
+    errors.push('The story could not be published. Your entries are still below; please try again.');
+    return render(503);
+  }
 });
 
 // Unknown /admin/... addresses. Without this they fall through to the public

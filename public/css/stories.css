@@ -1,0 +1,19 @@
+.story-form { max-width: 900px; }
+.story-form section h2 { margin-top: 0; }
+.story-form textarea { resize: vertical; }
+.story-form #summary { min-height: 0; }
+.story-consent { margin: 2rem 0; padding: 1.25rem; border: 1px solid var(--green); border-radius: 8px; background: var(--mist); }
+.story-consent > legend { padding: 0 .5rem; font-weight: 800; font-size: 1.2rem; }
+.story-consent > p { margin-top: 0; max-width: 65ch; }
+.story-choice { border: 0; padding: 0; margin: 0 0 1rem; }
+.story-choice legend { font-weight: 700; margin-bottom: .5rem; }
+.story-options { display: flex; flex-wrap: wrap; gap: .75rem; }
+.story-options label, .story-confirm { display: flex; align-items: center; gap: .65rem; min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--green); border-radius: 6px; background: white; cursor: pointer; }
+.story-options input, .story-confirm input { width: 20px; height: 20px; flex: none; accent-color: var(--green); }
+.story-options label:has(input:checked), .story-confirm:has(input:checked) { outline: 2px solid var(--green); }
+.story-confirm { align-items: flex-start; }
+.story-errors { border-left: 4px solid #a12622; padding: 1rem; margin-bottom: 1.5rem; background: #fff2f0; }
+.story-errors ul { margin-bottom: 0; }
+.story-article { max-width: 75ch; padding-top: 2rem; padding-bottom: 4rem; }
+.story-article .story-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+@media (max-width: 600px) { .story-consent { padding: 1rem; } .story-form .form-actions > * { flex: 1; text-align: center; } }

@@ -7,21 +7,20 @@
     so if a feature changes, change the matching section here too. %>
 <div class="stripe"></div>
 <section class="phead wrap">
-  <h1>Privacy policy</h1>
-  <p>What information we collect, why we need it, and how we keep it safe.</p>
+  <h1 data-site-text="privacy.title"><%= siteText('privacy.title') %></h1>
 </section>
 
 <section class="block wrap privacy" aria-label="Privacy policy">
   <p class="updated">Last updated: <time datetime="<%= updatedIso %>"><%= updated %></time></p>
 
   <section class="panel-box short" aria-labelledby="short">
-    <h2 id="short">The short version</h2>
+    <h2 id="short" data-site-text="privacy.summaryTitle"><%= siteText('privacy.summaryTitle') %></h2>
     <ul>
-      <li>We collect only what we need to help families and reply to you.</li>
-      <li>We never sell your information.</li>
-      <li>SRCA staff check everything before it is sent or published.</li>
-      <li>We show photos or stories only with consent. A parent or guardian must consent for a child.</li>
-      <li>You can ask to see, fix or remove your information at any time.</li>
+      <li data-site-text="privacy.summary1"><%= siteText('privacy.summary1') %></li>
+      <li data-site-text="privacy.summary2"><%= siteText('privacy.summary2') %></li>
+      <li data-site-text="privacy.summary3"><%= siteText('privacy.summary3') %></li>
+      <li data-site-text="privacy.summary4"><%= siteText('privacy.summary4') %></li>
+      <li data-site-text="privacy.summary5"><%= siteText('privacy.summary5') %></li>
     </ul>
   </section>
 
@@ -41,70 +40,69 @@
   </nav>
 
   <section aria-labelledby="who">
-    <h2 id="who">1. Who we are</h2>
-    <p>Solomon Rise &amp; Care Association (SRCA) is a non-profit in Honiara, Solomon Islands. We help families with education, basic needs and jobs. "We" means SRCA.</p>
+    <h2 id="who" data-site-text="privacy.who"><%= siteText('privacy.who') %></h2>
+    <p data-site-text="privacy.whoText"><%= siteText('privacy.whoText') %></p>
   </section>
 
   <section aria-labelledby="collect">
-    <h2 id="collect">2. What we collect</h2>
+    <h2 id="collect" data-site-text="privacy.collect"><%= siteText('privacy.collect') %></h2>
 
-    <h3>When you visit our website</h3>
-    <p>Our servers briefly record your IP address, the page you request and your browser type. We use these records to fix problems and stop attacks.</p>
+    <h3 data-site-text="privacy.visit"><%= siteText('privacy.visit') %></h3>
+    <p data-site-text="privacy.visitText"><%= siteText('privacy.visitText') %></p>
 
-    <h3>When you send us a message</h3>
+    <h3 data-site-text="privacy.message"><%= siteText('privacy.message') %></h3>
     <p>The <a href="/get-involved">Get involved</a> form asks for:</p>
     <ul>
-      <li>your name, email and message</li>
+      <li data-site-text="privacy.collect2"><%= siteText('privacy.collect2') %></li>
     </ul>
     <p>We use this information to reply.</p>
 
-    <h3>When SRCA staff sign in</h3>
-    <p>Staff sign in with Google. Google gives us their name, email and account number, but not their password. We record their role and last sign-in.</p>
+    <h3 data-site-text="privacy.staff"><%= siteText('privacy.staff') %></h3>
+    <p data-site-text="privacy.staffText"><%= siteText('privacy.staffText') %></p>
 
-    <h3>When our field team visits a family</h3>
-    <p>Our field officers record visits on a phone. Records can include:</p>
+    <h3 data-site-text="privacy.field"><%= siteText('privacy.field') %></h3>
+    <p data-site-text="privacy.fieldIntro"><%= siteText('privacy.fieldIntro') %></p>
     <ul>
-      <li>names, phone numbers and villages or addresses of people we help, and sometimes birth dates, for example to pay school fees</li>
-      <li>notes on help given and receipts for money spent</li>
-      <li>GPS location, only when the officer taps "Use my location"</li>
-      <li>photos</li>
-      <li>who consented to photos or a story, and when</li>
+      <li data-site-text="privacy.field1"><%= siteText('privacy.field1') %></li>
+      <li data-site-text="privacy.field2"><%= siteText('privacy.field2') %></li>
+      <li data-site-text="privacy.field3"><%= siteText('privacy.field3') %></li>
+      <li data-site-text="privacy.field4"><%= siteText('privacy.field4') %></li>
+      <li data-site-text="privacy.field5"><%= siteText('privacy.field5') %></li>
     </ul>
-    <p>We use photos or stories on our website only with the person's consent. A parent or guardian must consent for a child. If consent is withdrawn, we remove the photo or story from the website.</p>
+    <p data-site-text="privacy.consent"><%= siteText('privacy.consent') %></p>
   </section>
 
   <section aria-labelledby="ai">
-    <h2 id="ai">3. How we use AI</h2>
-    <p>We use Claude, an AI tool made by Anthropic, to help our small team:</p>
+    <h2 id="ai" data-site-text="privacy.ai"><%= siteText('privacy.ai') %></h2>
+    <p data-site-text="privacy.aiIntro"><%= siteText('privacy.aiIntro') %></p>
     <ul>
-      <li>sort new messages so the right staff member sees them first</li>
-      <li>draft replies and donor updates</li>
+      <li data-site-text="privacy.ai1"><%= siteText('privacy.ai1') %></li>
+      <li data-site-text="privacy.ai2"><%= siteText('privacy.ai2') %></li>
     </ul>
-    <p>AI never sends anything itself. Staff read every draft and decide whether to change, send or discard it. AI runs on our server, not in your browser. We do not send it the personal details or photos of families we help.</p>
+    <p data-site-text="privacy.aiText"><%= siteText('privacy.aiText') %></p>
   </section>
 
   <section aria-labelledby="share">
-    <h2 id="share">4. Who else sees it</h2>
-    <p>We never sell or rent your information. We share only what is needed with companies that run parts of our system:</p>
+    <h2 id="share" data-site-text="privacy.share"><%= siteText('privacy.share') %></h2>
+    <p data-site-text="privacy.shareIntro"><%= siteText('privacy.shareIntro') %></p>
     <div class="table-scroll" role="region" aria-labelledby="share-cap" tabindex="0">
       <table>
-        <caption id="share-cap">Companies that help run this website</caption>
-        <thead><tr><th scope="col">Company</th><th scope="col">What they do for us</th></tr></thead>
+        <caption id="share-cap" data-site-text="privacy.companyCaption"><%= siteText('privacy.companyCaption') %></caption>
+        <thead><tr><th scope="col" data-site-text="privacy.companyColumn"><%= siteText('privacy.companyColumn') %></th><th scope="col" data-site-text="privacy.companyPurpose"><%= siteText('privacy.companyPurpose') %></th></tr></thead>
         <tbody>
-          <tr><th scope="row">Amazon Web Services (AWS)</th><td>Hosts the website, database and photos in Sydney, Australia, and sends our emails.</td></tr>
-          <tr><th scope="row">Google</th><td>Provides staff sign-in and website fonts.</td></tr>
-          <tr><th scope="row">Anthropic</th><td>Runs the Claude AI described above.</td></tr>
-          <tr><th scope="row">Cloudflare</th><td>Checks forms for spam from robots.</td></tr>
-          <tr><th scope="row">OpenStreetMap</th><td>Shows the map on our <a href="/impact-map">Impact map</a> page.</td></tr>
+          <tr><th scope="row">Amazon Web Services (AWS)</th><td data-site-text="privacy.aws"><%= siteText('privacy.aws') %></td></tr>
+          <tr><th scope="row">Google</th><td data-site-text="privacy.google"><%= siteText('privacy.google') %></td></tr>
+          <tr><th scope="row">Anthropic</th><td data-site-text="privacy.anthropic"><%= siteText('privacy.anthropic') %></td></tr>
+          <tr><th scope="row">OpenStreetMap</th><td>Shows the map on our <a href="/impact">Impact</a> page.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>These companies can see your IP address when your browser loads fonts, maps or the spam check. We may also share information if the law requires it.</p>
+    <p data-site-text="privacy.shareText"><%= siteText('privacy.shareText') %></p>
   </section>
 
   <section aria-labelledby="cookies">
-    <h2 id="cookies">5. Cookies</h2>
-    <p>A cookie is a small file a website saves in your browser. The first time you visit, we ask which cookies you allow.</p>
+    <h2 id="cookies" data-site-text="privacy.cookies"><%= siteText('privacy.cookies') %></h2>
+    <p data-site-text="privacy.cookiesIntro"><%= siteText('privacy.cookiesIntro') %></p>
     <ul>
       <li><b>Your cookie choice (essential).</b> Remembers what you chose, so we don't ask on every page. Kept for 6 months.</li>
       <li><b>Sign-in cookie (essential, staff only).</b> Keeps a staff member or field agent signed in. It is deleted when they sign out or after a period of no use.</li>
@@ -114,7 +112,7 @@
   </section>
 
   <section aria-labelledby="keep">
-    <h2 id="keep">6. How long we keep it</h2>
+    <h2 id="keep" data-site-text="privacy.keep"><%= siteText('privacy.keep') %></h2>
     <ul>
       <li><b>Visit records (server logs):</b> deleted after 14 days.</li>
       <li><b>Database backups:</b> deleted after 7 days.</li>
@@ -122,39 +120,39 @@
       <li><b>Field visit records and receipts:</b> kept to show donors how money was spent.</li>
       <li><b>Photos and stories:</b> kept while consent is in place. If consent is withdrawn, we remove them from the website.</li>
     </ul>
-    <p>We do not delete contact records by accident or to hide history. If you ask us to remove your information, we remove your personal details and mark the record as closed.</p>
+    <p data-site-text="privacy.keepText"><%= siteText('privacy.keepText') %></p>
   </section>
 
   <section aria-labelledby="safe">
-    <h2 id="safe">7. How we keep it safe</h2>
+    <h2 id="safe" data-site-text="privacy.safe"><%= siteText('privacy.safe') %></h2>
     <ul>
-      <li>Our database is on a private network that the internet cannot reach.</li>
-      <li>The database and photo storage are encrypted.</li>
-      <li>System passwords are kept in AWS Secrets Manager, a locked vault, not in our code.</li>
-      <li>Staff see only what their role needs. The four roles are admin, editor, viewer and field officer.</li>
-      <li>Google sign-in can ask staff for a second check (two-step sign-in).</li>
+      <li data-site-text="privacy.safe1"><%= siteText('privacy.safe1') %></li>
+      <li data-site-text="privacy.safe2"><%= siteText('privacy.safe2') %></li>
+      <li data-site-text="privacy.safe3"><%= siteText('privacy.safe3') %></li>
+      <li data-site-text="privacy.safe4"><%= siteText('privacy.safe4') %></li>
+      <li data-site-text="privacy.safe5"><%= siteText('privacy.safe5') %></li>
     </ul>
   </section>
 
   <section aria-labelledby="rights">
-    <h2 id="rights">8. Your choices</h2>
-    <p>You can ask us to:</p>
+    <h2 id="rights" data-site-text="privacy.rights"><%= siteText('privacy.rights') %></h2>
+    <p data-site-text="privacy.rightsIntro"><%= siteText('privacy.rightsIntro') %></p>
     <ul>
       <li><b>see</b> the information we have about you</li>
       <li><b>fix</b> information that is wrong</li>
       <li><b>remove</b> your information, or a photo or story about you</li>
       <li><b>stop</b> sending you emails or the newsletter</li>
     </ul>
-    <p>Families we help can also ask their SRCA field officer or local Church leader to pass on a request. We reply within 30 days, at no cost.</p>
+    <p data-site-text="privacy.rightsText"><%= siteText('privacy.rightsText') %></p>
   </section>
 
   <section aria-labelledby="contact">
-    <h2 id="contact">9. Contact us</h2>
-    <p>For privacy questions or requests about your information:</p>
+    <h2 id="contact" data-site-text="privacy.contact"><%= siteText('privacy.contact') %></h2>
+    <p data-site-text="privacy.contactIntro"><%= siteText('privacy.contactIntro') %></p>
     <p class="contact-lines">
       <% if (contact.email) { %><b>Email:</b> <a href="mailto:<%= contact.email %>?subject=Privacy%20request"><%= contact.email %></a><% } %>
     </p>
-    <p>If this policy changes, we will update the date at the top of the page.</p>
+    <p data-site-text="privacy.contactText"><%= siteText('privacy.contactText') %></p>
   </section>
 </section>
 

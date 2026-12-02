@@ -1,0 +1,24 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<div class="ahead"><div><h1>Website history</h1></div></div>
+<% if (saved) { %><div class="devnote" role="status">Previous text restored.</div><% } %>
+<% if (error) { %><div class="errors" role="alert"><span><%= error %></span></div><% } %>
+<% if (!dbReady) { %><div class="devnote">The database is unavailable. History cannot be loaded.</div><% } else if (!entries.length && !error) { %><div class="empty"><strong>No changes recorded</strong>Changes made after history was enabled will appear here.</div><% } %>
+<% entries.forEach(entry => { %>
+  <article class="formbox" style="max-width:70ch;margin-bottom:18px;overflow-wrap:anywhere">
+    <h2><%= entry.textkey.replace('.', ' — ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase()) %></h2>
+    <p><%= display.dateTime(entry.changedat) %> · <%= display.text(entry.actoremail, 'Unknown editor') %></p>
+    <p><strong>Previous text</strong><br><%= entry.previousvalue %></p>
+    <p><strong>New text</strong><br><%= entry.textvalue %></p>
+    <form method="post" action="/site-history/<%= entry.revisionid %>/restore">
+      <input type="hidden" name="token" value="<%= token %>">
+      <p>Restoring publishes the previous text immediately.</p>
+      <button class="btn" type="submit">Restore previous text</button>
+    </form>
+  </article>
+<% }) %>
+<nav aria-label="History pages" class="form-actions">
+  <% if (page > 0) { %><a class="btn" href="/site-history?page=<%= page - 1 %>">Newer changes</a><% } %>
+  <% if (hasMore) { %><a class="btn" href="/site-history?page=<%= page + 1 %>">Older changes</a><% } %>
+</nav>
+<%- include('../partials/admin-footer') %>

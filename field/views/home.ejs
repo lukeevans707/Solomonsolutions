@@ -3,7 +3,6 @@
 
 <div>
   <h1>Hi<%= agent && agent.name ? ', ' + agent.name.split(' ')[0] : '' %></h1>
-  <p class="lead">Record what you did today. Everything saves on this phone first.</p>
 </div>
 
 <%# Set by event.js (or the no-JavaScript form post) after an event is saved. %>
@@ -13,7 +12,7 @@
 </div>
 
 <a class="tile tile-big" href="/field/events/new">
-  <span><strong>Add event</strong><span>Home check-in, water, sanitation, school visit and more</span></span>
+  <span><strong>Add event</strong><span>Home check-in, water, sanitation, school visit and more. Saves on this phone first.</span></span>
 </a>
 
 <%# Filled in by home.js from the phone's outbox. %>

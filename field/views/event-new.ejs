@@ -3,7 +3,6 @@
 
 <div>
   <h1>Add event</h1>
-  <p class="lead">Saves on this phone first, then uploads when you have signal. Staff check every event before it's shared.</p>
 </div>
 
 <% if (notice) { %><div class="devnote" role="status"><%= notice %></div><% } %>
@@ -111,6 +110,7 @@
     <span class="hint" id="note-hint">What happened, and anything that needs fixing or following up.</span>
   </div>
 
+  <p class="hint">Events save on this phone first, then upload when you have signal. Staff review them before sharing.</p>
   <button class="btn solid block" type="submit" id="save-btn">Save event</button>
 </form>
 

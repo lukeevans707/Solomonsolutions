@@ -1,40 +1,8 @@
-<%- include('../partials/head', { title, extraHead: '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV" crossorigin=""><link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+" crossorigin="">' }) %>
-<%- include('../partials/public-header') %>
-
-<div class="stripe"></div>
-<section class="phead map-head wrap">
-  <h1>Impact map</h1>
-  <p>SRCA projects across the Solomon Islands. Locations are approximate.</p>
-</section>
-
-<section class="block wrap">
-  <% if (mapStatus === 'unconfigured') { %>
-    <p class="devnote">Development note: the map database is not connected yet.</p>
-  <% } else if (mapStatus === 'error') { %>
-    <p class="devnote" role="alert">Project locations are temporarily unavailable. Please try again later.</p>
-  <% } %>
-  <div class="mapbox">
-    <div id="map" role="region" aria-label="Map of SRCA project locations in the Solomon Islands"></div>
-  </div>
-  <p class="source">Map data © OpenStreetMap contributors. Hold Shift and scroll to zoom.</p>
-
-  <% if (display.list(locations).length > 0) { %>
-    <h2 class="sec-title" style="margin-top:32px">Projects</h2>
-    <div class="cards three">
-      <% locations.forEach(l => { %>
-        <article class="card"><div class="body"><h3><%= display.text(l.title, 'Unnamed project') %></h3><p><%= display.text(l.type, 'Type not set') %></p></div></article>
-      <% }) %>
-    </div>
-  <% } else if (!mapStatus) { %>
-    <div class="empty">Approved project locations will appear here when available.</div>
-  <% } %>
-</section>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr" crossorigin=""></script>
-<script>
-  // Locations come from the server; only ones with valid coordinates get a pin.
-  const locations = <%- JSON.stringify(display.list(locations)).replace(/</g, '\\u003c') %>;
+// Impact page map (Leaflet). Pin locations come from the page as JSON
+// (approved events only, rounded to about 10 km by routes/public.js).
+(function () {
+  const dataEl = document.getElementById('map-data');
+  const locations = dataEl ? JSON.parse(dataEl.textContent) : [];
   if (window.L) {
     const islands = L.latLngBounds([-12.5, 155.3], [-6.5, 170.3]);
     const map = L.map('map', {
@@ -123,6 +91,4 @@
   } else {
     document.getElementById('map').innerHTML = '<p style="padding:20px">The map could not load. Check your connection and try again.</p>';
   }
-</script>
-
-<%- include('../partials/public-footer') %>
+})();

@@ -19,7 +19,6 @@ button, input, select, textarea { font: inherit; }
 .topnav { display: none; gap: 24px; }
 .topnav a { color: #dfe6f5; text-decoration: none; font-weight: 700; padding: 20px 0; }
 .topnav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
-.who { width: 38px; height: 38px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 
 .offline { display: flex; gap: 10px; align-items: flex-start; background: var(--warnbg); border: 1.5px solid #e9c77d; border-radius: 10px; padding: 12px 14px; margin: 16px 0 0; font-size: 15px; }
 .offline[hidden] { display: none; }
@@ -131,8 +130,7 @@ input[type=file] { min-height: 48px; }
 /* The hidden attribute must win over display rules above. */
 [hidden] { display: none !important; }
 
-/* Sign-out button in the top bar */
-.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 10px; min-height: 48px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+
 
 /* ---------- Home ---------- */
 .tile-big { padding: 24px 20px; min-height: 120px; }
@@ -180,3 +178,39 @@ input[type=file] { min-height: 48px; }
 .facts dd { margin: 0; font-weight: 700; }
 .tab-count { position: absolute; top: 2px; left: calc(50% + 16px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 .tabbar a { position: relative; }
+
+/* ---------- Account panel (slides in from the right) ----------
+   Same look as the admin portal's (public/css/site.css). No JavaScript
+   needed: the hidden checkbox is toggled by its labels; the panel and the
+   backdrop are its later siblings. */
+.drawer-toggle { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; cursor: pointer; flex: none; }
+.icon-btn-light { color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); }
+.icon-btn-light:hover { background: rgba(255, 255, 255, .12); }
+.drawer-toggle:focus-visible + .icon-btn { outline: 3px solid var(--sun); outline-offset: 2px; }
+.drawer { position: fixed; top: 0; bottom: 0; right: 0; z-index: 1200; width: min(320px, 82vw); background: #fff; color: var(--ink);
+  display: flex; flex-direction: column; padding: 0 0 env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 0 40px rgba(11, 42, 91, .25); overflow-y: auto; visibility: hidden;
+  transform: translateX(100%); transition: transform .25s ease, visibility 0s linear .25s; }
+.drawer-toggle:checked ~ .drawer { transform: none; visibility: visible; transition: transform .25s ease; }
+.drawer-scrim { position: fixed; inset: 0; z-index: 1100; background: rgba(11, 42, 91, .45); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.drawer-toggle:checked ~ .drawer-scrim { opacity: 1; pointer-events: auto; cursor: pointer; }
+body:has(#acct-toggle:checked) { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim, .drawer-toggle:checked ~ .drawer { transition: none; } }
+.drawer-profile { padding: 36px 24px 22px; border-bottom: 1px solid var(--line); }
+.drawer-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 26px; margin-bottom: 14px; }
+.acct-name { font-weight: 700; font-size: 22px; line-height: 1.2; }
+.acct-email { color: var(--mute); font-size: 15px; overflow-wrap: anywhere; margin-top: 4px; }
+.drawer-list { list-style: none; margin: 0; padding: 10px 0; }
+.drawer-list form { margin: 0; }
+.drawer-row { display: flex; align-items: center; gap: 20px; width: 100%; min-height: 56px; padding: 0 24px; color: var(--ink); text-decoration: none; font: inherit; font-size: 18px; font-weight: 500; line-height: 1.2; background: none; border: 0; text-align: left; cursor: pointer; }
+.drawer-row svg { flex: none; color: var(--mute); }
+button.drawer-row:hover, label.drawer-row:hover { background: var(--mist); }
+.drawer-static { cursor: default; color: var(--mute); }
+.drawer-foot { margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.drawer-close { color: var(--mute); }
+/* Install steps (iPhone) and the sign-out warning, under their rows. */
+.install-help { margin: 0 24px 10px; padding: 12px 14px; background: var(--mist); border-radius: 10px; font-size: 15px; }
+.install-help ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.install-help svg { vertical-align: -4px; color: var(--blue); }
+.install-help .btn { margin-top: 10px; min-height: 44px; }

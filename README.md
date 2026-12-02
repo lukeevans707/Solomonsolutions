@@ -25,7 +25,7 @@ One Express app (Node + EJS) serves three separate areas:
 
 | Area | URL | Code |
 |---|---|---|
-| Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
+| Public website (donors, partners) | `/`, `/stories`, `/impact`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
 | Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/inquiries`, `/admin/editor` | `routes/admin.js`, `views/admin/`, `lib/crm.js`, `lib/inquiries.js` |
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
@@ -49,6 +49,8 @@ One Express app (Node + EJS) serves three separate areas:
 
 The impact map reads approved field entries with coordinates from the PostgreSQL schema in `db/schema.sql`. It rounds coordinates before sending them to browsers. Rounded locations and 2 km circles do not guarantee anonymity or show exact project boundaries.
 
+Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. **Review photos** lists images in the private S3 bucket for review; a staff member must record permission and a description before an image can be selected. Withdrawing permission removes the photo from website positions. JPEG, PNG and WebP files up to 500 KB are supported. Website editing requires PostgreSQL, and the photo library also requires `S3_BUCKET` and S3 read/list permissions.
+
 ## Behavioral requirements
 
 This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb/intex-trello) and [Definition of Done](https://trello.com/c/he6fSgKr). **Complete** means we have evidence for the behavior listed. **Not complete** includes features that exist but still need an end-to-end check. Local checks are labeled below.
@@ -57,11 +59,11 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 
 | Requirement | Status | Evidence or remaining work |
 | --- | --- | --- |
-| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and links to the impact map. The three pillars are on About. The home page does not display impact figures. |
+| Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and three pillars and links to the impact map. |
 | Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
 | Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form. |
 | Inquiry storage, spam protection and duplicate matching | Not complete | New inquiries contain a name, email and message, and staff read them at `/admin/inquiries`. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
-| Accountability page | Complete | The page reads donation and budget data from PostgreSQL and shows empty states when records are unavailable. See [accountability data loader](lib/accountability.js). |
+| Impact page | Complete | One page for results, donations and the map (it replaced Impact map and Accountability; the old addresses redirect). Results come from approved field checklists, comparing each family's first and latest visit ([lib/impact.js](lib/impact.js)); figures for fewer than 5 families are hidden. Money comes from donations and budgets ([lib/accountability.js](lib/accountability.js)). The gift picker's payment window is a demo: nothing is sent or saved. |
 | Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
 | Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
 | Responsive public site | Complete | The team accepted the mobile site check. The public menu was also checked at phone and desktop widths. |
@@ -85,7 +87,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Add event | Not complete | This separate form validates its input but does not save an event. Confirm with the team whether it is needed for the demo. |
 | Resumable background photo uploads | Not complete | The field queue retries individual photo uploads. A real device check of background upload and retries is still needed. |
 | Audit logging of sensitive actions | Not complete | Sign-ins (including refused ones), sign-outs, staff access changes, refused actions by signed-in staff, and field visit and photo uploads go to an append-only `AuditLog` table and the server log. The database refuses edits and deletes. Admins read it at `/admin/audit`. Checked locally with test sessions; Google sign-in and the production database still need a check. Contact, donor and inquiry changes are logged in the same transaction as the change; story edits will be logged once they save. See [lib/audit.js](lib/audit.js). |
-| Daily backups and tested restore | Not complete | The AWS template configures seven days of RDS backup retention. A restore test is still pending. |
+| Daily backups and tested restore | Complete | The AWS template configures seven days of RDS backup retention. A restore test passed on 2 Dec 2026; see `infra/RESTORE.md`. |
 | AI inquiry triage, reply drafts and human review | Not complete | **Triage is built:** when someone submits the form, Claude suggests a type, pillar, spam likelihood, owner and summary ([lib/triage.js](lib/triage.js), [lib/ai.js](lib/ai.js)). Staff confirm or change it on the inquiry page; the AI's suggestion and the staff decision are stored separately. It runs after the visitor is thanked, never sends name or email, has a daily limit, and if it fails staff sort by hand. **Reply drafts are built too** ([lib/replies.js](lib/replies.js)): Claude drafts from SRCA's approved facts ([data/srca-facts.js](data/srca-facts.js)), staff edit and approve, and the approved text is locked and shown ready to copy (nothing is sent; SES isn't set up). Any link, email or number the AI adds that isn't in the facts or the visitor's message is flagged, and approving needs a tick. Story drafts are still open. Needs a real key in the app secret to run on production. |
 | Field reports per day metric for signed-in users | Not complete | The backlog calls for an in-app metric. Its display and counts still need verification. |
 
