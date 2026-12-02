@@ -138,4 +138,12 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), (req
   });
 });
 
+// Unknown /admin/... addresses. Without this they fall through to the public
+// 404 page, which has no admin menu, so the tabs (including the admin-only
+// ones) seemed to vanish. Only signed-in staff reach this router, so nothing
+// about the portal is revealed to anonymous visitors.
+router.use((req, res) => {
+  res.status(404).render('admin/not-found', { title: 'Page not found', active: null });
+});
+
 module.exports = router;
