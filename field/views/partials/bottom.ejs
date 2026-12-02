@@ -4,9 +4,11 @@
   <a href="/field/visits/new" class="<%= tab === 'visit' ? 'on' : '' %>" <%- tab === 'visit' ? 'aria-current="page"' : '' %>><b></b>New visit</a>
   <a href="/field/events/new" class="<%= tab === 'add' ? 'on' : '' %>" <%- tab === 'add' ? 'aria-current="page"' : '' %>><b></b>Add event</a>
 </nav>
-<script src="/field/static/outbox.js" defer></script>
-<script src="/field/static/field.js" defer></script>
+<%# Keep this version in sync with public/sw.js so the same scripts work offline. %>
+<% const fieldScriptVersion = "srca-field-v4"; %>
+<script src="/field/static/outbox.js?v=<%= fieldScriptVersion %>" defer></script>
+<script src="/field/static/field.js?v=<%= fieldScriptVersion %>" defer></script>
 <%# Deferred scripts run in page order, so a page script can use SRCAOutbox. %>
-<% if (typeof pageScript !== 'undefined' && pageScript) { %><script src="/field/static/<%= pageScript %>" defer></script><% } %>
+<% if (typeof pageScript !== 'undefined' && pageScript) { %><script src="/field/static/<%= pageScript %>?v=<%= fieldScriptVersion %>" defer></script><% } %>
 </body>
 </html>
