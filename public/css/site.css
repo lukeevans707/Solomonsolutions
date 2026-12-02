@@ -201,26 +201,45 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 
 /* ---------- Staff admin portal ---------- */
 .admin-body { background: var(--page); min-height: 100vh; }
-.atop { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 12px 28px; min-height: 64px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 0; }
+.atop { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 16px; min-height: 60px; }
 .atop .mark { color: #fff; margin-right: auto; }
 .atop .mark small { color: #b8c4de; }
-.anav { display: flex; gap: 22px; order: 3; width: 100%; overflow-x: auto; }
-.anav a { color: #dfe6f5; text-decoration: none; font-weight: 700; padding: 12px 0 14px; white-space: nowrap; }
-.anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
-.who { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #dfe6f5; }
-.who b { width: 34px; height: 34px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-size: 14px; }
-.who a { color: #dfe6f5; }
+
+/* Admin section links. Phones: a bottom tab bar like the field app, so the
+   top bar is just the logo and the account button. Desktop: inline in the top bar. */
+.anav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 16px rgba(11, 42, 91, .08); }
+.anav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; color: var(--mute); text-decoration: none; font-weight: 700; font-size: 13px; text-align: center; line-height: 1.15; }
+.anav a b { width: 28px; height: 4px; border-radius: 2px; background: transparent; }
+.anav a.on { color: var(--blue); }
+.anav a.on b { background: var(--sun); }
+.admin-body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+/* Account menu (initials button + dropdown). */
+.acct { position: relative; }
+.acct summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.acct summary::-webkit-details-marker { display: none; }
+.acct-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.acct[open] .acct-avatar, .acct summary:hover .acct-avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .45); }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 950; width: min(280px, calc(100vw - 32px)); background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(11, 42, 91, .2); padding: 16px; display: grid; gap: 2px; }
+.acct-name { font-weight: 700; font-size: 17px; }
+.acct-email { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
+.acct-role { color: var(--mute); font-size: 14px; text-transform: capitalize; margin-bottom: 12px; }
+.acct-signout { width: 100%; }
+
 @media (min-width: 900px) {
-  .atop { flex-wrap: nowrap; min-height: 68px; padding-top: 0; }
-  .anav { order: 0; width: auto; gap: 28px; }
-  .anav a { padding: 22px 0; }
-  .who { border-left: 1px solid #2c4280; padding-left: 24px; }
+  .atop { min-height: 68px; gap: 28px; }
+  .anav { position: static; display: flex; gap: 28px; background: transparent; border: 0; padding: 0; box-shadow: none; }
+  .anav a { display: block; min-height: 0; padding: 23px 0; font-size: 16px; color: #dfe6f5; }
+  .anav a b { display: none; }
+  .anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
+  .admin-body { padding-bottom: 0; }
 }
 .apage { padding-top: 24px; padding-bottom: 48px; }
 .ahead { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
 .ahead h1 { font-size: 32px; letter-spacing: -.015em; line-height: 1.1; }
 .ahead p { color: var(--mute); margin-top: 4px; }
 .ahead .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.ahead h1 { font-size: 30px; }
 @media (min-width: 900px) { .ahead h1 { font-size: 40px; } .apage { padding-top: 32px; } }
 .tools { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .search { flex: 1 1 260px; position: relative; }
@@ -282,9 +301,6 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .pfoot .footer-legal { margin-top: 12px; }
 .pfoot .footer-legal a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Sign-out button in the admin top bar */
-.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 8px; min-height: 36px; padding: 0 12px; font-weight: 700; cursor: pointer; }
-.signout:hover { border-color: #fff; }
 .google-btn { text-decoration: none; }
 
 /* Cookie consent banner: fixed to the bottom, never covers the page's own
