@@ -17,16 +17,10 @@ router.use((req, res, next) => {
 });
 
 // ---------- Inquiry form ----------
-const INTERESTS = [
-  { value: 'volunteer', label: 'Volunteer', text: 'Give your time, skills or mentoring.' },
-  { value: 'donate', label: 'Donate', text: 'Fund school fees, clean water and local jobs.' },
-  { value: 'partner', label: 'Partner', text: 'Work with us as a university, business or organization.' },
-];
 function formLocals(values, errors) {
   return {
     title: 'Get involved',
     active: 'inquire',
-    options: { INTERESTS },
     inquiryStorageConfigured: isConfigured(),
     values,
     errors,

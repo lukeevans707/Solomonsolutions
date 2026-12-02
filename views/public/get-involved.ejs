@@ -2,14 +2,9 @@
 <%- include('../partials/public-header') %>
 
 <div class="stripe"></div>
-<section class="phead wrap">
+<section class="phead phead-compact wrap">
   <h1>Get involved</h1>
   <p>Volunteer, donate or partner with SRCA. Send us a message to get involved.</p>
-  <ul class="ways" aria-label="Ways to help">
-    <% options.INTERESTS.forEach(i => { %>
-      <li><a href="#inquiry"><%= i.label %>.</a> <span><%= i.text %></span></li>
-    <% }) %>
-  </ul>
 </section>
 
 <section class="block wrap" aria-labelledby="inquiry">

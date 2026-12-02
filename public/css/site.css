@@ -94,6 +94,10 @@ button, input, select, textarea { font: inherit; }
 .phead p { color: #dfe6f5; font-size: 18px; margin-top: 12px; max-width: 60ch; }
 .phead a { color: #fff; }
 @media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 44px; padding-bottom: 48px; } }
+.phead-compact { padding-top: 20px; padding-bottom: 22px; }
+.phead-compact h1 { font-size: 30px; }
+.phead-compact p { font-size: 16px; margin-top: 6px; }
+@media (min-width: 900px) { .phead-compact { padding-top: 24px; padding-bottom: 26px; } .phead-compact h1 { font-size: 36px; } }
 
 .pillar-dialog {
   --dialog-padding: clamp(14px, 4vw, 24px);
@@ -125,12 +129,6 @@ body:has(.pillar-dialog[open]) { overflow: hidden; }
 .pillar-example img { display: block; width: 100%; height: auto; border-radius: 12px; }
 .pillar-example p { max-width: 65ch; margin-top: 20px; font-size: 18px; }
 
-/* Get involved: three short lines instead of cards */
-.ways { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
-.ways li { font-size: 18px; color: #dfe6f5; }
-.ways a { color: #fff; font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-weight: 800; font-size: 26px; text-decoration: none; margin-right: 8px; }
-.ways a:hover, .ways a.on { box-shadow: inset 0 -4px 0 var(--sun); }
-@media (min-width: 900px) { .ways a { font-size: 32px; } }
 
 section.block { padding-top: 48px; padding-bottom: 24px; }
 .sec-title { font-size: 30px; line-height: 1.1; letter-spacing: -.015em; margin-bottom: 8px; }
