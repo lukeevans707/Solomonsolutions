@@ -3,9 +3,19 @@
 
 <div class="ahead">
   <div><h1>Stories</h1></div>
-  <div class="acts"><% if (canManageStories) { %><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div></div>
+  <div class="acts"><% if (canManageStories) { %><a class="btn" href="/admin/editor/assist">Draft with AI</a><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div></div>
 
 <% if (unavailable) { %><div class="devnote" role="status">Stories are unavailable because the database is not configured.</div><% } else if (typeof saved !== 'undefined' && saved === '0') { %><div class="devnote" role="status">The story was not saved.</div><% } %>
+<% const waiting = locals.aiDrafts || []; %>
+<% if (canManageStories && waiting.length) { %>
+  <section class="aside-box" style="margin-bottom:18px" aria-labelledby="aid-h">
+    <h2 id="aid-h" class="section-title">AI drafts waiting for review</h2>
+    <p class="hint" style="margin-bottom:8px">These are not public. Open one, check every fact, then publish it from the story editor.</p>
+    <ul class="plain-list">
+      <% waiting.forEach(d => { %><li><a href="/admin/editor/assist/<%= d.id %>"><%= d.title %></a> <span class="hint">· <%= d.pillar %> · <%= display.date(d.createdAt) %></span></li><% }) %>
+    </ul>
+  </section>
+<% } %>
 <div class="admin-grid">
   <div class="tablebox" style="padding:4px 18px">
     <% const rows = display.list(posts); %>

@@ -10,6 +10,7 @@ const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
 const triage = require('../lib/triage');
 const replies = require('../lib/replies');
+const storyAssist = require('../lib/story-assist');
 const srcaFacts = require('../data/srca-facts');
 const ai = require('../lib/ai');
 const triageCfg = require('../data/triage-config');
@@ -392,12 +393,61 @@ router.get('/editor', requirePermission('stories:read'), async (req, res, next) 
   try {
     const db = await getDb();
     const posts = db ? await stories.list(db) : [];
-    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, unavailable: !db });
+    const aiDrafts = db ? await storyAssist.listDrafts(db) : [];
+    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, aiDrafts, unavailable: !db });
   } catch (err) { next(err); }
 });
 
-router.get('/editor/new', requirePermission('stories:write'), (req, res) => {
-  res.render('admin/editor-story', { title: 'New story', active: 'editor', post: {}, pillars: stories.PILLARS, errors: [] });
+// ---- AI story assistant (lib/story-assist.js). These routes sit before the
+// generic /editor/:id routes below so "assist" is never read as a story id.
+router.get('/editor/assist', requirePermission('stories:write'), (req, res) => {
+  res.render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values: { notes: '', pillar: '' }, errors: [], possibleNames: [], pillars: stories.PILLARS, aiEnabled: ai.enabled(), explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+});
+
+router.post('/editor/assist', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const { values, errors, possibleNames } = storyAssist.checkNotes(req.body);
+    const render = (status) => res.status(status).render('admin/story-assist', { title: 'Draft a story with AI', active: 'editor', values, errors, possibleNames, pillars: stories.PILLARS, aiEnabled: ai.enabled(), explain: storyAssist.explain, limits: { min: storyAssist.MIN_NOTES, max: storyAssist.MAX_NOTES } });
+    if (errors.length) return render(400);
+    const db = await getDb();
+    if (!db) { errors.push('Stories are unavailable because the database is not configured.'); return render(503); }
+    const r = await storyAssist.generate(db, req, values);
+    if (!r.ok) { errors.push(storyAssist.explain(r.reason)); return render(503); }
+    res.redirect(303, `/admin/editor/assist/${r.id}`);
+  } catch (err) { next(err); }
+});
+
+router.get('/editor/assist/:id', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    const draft = db ? await storyAssist.getDraft(db, req.params.id) : null;
+    if (!draft) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
+    res.render('admin/story-draft', { title: 'AI story draft', active: 'editor', draft, warnings: storyAssist.warningsFor(draft) });
+  } catch (err) { next(err); }
+});
+
+router.post('/editor/assist/:id/discard', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const db = await getDb();
+    if (db && /^\d{1,9}$/.test(req.params.id)) await storyAssist.discard(db, req, Number(req.params.id));
+    res.redirect(303, '/admin/editor');
+  } catch (err) { next(err); }
+});
+
+router.get('/editor/new', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    let post = {};
+    let aiDraft = null;
+    if (req.query.draft) {
+      const db = await getDb();
+      const d = db ? await storyAssist.getDraft(db, req.query.draft) : null;
+      if (d && d.status === 'draft') {
+        aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
+        post = { title: d.title, pillar: d.pillar, summary: d.summary, body: d.body };
+      }
+    }
+    res.render('admin/editor-story', { title: 'New story', active: 'editor', post, pillars: stories.PILLARS, errors: [], aiDraft });
+  } catch (err) { next(err); }
 });
 
 router.get('/editor/:id/edit', requirePermission('stories:write'), async (req, res, next) => {
@@ -414,8 +464,19 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
   const post = stories.values(req.body);
   post.id = req.params.id;
   const errors = stories.validate(post);
+  // A story that started as an AI draft also needs the editor's confirmation
+  // that they checked every fact (on top of the consent confirmation above).
+  const draftId = /^\d{1,9}$/.test(String(req.body.draftId || '')) ? Number(req.body.draftId) : null;
+  let aiDraft = null;
+  if (draftId) {
+    const dbForDraft = await getDb();
+    const d = dbForDraft ? await storyAssist.getDraft(dbForDraft, draftId) : null;
+    if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
+    else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
+    if (req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
+  }
   const render = (status) => res.status(status).render('admin/editor-story', {
-    title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors,
+    title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors, aiDraft,
   });
   if (errors.length) return render(400);
   try {
@@ -428,6 +489,7 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       const saved = await stories.publish(trx, post);
       if (!saved) return null;
       await audit.record(trx, req, { action: 'story.publish', targetType: 'story', targetId: saved });
+      if (draftId && !(await storyAssist.markPublished(trx, req, draftId, saved, post))) throw new Error('AI draft was no longer available');
       return saved;
     });
     if (!id) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
