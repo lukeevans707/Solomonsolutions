@@ -43,8 +43,14 @@ const pillars = [
     points: ['Tuition through Church P-13 funds', 'Uniforms and books for families with no income', 'Mentoring toward higher education and trades'],
     image: { src: '/static/img/edu.webp', alt: 'Students in green school uniforms with SRCA staff outside their school', width: 900, height: 675 },
     example: {
-      title: 'Helping children stay in school',
-      description: 'Solomon Rise & Care helps families cover school fees, uniforms, and books so children can stay in school.',
+      title: 'Ready for another school day',
+      description: 'Students in green uniforms gather outside their school. Before a school day can begin, families need to cover fees, uniforms, and books. SRCA helps with those costs so children can keep learning.',
+      context: {
+        count: programStats.childrenInSchool,
+        label: 'children in school this year',
+        source: programStats.source,
+        asOf: programStats.asOf,
+      },
     },
   },
   {
@@ -55,9 +61,8 @@ const pillars = [
     summary: 'Clean water, safe homes and food support for the families who need them most, especially widows, the elderly and single parents.',
     points: ['Water tanks and washing sinks for 450+ people', 'Home repairs and cyclone reinforcement', 'Food support for 65 widows and single mothers'],
     example: {
-      popup: true,
       title: 'A place to wash, with water close by',
-      description: 'A water tank stands beside a concrete washing sink. The tank stores water, and the sink gives people a place to wash. Together, they show what a water and sanitation station looks like in practice.',
+      description: 'A water tank and concrete sink stand side by side outdoors. The tank stores water close at hand, and the sink gives people a place to wash.',
       context: {
         count: programStats.washStations,
         label: 'water, sanitation, and hygiene stations built',
@@ -80,8 +85,14 @@ const pillars = [
     points: ['Paid local build and repair crews', 'Small business classes in Honiara', "Women's café and farming pilots"],
     image: { src: '/static/img/jobs.webp', alt: 'Participants gather around a table for a small business class', width: 900, height: 675 },
     example: {
-      title: 'Learning to start a small business',
-      description: 'Solomon Rise & Care offers small business classes to help people develop the skills to start businesses of their own.',
+      title: 'Where a business can begin',
+      description: 'Participants gather around a table for a small business class. For someone with an idea and no clear next step, these classes offer a place to learn how to start a business of their own.',
+      context: {
+        count: programStats.localEmployees,
+        label: 'local people employed',
+        source: programStats.source,
+        asOf: programStats.asOf,
+      },
     },
   },
 ];

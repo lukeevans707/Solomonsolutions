@@ -32,18 +32,18 @@
         <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
         <p><%= p.summary %></p>
         <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
-        <a class="btn" href="/about/<%= p.slug %>" <% if (p.example.popup) { %>data-pillar-popup="story-<%= p.slug %>"<% } %>>See <%= p.name.toLowerCase() %> in action</a>
-        <% if (p.example.popup) { %>
-          <dialog class="pillar-dialog" id="story-<%= p.slug %>" aria-labelledby="story-title-<%= p.slug %>">
-            <div class="pillar-dialog-header">
-              <h2 id="story-title-<%= p.slug %>"><%= p.example.title %></h2>
-              <form method="dialog">
-                <button class="btn" type="submit" autofocus>Close</button>
-              </form>
-            </div>
+        <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
+        <dialog class="pillar-dialog" id="story-<%= p.slug %>" aria-labelledby="story-title-<%= p.slug %>">
+          <div class="pillar-dialog-header">
+            <h2 id="story-title-<%= p.slug %>"><%= p.example.title %></h2>
+            <form method="dialog">
+              <button class="pillar-dialog-close" type="submit" aria-label="Close story" autofocus><span aria-hidden="true">&times;</span></button>
+            </form>
+          </div>
+          <div class="pillar-dialog-content">
             <%- include('_pillar-story', { example: p.example, photo: p.example.image || p.image }) %>
-          </dialog>
-        <% } %>
+          </div>
+        </dialog>
       </div>
     </article>
   <% }) %>
