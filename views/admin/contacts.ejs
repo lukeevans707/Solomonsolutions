@@ -2,24 +2,52 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Contacts</h1></div>
-  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div></div>
-
-<p>
-  <% if (reportAverage !== null) { %>
-    <strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average
-  <% } else { %>
-    Daily field report average is unavailable.
-  <% } %>
-</p>
+  <div><h1>Contacts</h1><p class="hint">People SRCA's field agents have met and recorded.</p></div>
+  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div>
+</div>
 
 <%- include('_flash') %>
 
-<%# No Search button: pressing Enter (or the keyboard's search key on phones) runs the search. %>
-<form class="tools" method="get" action="/admin/contacts" role="search">
-  <label class="search"><span class="sr-only">Search contacts by name, village or phone (press Enter)</span><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input type="search" name="q" value="<%= q %>" placeholder="Search name, village or phone" enterkeyhint="search"></label>
-  <span class="hint"><%= q ? contacts.length + (more ? '+' : '') + ' found' : display.number(total) + ' contacts' %><% if (q) { %> &middot; <a href="/admin/contacts">Clear</a><% } %></span>
+<%- include('_stats', { stats: [
+  { value: display.number(stats.total, '0'), label: 'Contacts' },
+  { value: display.number(stats.seen, '0'), label: 'Seen in the field' },
+  { value: display.number(stats.unseen, '0'), label: 'Not in a field event yet' },
+  { value: display.number(stats.recentEvents, '0'), label: 'Field events, last 30 days' },
+] }) %>
+<% if (reportAverage !== null) { %><p class="hint" style="margin:-6px 0 16px"><strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average</p><% } %>
+
+<%# No Apply needed for the search box alone: Enter submits the form. Every filter works without JavaScript. %>
+<form class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter contacts">
+  <div class="field filters-q">
+    <label for="f-q">Search</label>
+    <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, village, phone or Messenger" enterkeyhint="search"></div>
+  </div>
+  <div class="field"><label for="f-seen">In field events</label>
+    <select id="f-seen" name="seen">
+      <option value="">All contacts</option>
+      <option value="yes" <%= filters.seen === 'yes' ? 'selected' : '' %>>Seen in the field</option>
+      <option value="no" <%= filters.seen === 'no' ? 'selected' : '' %>>Not in one yet</option>
+    </select></div>
+  <div class="field"><label for="f-village">Village or address</label>
+    <select id="f-village" name="village">
+      <option value="">Everywhere</option>
+      <% villages.forEach(v => { %><option value="<%= v %>" <%= filters.village === v ? 'selected' : '' %>><%= v %></option><% }) %>
+      <% if (filters.village && !villages.includes(filters.village)) { %><option value="<%= filters.village %>" selected><%= filters.village %></option><% } %>
+    </select></div>
+  <div class="field"><label for="f-sort">Sort by</label>
+    <select id="f-sort" name="sort">
+      <% [['', 'Name A–Z'], ['name_desc', 'Name Z–A'], ['recent', 'Most recent field event'], ['events', 'Most field events'], ['newest', 'Recently added']].forEach(([v, label]) => { %>
+        <option value="<%= v %>" <%= (filters.sort || '') === v ? 'selected' : '' %>><%= label %></option>
+      <% }) %>
+    </select></div>
+  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/contacts">Clear</a></div>
 </form>
+
+<%- include('_active-filters', { clearHref: '/admin/contacts', active: [
+  ...(filters.q ? [{ label: 'Search: ' + filters.q, href: '/admin/contacts' + qs({ q: '', page: 1 }) }] : []),
+  ...(filters.seen ? [{ label: filters.seen === 'yes' ? 'Seen in the field' : 'Not in a field event yet', href: '/admin/contacts' + qs({ seen: '', page: 1 }) }] : []),
+  ...(filters.village ? [{ label: 'Village: ' + filters.village, href: '/admin/contacts' + qs({ village: '', page: 1 }) }] : []),
+] }) %>
 
 <div class="tablebox">
   <table class="crm-table">
@@ -28,11 +56,11 @@
     </thead>
     <tbody>
       <% if (contacts.length === 0) { %>
-        <tr><td class="empty-row" colspan="5"><strong><%= q ? 'No matching contacts' : 'No contacts yet' %></strong><%= q ? 'Try a different name or village.' : 'Contacts added here or by field agents will appear here.' %></td></tr>
+        <tr><td class="empty-row" colspan="5"><% if (filters.q || filters.seen || filters.village) { %><strong>No matching contacts</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No contacts yet</strong>Contacts added here or by field agents will appear here.<% } %></td></tr>
       <% } %>
       <% contacts.forEach(c => { %>
         <tr>
-          <td class="crm-main"><b><%= display.text(c.name, 'Name not set') %></b><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
+          <td class="crm-main"><a href="/admin/contacts/<%= c.id %>"><b><%= display.text(c.name, 'Name not set') %></b></a><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Village</span><%= display.text(c.address, '—') %></td>
           <td><span class="crm-label" aria-hidden="true">Phone</span><% if (c.phone) { %><a href="tel:<%= c.phone.replace(/[^+\d]/g, '') %>"><%= c.phone %></a><% } else { %>—<% } %><% if (c.messenger) { %><small>Messenger: <%= c.messenger %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Field events</span><%= c.events %><% if (c.lastEvent) { %><small>Last <%= display.date(c.lastEvent) %></small><% } %></td>
@@ -42,6 +70,7 @@
     </tbody>
   </table>
 </div>
-<% if (more) { %><p class="hint" style="margin-top:10px">Showing the first <%= contacts.length %>. Search to find someone else.</p><% } %>
+
+<%- include('_pager', { basePath: '/admin/contacts', noun: 'contacts' }) %>
 
 <%- include('../partials/admin-footer') %>

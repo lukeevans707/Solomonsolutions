@@ -4,17 +4,23 @@
 // Contacts, donors and inquiries are stored in PostgreSQL (lib/crm.js,
 // lib/inquiries.js). Every add, edit and status change is written to the
 // audit log in the same transaction as the change.
-// TODO(database): stories (Editor), approving field events, and the donor
-// CSV export still need to be connected, with audit events.
+// Lists have search, filters, sorting and paging (lib/list.js); contacts,
+// donors and inquiries each have a detail page. Admins can export donors to
+// CSV (audited), and see each record's change history.
+// TODO(database): stories (Editor) and approving field events still need to
+// be connected, with audit events.
 //
 // Rule from the team: CRM records can be added and edited, never deleted.
 // There is deliberately no delete route here.
 const express = require('express');
 const { getDb } = require('../lib/db');
 const { averageReportsReceivedPerDay } = require('../lib/field-reports');
-const { requirePermission, requireStaff } = require('../lib/admin-access');
+const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-access');
 const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
+const audit = require('../lib/audit');
+const list = require('../lib/list');
+const { toCsv } = require('../lib/csv');
 
 const router = express.Router();
 
@@ -47,6 +53,14 @@ async function withDb(fn, fallback) {
   return fn(await dbp);
 }
 
+const isAdmin = (req) => Boolean(req.session && req.session.user && req.session.user.role === 'admin');
+
+// A record's change history, from the audit log. Admins only: who did what is
+// itself sensitive (see routes/audit.js).
+async function historyFor(req, db, targetType, id) {
+  return isAdmin(req) ? audit.forTarget(db, targetType, id) : null;
+}
+
 // Short confirmation after a save, carried across the redirect.
 function flash(req, text) { req.session.flash = text; }
 function takeFlash(req) {
@@ -69,18 +83,16 @@ async function loadReportAverage() {
 
 router.get('/contacts', requirePermission('contacts:read'), async (req, res, next) => {
   try {
-    const q = String(req.query.q || '').trim().slice(0, 100);
+    const filters = crm.parseContactFilters(req.query);
     const [data, reportAverage] = await Promise.all([
-      withDb((db) => crm.listContacts(db, q), { contacts: [], more: false, total: 0 }),
+      withDb((db) => crm.listContacts(db, filters), {
+        contacts: [], villages: [], pager: list.pager(0, 1), stats: { total: 0, seen: 0, unseen: 0, recentEvents: 0 },
+      }),
       loadReportAverage(),
     ]);
     res.render('admin/contacts', {
       reportAverage,
-      title: 'Contacts',
-      active: 'contacts',
-      ...data,
-      q,
-      flash: takeFlash(req),
+      title: 'Contacts', active: 'contacts', ...data, filters, qs: list.makeQs(filters), flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -94,6 +106,16 @@ function contactFormLocals(mode, record, errors) {
 
 router.get('/contacts/new', requirePermission('contacts:write'), (req, res) => {
   res.render('admin/contact-form', contactFormLocals('add', crm.contactForm(null), []));
+});
+
+router.get('/contacts/:id', requirePermission('contacts:read'), async (req, res, next) => {
+  try {
+    const record = await withDb((db) => crm.getContact(db, req.params.id), null);
+    const history = record ? await withDb((db) => historyFor(req, db, 'beneficiary', record.id), null) : null;
+    res.status(record ? 200 : 404).render('admin/contact', {
+      title: record ? record.name || 'Contact' : 'Contact', active: 'contacts', record, history, eventTypeLabel: crm.eventTypeLabel, flash: takeFlash(req),
+    });
+  } catch (err) { next(err); }
 });
 
 router.get('/contacts/:id/edit', requirePermission('contacts:write'), async (req, res, next) => {
@@ -114,27 +136,70 @@ router.post(['/contacts', '/contacts/:id'], requirePermission('contacts:write'),
   }
   try {
     const db = await dbp;
+    let id = req.params.id;
     if (editing) {
       if (!/^\d{1,9}$/.test(req.params.id) || !(await crm.updateContact(db, req, Number(req.params.id), values))) {
         return res.status(404).render('admin/contact-form', contactFormLocals('edit', null, []));
       }
     } else {
-      await crm.createContact(db, req, values);
+      id = await crm.createContact(db, req, values);
     }
     flash(req, `${editing ? 'Saved' : 'Added'} ${[values.firstName, values.lastName].filter(Boolean).join(' ')}.`);
-    res.redirect(303, '/admin/contacts');
+    res.redirect(303, `/admin/contacts/${id}`);
   } catch (err) { next(err); }
 });
 
 // ---------- Donors (follow-up CRM) ----------
 router.get('/donors', requirePermission('donors:read'), async (req, res, next) => {
   try {
-    const view = req.query.view === 'follow-up' ? 'follow-up' : 'all';
-    const q = String(req.query.q || '').trim().slice(0, 100);
-    const data = await withDb((db) => crm.listDonors(db, { view, q }), { donors: [], more: false, counts: { all: 0, followUp: 0 } });
-    res.render('admin/donors', {
-      title: 'Donors', active: 'donors', view, q, followUpDays: crm.FOLLOW_UP_DAYS, ...data, flash: takeFlash(req),
+    const filters = crm.parseDonorFilters(req.query);
+    const data = await withDb((db) => crm.listDonors(db, filters), {
+      donors: [], countries: [], pager: list.pager(0, 1),
+      counts: { all: 0, followUp: 0, newsletter: 0 }, stats: { donors: 0, total: 0, thisYear: 0, followUp: 0 },
     });
+    res.render('admin/donors', {
+      title: 'Donors', active: 'donors', filters, qs: list.makeQs(filters), donorTypes: crm.DONOR_TYPES,
+      followUpDays: crm.FOLLOW_UP_DAYS, canExport: isAdmin(req), ...data, flash: takeFlash(req),
+    });
+  } catch (err) { next(err); }
+});
+
+// CSV of the donors matching the current filters. Admins only (the file holds
+// donors' personal details), and it is written to the audit log first: if that
+// can't be recorded, nothing is exported.
+router.get('/donors/export.csv', requirePermission('donors:export'), async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    if (!dbp) return res.redirect(303, '/admin/donors');
+    const db = await dbp;
+    const filters = crm.parseDonorFilters(req.query);
+    const rows = await crm.exportDonors(db, filters);
+    const used = ['view', 'type', 'country', 'newsletter', 'giving'].filter((k) => filters[k] && !(k === 'view' && filters.view === 'all'));
+    await audit.record(db, req, {
+      action: 'donor.exported', targetType: 'donor', targetId: null,
+      message: `Exported ${rows.length} donors to CSV${filters.q ? ' (searched)' : ''}${used.length ? ` (filters: ${used.join(', ')})` : ''}`,
+    });
+    const money = (n) => Number(n || 0).toFixed(2);
+    const csv = toCsv(rows, [
+      { header: 'Name', value: (d) => d.name },
+      { header: 'Organisation', value: (d) => d.organization },
+      { header: 'Role', value: (d) => d.role },
+      { header: 'Type', value: (d) => d.typeLabel },
+      { header: 'Email', value: (d) => d.email },
+      { header: 'Phone', value: (d) => d.phone },
+      { header: 'Country', value: (d) => d.country },
+      { header: 'Newsletter', value: (d) => (d.newsletter ? 'Yes' : 'No') },
+      { header: 'Total given (USD)', value: (d) => money(d.given) },
+      { header: 'Gifts', value: (d) => d.gifts },
+      { header: 'Last gift', value: (d) => d.lastGift },
+      { header: 'Needs follow-up', value: (d) => (d.needsFollowUp ? 'Yes' : 'No') },
+    ]);
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="srca-donors-${crm.honiaraToday()}.csv"`,
+      'Cache-Control': 'no-store',
+    });
+    res.send(csv);
   } catch (err) { next(err); }
 });
 
@@ -145,8 +210,51 @@ function donorFormLocals(mode, record, errors) {
   };
 }
 
-router.get('/donors/new', requirePermission('donors:write'), (req, res) => {
-  res.render('admin/donor-form', donorFormLocals('add', crm.donorForm(null), []));
+// "Add as donor" on an inquiry opens this form already filled in from it.
+router.get('/donors/new', requirePermission('donors:write'), async (req, res, next) => {
+  try {
+    const record = crm.donorForm(null);
+    const from = String(req.query.fromInquiry || '');
+    if (/^\d{1,9}$/.test(from) && roleAllows(req.staffAccount.role, 'inquiries:read')) {
+      const inq = await withDb((db) => inquiries.getInquiry(db, from), null);
+      if (inq) {
+        const { first, last } = inquiries.splitName(inq.name);
+        Object.assign(record, {
+          firstName: first || '', lastName: last || '', email: inq.email || '', phone: inq.phone || '',
+          organization: inq.organization || '', newsletter: Boolean(inq.newsletter && inq.email),
+        });
+      }
+    }
+    res.render('admin/donor-form', donorFormLocals('add', record, []));
+  } catch (err) { next(err); }
+});
+
+async function renderDonor(req, res, status, extra = {}) {
+  const record = await withDb((db) => crm.getDonor(db, req.params.id), null);
+  const history = record ? await withDb((db) => historyFor(req, db, 'donor', record.id), null) : null;
+  res.status(record ? status : 404).render('admin/donor', {
+    title: record ? record.name || record.organization || 'Donor' : 'Donor', active: 'donors', record, history,
+    followUpDays: crm.FOLLOW_UP_DAYS, today: crm.honiaraToday(), flash: takeFlash(req),
+    giftErrors: [], giftValues: { date: crm.honiaraToday(), amount: '', note: '' }, ...extra,
+  });
+}
+
+router.get('/donors/:id', requirePermission('donors:read'), async (req, res, next) => {
+  try { await renderDonor(req, res, 200); } catch (err) { next(err); }
+});
+
+// Record a gift. Gifts are added, never edited or deleted (see lib/crm.js).
+router.post('/donors/:id/gifts', requirePermission('donors:write'), async (req, res, next) => {
+  try {
+    const { values, errors } = crm.validateGift(req.body);
+    const dbp = getDb();
+    if (!dbp) errors.push('No database is connected, so this gift can\'t be saved.');
+    if (!/^\d{1,9}$/.test(req.params.id)) return renderDonor(req, res, 404);
+    if (errors.length) return renderDonor(req, res, 400, { giftErrors: errors, giftValues: values });
+    if (!(await crm.recordGift(await dbp, req, Number(req.params.id), values))) return renderDonor(req, res, 404);
+    flash(req, `Gift of ${Number(values.amount).toLocaleString('en-US', { style: 'currency', currency: 'USD' })} recorded.`);
+    res.redirect(303, `/admin/donors/${req.params.id}`);
+  } catch (err) { next(err); }
 });
 
 router.get('/donors/:id/edit', requirePermission('donors:write'), async (req, res, next) => {
@@ -172,36 +280,41 @@ router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async
   }
   try {
     const db = await dbp;
+    let id = req.params.id;
     if (editing) {
       if (!/^\d{1,9}$/.test(req.params.id) || !(await crm.updateDonor(db, req, Number(req.params.id), values))) {
         return res.status(404).render('admin/donor-form', donorFormLocals('edit', null, []));
       }
     } else {
-      await crm.createDonor(db, req, values);
+      id = await crm.createDonor(db, req, values);
     }
     flash(req, `${editing ? 'Saved' : 'Added'} ${[values.firstName, values.lastName].filter(Boolean).join(' ') || values.organization}.`);
-    res.redirect(303, '/admin/donors');
+    res.redirect(303, `/admin/donors/${id}`);
   } catch (err) { next(err); }
 });
 
 // ---------- Inquiries (from the Get involved form) ----------
-const INQUIRY_VIEWS = ['new', 'replied', 'closed', 'all'];
-
 router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, next) => {
   try {
-    const view = INQUIRY_VIEWS.includes(req.query.view) ? req.query.view : 'new';
-    const q = String(req.query.q || '').trim().slice(0, 100);
-    const data = await withDb((db) => inquiries.listInquiries(db, { view, q }),
-      { inquiries: [], more: false, counts: { new: 0, replied: 0, closed: 0, all: 0 } });
-    res.render('admin/inquiries', { title: 'Inquiries', active: 'inquiries', view, q, ...data, flash: takeFlash(req) });
+    const filters = inquiries.parseFilters(req.query);
+    const data = await withDb((db) => inquiries.listInquiries(db, filters), {
+      inquiries: [], pager: list.pager(0, 1), counts: { new: 0, replied: 0, closed: 0, all: 0 },
+      stats: { new: 0, overdue: 0, oldest: null, week: 0 },
+    });
+    res.render('admin/inquiries', {
+      title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS,
+      overdueDays: inquiries.OVERDUE_DAYS, ...data, flash: takeFlash(req),
+    });
   } catch (err) { next(err); }
 });
 
 router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, res, next) => {
   try {
     const inquiry = await withDb((db) => inquiries.getInquiry(db, req.params.id), null);
+    const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
     res.status(inquiry ? 200 : 404).render('admin/inquiry', {
-      title: 'Inquiry', active: 'inquiries', inquiry, statuses: inquiries.STATUSES, flash: takeFlash(req),
+      title: 'Inquiry', active: 'inquiries', inquiry, history, statuses: inquiries.STATUSES,
+      overdueDays: inquiries.OVERDUE_DAYS, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
