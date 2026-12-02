@@ -13,6 +13,7 @@
 
   var DB_NAME = 'srca-field';
   var STORE = 'outbox';
+  var RECEIPTS = 'receipts';
 
   // crypto.randomUUID only exists on HTTPS pages; getRandomValues works on
   // plain HTTP too, so this fallback keeps the queue working before HTTPS is on.
@@ -31,23 +32,28 @@
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise(function (resolve, reject) {
-        var req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = function () {
-          // keyPath clientId: saving the same visit twice overwrites, never duplicates.
-          req.result.createObjectStore(STORE, { keyPath: 'clientId' });
+        var req = indexedDB.open(DB_NAME, 2);
+        req.onupgradeneeded = function (event) {
+          if (event.oldVersion < 1) req.result.createObjectStore(STORE, { keyPath: 'clientId' });
+          // Existing queues keep all of their unsent visits.
+          if (event.oldVersion < 2) req.result.createObjectStore(RECEIPTS, { keyPath: 'clientId' });
         };
-        req.onsuccess = function () { resolve(req.result); };
+        req.onsuccess = function () {
+          var db = req.result;
+          db.onversionchange = function () { db.close(); dbPromise = null; };
+          resolve(db);
+        };
         req.onerror = function () { dbPromise = null; reject(req.error); };
       });
     }
     return dbPromise;
   }
 
-  function withStore(mode, fn) {
+  function withTransaction(stores, mode, fn) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
-        var tx = db.transaction(STORE, mode);
-        var result = fn(tx.objectStore(STORE));
+        var tx = db.transaction(stores, mode);
+        var result = fn(tx);
         tx.oncomplete = function () { resolve(result && 'result' in result ? result.result : undefined); };
         tx.onerror = function () { reject(tx.error); };
         tx.onabort = function () { reject(tx.error); };
@@ -55,7 +61,46 @@
     });
   }
 
+  function withStore(mode, fn) {
+    return withTransaction([STORE], mode, function (tx) { return fn(tx.objectStore(STORE)); });
+  }
+
   function put(entry) { return withStore('readwrite', function (s) { s.put(entry); }); }
+
+  // A page and the service worker can upload the same visit. An upload that
+  // finishes late must not put that visit back after the other one removes it.
+  function saveProgress(entry) {
+    return withStore('readwrite', function (store) {
+      var current = store.get(entry.clientId);
+      current.onsuccess = function () { if (current.result) store.put(entry); };
+    });
+  }
+
+  // Record the receipt and remove the visit together, so a background upload
+  // can be confirmed later without keeping a second copy of the visit details.
+  function finish(entry) {
+    return withTransaction([STORE, RECEIPTS], 'readwrite', function (tx) {
+      var pending = tx.objectStore(STORE);
+      var current = pending.get(entry.clientId);
+      current.onsuccess = function () {
+        if (!current.result) return;
+        pending.delete(entry.clientId);
+        tx.objectStore(RECEIPTS).put({
+          clientId: entry.clientId,
+          photoRejected: entry.photos.some(function (photo) { return photo.rejected; }),
+        });
+      };
+    });
+  }
+
+  function takeReceipts() {
+    return withTransaction([RECEIPTS], 'readwrite', function (tx) {
+      var store = tx.objectStore(RECEIPTS);
+      var receipts = store.getAll();
+      receipts.onsuccess = function () { store.clear(); };
+      return receipts;
+    });
+  }
   function remove(clientId) { return withStore('readwrite', function (s) { s.delete(clientId); }); }
   function all() {
     return withStore('readonly', function (s) { return s.getAll(); }).then(function (rows) {
@@ -104,12 +149,12 @@
           return res.json().catch(function () { return {}; }).then(function (body) {
             entry.status = 'error';
             entry.errors = body.errors || ['The server could not accept this visit.'];
-            return put(entry).then(function () { throw { parked: true }; });
+            return saveProgress(entry).then(function () { throw { parked: true }; });
           });
         }
         if (!res.ok) throw new Error('Server ' + res.status);
         entry.sent = true; // 201 created, or 200 = it was already there (a safe duplicate)
-        return put(entry);
+        return saveProgress(entry);
       });
     }
     return step.then(function () {
@@ -123,15 +168,15 @@
             body: photo.blob,
             credentials: 'same-origin',
           }).then(function (res) {
-            if (res.status === 400) { photo.uploaded = true; photo.rejected = true; return put(entry); } // unreadable image: don't retry forever
+            if (res.status === 400) { photo.uploaded = true; photo.rejected = true; return saveProgress(entry); } // unreadable image: don't retry forever
             if (!res.ok) throw new Error('Photo ' + res.status);
             photo.uploaded = true;
             photo.blob = null; // free the space on the phone straight away
-            return put(entry);
+            return saveProgress(entry);
           });
         });
       }, Promise.resolve());
-    }).then(function () { return remove(entry.clientId).then(function () { return true; }); });
+    }).then(function () { return finish(entry); });
   }
 
   var running = null;
@@ -173,5 +218,5 @@
     });
   }
 
-  root.SRCAOutbox = { newId: newId, add: add, all: all, sync: sync, take: take, notify: notify };
+  root.SRCAOutbox = { newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, notify: notify };
 })(self);
