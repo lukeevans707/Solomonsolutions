@@ -5,6 +5,14 @@
   <div><h1>Contacts</h1></div>
   <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div></div>
 
+<p>
+  <% if (reportAverage !== null) { %>
+    <strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average
+  <% } else { %>
+    Daily field report average is unavailable.
+  <% } %>
+</p>
+
 <%- include('_saved-note') %>
 
 <%# No Search button: pressing Enter (or the keyboard's search key on phones) runs the search. %>

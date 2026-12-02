@@ -15,6 +15,8 @@
 // There is deliberately no delete route here; retire a record by changing its
 // status once the ERD defines one.
 const express = require('express');
+const { getDb } = require('../lib/db');
+const { averageReportsReceivedPerDay } = require('../lib/field-reports');
 const { requirePermission, requireStaff } = require('../lib/admin-access');
 
 const router = express.Router();
@@ -42,8 +44,20 @@ router.use('/staff', require('./staff-access'));
 router.use('/audit', require('./audit'));
 
 // ---------- Contacts CRM ----------
-router.get('/contacts', requirePermission('contacts:read'), (req, res) => {
+async function loadReportAverage() {
+  const dbp = getDb();
+  if (!dbp) return null;
+  try {
+    return await averageReportsReceivedPerDay(await dbp);
+  } catch (err) {
+    console.error('Could not load the daily field report average:', err.message);
+    return null;
+  }
+}
+
+router.get('/contacts', requirePermission('contacts:read'), async (req, res) => {
   res.render('admin/contacts', {
+    reportAverage: await loadReportAverage(),
     title: 'Contacts',
     active: 'contacts',
     contacts: store.contacts,
