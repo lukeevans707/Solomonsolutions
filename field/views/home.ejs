@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+
+<div>
+  <h1>Hi<%= agent && agent.name ? ', ' + agent.name.split(' ')[0] : '' %></h1>
+  <p class="lead">Record what you did today. Everything saves on this phone first.</p>
+</div>
+
+<a class="tile tile-big" href="/field/events/new">
+  <span class="ic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 5v20M5 15h20" stroke="#0b2a5b" stroke-width="4" stroke-linecap="round"/></svg></span>
+  <span><strong>Add event</strong><span>Home check-in, water, sanitation, school visit and more</span></span>
+</a>
+
+<%# Filled in by home.js from the phone's outbox. %>
+<a class="card status-card" href="/field/sync" id="home-status">
+  <span class="status-line" id="home-status-text">Checking this phone…</span>
+  <span class="hint">Open Sync</span>
+</a>
+
+<%- include('partials/bottom') %>

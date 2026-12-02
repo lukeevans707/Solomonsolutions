@@ -1,0 +1,145 @@
+// SRCA Field: the Sync page. Uploads events waiting on this phone and
+// downloads people for offline search. It never tries without a connection.
+(function () {
+  'use strict';
+  if (!window.SRCAOutbox || !('indexedDB' in window)) {
+    document.getElementById('net-status').textContent = 'This phone\'s browser is too old to save events offline.';
+    return;
+  }
+
+  var net = document.getElementById('net-status');
+  var btn = document.getElementById('sync-btn');
+  var result = document.getElementById('sync-result');
+  var lastSync = document.getElementById('last-sync');
+  var contactsInfo = document.getElementById('contacts-info');
+  var signinBox = document.getElementById('signin-box');
+  var summary = document.getElementById('queue-summary');
+  var list = document.getElementById('queue-list');
+  var busy = false;
+
+  function when(iso) {
+    if (!iso) return null;
+    var d = new Date(iso);
+    if (isNaN(d)) return null;
+    return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  }
+
+  function showNet() {
+    if (navigator.onLine) {
+      net.textContent = 'Online. You can sync now.';
+      net.className = 'status-line ok';
+    } else {
+      net.textContent = 'No signal. Sync will be ready when you\'re back online.';
+      net.className = 'status-line off';
+    }
+    btn.disabled = busy || !navigator.onLine;
+  }
+
+  function showFacts() {
+    return Promise.all([SRCAOutbox.getMeta('lastSync'), SRCAOutbox.allContacts(), SRCAOutbox.getMeta('contactsAt')])
+      .then(function (r) {
+        lastSync.textContent = when(r[0]) || 'Never on this phone';
+        var n = r[1].length;
+        contactsInfo.textContent = n
+          ? n + (n === 1 ? ' person' : ' people') + (r[2] ? ' (downloaded ' + when(r[2]) + ')' : '')
+          : 'None yet. Sync to download them.';
+      }).catch(function () {});
+  }
+
+  function chip(kind, text) {
+    var s = document.createElement('span');
+    s.className = 'chip ' + (kind === 'ok' ? 'ok' : 'rev');
+    s.innerHTML = '<svg width="14" height="14" aria-hidden="true"><use href="#' + (kind === 'ok' ? 'ok' : 'rev') + '"/></svg>';
+    s.appendChild(document.createTextNode(text)); // status is always icon + words, never colour alone
+    return s;
+  }
+
+  function showQueue() {
+    return SRCAOutbox.all().then(function (entries) {
+      list.innerHTML = '';
+      var bad = entries.filter(function (e) { return e.status === 'error'; }).length;
+      var waiting = entries.length - bad;
+      var parts = [];
+      if (waiting) parts.push(waiting + (waiting === 1 ? ' event' : ' events') + ' waiting to upload.');
+      if (bad) parts.push(bad + ' need' + (bad === 1 ? 's' : '') + ' fixing before it can upload.');
+      summary.textContent = parts.length ? parts.join(' ') : 'Nothing waiting. Everything has uploaded.';
+
+      entries.forEach(function (entry) {
+        var d = entry.data || {};
+        var li = document.createElement('li');
+        var title = document.createElement('div');
+        title.className = 'outbox-title';
+        var b = document.createElement('b');
+        b.textContent = d.typeLabel || d.site || 'Event';
+        var date = document.createElement('span');
+        date.className = 'hint';
+        date.textContent = [d.date, d.site && d.typeLabel ? d.site : ''].filter(Boolean).join(' · ');
+        title.append(b, date);
+        li.appendChild(title);
+
+        var people = (d.contactNames || []).concat((d.newContacts || []).map(function (p) {
+          return typeof p === 'string' ? p : (p.first + ' ' + (p.last || '')).trim();
+        }));
+        if (people.length) {
+          var who = document.createElement('span');
+          who.className = 'hint';
+          who.textContent = 'With ' + people.join(', ');
+          li.appendChild(who);
+        }
+
+        if (entry.status === 'error') {
+          li.appendChild(chip('rev', 'Needs fixing'));
+          var ul = document.createElement('ul');
+          (entry.errors || []).forEach(function (msg) { var x = document.createElement('li'); x.textContent = msg; ul.appendChild(x); });
+          li.appendChild(ul);
+          var fix = document.createElement('a');
+          fix.className = 'btn';
+          fix.href = '/field/events/new?fix=' + encodeURIComponent(entry.clientId);
+          fix.textContent = 'Open to fix';
+          li.appendChild(fix);
+        } else {
+          var left = (entry.photos || []).filter(function (p) { return !p.uploaded; }).length;
+          li.appendChild(chip('rev', entry.sent ? 'Uploading photos (' + left + ' left)' : 'Waiting for signal'));
+        }
+        list.appendChild(li);
+      });
+    });
+  }
+
+  function refresh() { showNet(); return Promise.all([showQueue(), showFacts()]); }
+
+  function syncNow() {
+    if (busy) return Promise.resolve();
+    if (!navigator.onLine) { showNet(); return Promise.resolve(); } // never try with no signal
+    busy = true;
+    showNet();
+    btn.textContent = 'Syncing…';
+    result.textContent = '';
+    signinBox.hidden = true;
+    return SRCAOutbox.fullSync().then(function (r) {
+      if (r.offline) { result.textContent = 'No signal. Nothing was sent.'; return; }
+      if (r.signin) { signinBox.hidden = false; result.textContent = 'Not synced: please sign in again.'; return; }
+      var bits = [];
+      bits.push(r.sent ? r.sent + (r.sent === 1 ? ' event' : ' events') + ' uploaded.' : 'No new events to upload.');
+      if (!r.ok) bits.push('Some events couldn\'t upload yet. They\'ll try again.');
+      if (r.contactsFailed) bits.push('People couldn\'t be downloaded. Try again soon.');
+      else if (typeof r.contacts === 'number') bits.push(r.contacts + (r.contacts === 1 ? ' person' : ' people') + ' downloaded.');
+      result.textContent = bits.join(' ');
+      SRCAOutbox.takeReceipts().catch(function () {}); // the upload count above already said so
+    }, function () {
+      result.textContent = 'Sync didn\'t finish. Check your signal and try again.';
+    }).then(function () {
+      busy = false;
+      btn.textContent = 'Sync now';
+      return refresh();
+    });
+  }
+
+  btn.addEventListener('click', syncNow);
+  window.addEventListener('online', function () { showNet(); syncNow(); });
+  window.addEventListener('offline', showNet);
+  window.addEventListener('outbox-changed', function () { if (!busy) showQueue(); });
+
+  // Opening Sync with signal syncs straight away; without signal it just shows what's waiting.
+  refresh().then(function () { if (navigator.onLine) return syncNow(); });
+})();

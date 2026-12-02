@@ -1,0 +1,31 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+
+<div>
+  <h1>Sync</h1>
+  <p class="lead">Upload the events saved on this phone, and download people so you can find them with no signal.</p>
+</div>
+
+<section class="card sync-card" aria-labelledby="sync-h">
+  <h2 id="sync-h" class="sr-only">Sync with SRCA</h2>
+  <p class="status-line" id="net-status" role="status">Checking your connection…</p>
+  <button class="btn solid block" type="button" id="sync-btn" disabled>Sync now</button>
+  <p class="hint" id="sync-result" role="status"></p>
+  <dl class="facts">
+    <dt>Last synced</dt><dd id="last-sync">Never on this phone</dd>
+    <dt>People on this phone</dt><dd id="contacts-info">None yet. Sync to download them.</dd>
+  </dl>
+</section>
+
+<div class="errors" id="signin-box" role="alert" hidden>
+  <b>Please sign in again.</b> Your sign-in has expired, so events can't upload. They're safe on this phone.
+  <p style="margin-top:8px"><a class="btn" href="/field/login">Sign in</a></p>
+</div>
+
+<section aria-labelledby="queue-h" style="display:grid;gap:10px">
+  <h2 id="queue-h" class="section-h">Waiting on this phone</h2>
+  <p class="hint" id="queue-summary">Nothing waiting. Everything has uploaded.</p>
+  <ul class="outbox-list" id="queue-list"></ul>
+</section>
+
+<%- include('partials/bottom') %>

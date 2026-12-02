@@ -1,5 +1,7 @@
-// SRCA Field offline queue ("outbox").
-// Visits are saved here first, in the phone's IndexedDB, and uploaded later.
+// SRCA Field offline queue ("outbox"), plus the phone's offline copy of people.
+// Events are saved here first, in the phone's IndexedDB, and uploaded later.
+// People (contacts) are downloaded on Sync and kept here, so the event form
+// can search them with no signal.
 // Loaded by every field page AND by the service worker (importScripts), so
 // both can run the same sync code. That's why it uses `self` (which is the
 // window in a page and the worker inside the service worker) and no DOM.
@@ -14,6 +16,8 @@
   var DB_NAME = 'srca-field';
   var STORE = 'outbox';
   var RECEIPTS = 'receipts';
+  var CONTACTS = 'contacts'; // offline copy of people, for the event form's search
+  var META = 'meta'; // small facts: when we last synced, when contacts were downloaded
 
   // crypto.randomUUID only exists on HTTPS pages; getRandomValues works on
   // plain HTTP too, so this fallback keeps the queue working before HTTPS is on.
@@ -32,11 +36,15 @@
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise(function (resolve, reject) {
-        var req = indexedDB.open(DB_NAME, 2);
+        var req = indexedDB.open(DB_NAME, 3);
         req.onupgradeneeded = function (event) {
           if (event.oldVersion < 1) req.result.createObjectStore(STORE, { keyPath: 'clientId' });
-          // Existing queues keep all of their unsent visits.
+          // Existing queues keep all of their unsent events through every upgrade.
           if (event.oldVersion < 2) req.result.createObjectStore(RECEIPTS, { keyPath: 'clientId' });
+          if (event.oldVersion < 3) {
+            req.result.createObjectStore(CONTACTS, { keyPath: 'id' });
+            req.result.createObjectStore(META, { keyPath: 'key' });
+          }
         };
         req.onsuccess = function () {
           var db = req.result;
@@ -138,7 +146,7 @@
   function sendEntry(entry) {
     var step = Promise.resolve();
     if (!entry.sent) {
-      step = fetch('/field/api/visits', {
+      step = fetch('/field/api/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(entry.data),
@@ -152,6 +160,7 @@
             return saveProgress(entry).then(function () { throw { parked: true }; });
           });
         }
+        if (res.status === 401) throw { signin: true }; // session expired: keep it queued
         if (!res.ok) throw new Error('Server ' + res.status);
         entry.sent = true; // 201 created, or 200 = it was already there (a safe duplicate)
         return saveProgress(entry);
@@ -162,13 +171,14 @@
       // One at a time: on slow 3G parallel uploads just compete for the same bandwidth.
       return waiting.reduce(function (chain, photo) {
         return chain.then(function () {
-          return fetch('/field/api/visits/' + entry.clientId + '/photos/' + photo.id, {
+          return fetch('/field/api/events/' + entry.clientId + '/photos/' + photo.id, {
             method: 'PUT',
             headers: { 'Content-Type': photo.blob.type },
             body: photo.blob,
             credentials: 'same-origin',
           }).then(function (res) {
             if (res.status === 400) { photo.uploaded = true; photo.rejected = true; return saveProgress(entry); } // unreadable image: don't retry forever
+            if (res.status === 401) throw { signin: true };
             if (!res.ok) throw new Error('Photo ' + res.status);
             photo.uploaded = true;
             photo.blob = null; // free the space on the phone straight away
@@ -199,6 +209,7 @@
       }, function (err) {
         notify();
         if (err && err.parked) return sync.continueAfterPark(sent);
+        if (err && err.signin) return { sent: sent, ok: false, signin: true };
         return { sent: sent, ok: false }; // offline or server down: try again later
       });
     }).then(function (r) { running = null; return r; }, function (e) { running = null; throw e; });
@@ -218,5 +229,76 @@
     });
   }
 
-  root.SRCAOutbox = { newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, notify: notify };
+  // ---------- Small facts (last sync time, etc.) ----------
+  function setMeta(key, value) {
+    return withTransaction([META], 'readwrite', function (tx) { tx.objectStore(META).put({ key: key, value: value }); });
+  }
+  function getMeta(key) {
+    return withTransaction([META], 'readonly', function (tx) { return tx.objectStore(META).get(key); })
+      .then(function (row) { return row ? row.value : null; });
+  }
+
+  // ---------- People, for searching with no signal ----------
+  /** Replace the phone's copy of people with a fresh download. */
+  function saveContacts(list, at) {
+    return withTransaction([CONTACTS, META], 'readwrite', function (tx) {
+      var store = tx.objectStore(CONTACTS);
+      store.clear();
+      (list || []).forEach(function (c) { store.put(c); });
+      tx.objectStore(META).put({ key: 'contactsAt', value: at || new Date().toISOString() });
+    });
+  }
+  function allContacts() {
+    return withTransaction([CONTACTS], 'readonly', function (tx) { return tx.objectStore(CONTACTS).getAll(); })
+      .then(function (rows) { return rows || []; });
+  }
+  /** Search by any part of the name or village. Works with no signal. */
+  function searchContacts(q, limit) {
+    var words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
+    return allContacts().then(function (rows) {
+      if (!words.length) return [];
+      return rows.filter(function (c) {
+        var hay = (c.name + ' ' + (c.place || '')).toLowerCase();
+        return words.every(function (w) { return hay.indexOf(w) !== -1; });
+      }).slice(0, limit || 8);
+    });
+  }
+  function downloadContacts() {
+    return fetch('/field/api/contacts', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) throw { signin: true };
+      if (!res.ok) throw new Error('Contacts ' + res.status);
+      return res.json();
+    }).then(function (body) {
+      return saveContacts(body.contacts, body.at).then(function () { return body.contacts.length; });
+    });
+  }
+
+  /**
+   * The Sync button: upload everything waiting, then download people for
+   * offline search. Never tries without a connection.
+   * Resolves to { offline } or { sent, ok, signin, contacts }.
+   */
+  function fullSync() {
+    if (root.navigator && root.navigator.onLine === false) return Promise.resolve({ offline: true });
+    return sync().then(function (up) {
+      if (up.signin) return up;
+      return downloadContacts().then(function (n) {
+        up.contacts = n;
+        return up;
+      }, function (err) {
+        if (err && err.signin) up.signin = true;
+        up.contactsFailed = true;
+        return up;
+      });
+    }).then(function (r) {
+      if (r.ok && !r.signin) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
+      return r;
+    });
+  }
+
+  root.SRCAOutbox = {
+    newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, notify: notify,
+    fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
+    getMeta: getMeta, setMeta: setMeta,
+  };
 })(self);

@@ -2,7 +2,7 @@
   "name": "SRCA Field",
   "short_name": "SRCA Field",
   "description": "Record SRCA field events, even with no signal.",
-  "start_url": "/field/contacts",
+  "start_url": "/field/home",
   "scope": "/field/",
   "display": "standalone",
   "background_color": "#ffffff",
