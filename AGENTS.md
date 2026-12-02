@@ -49,12 +49,16 @@ npm run dev      # http://localhost:3000, restarts on file changes
 
 ## Data rules
 
-- **Never invent data.** Only show figures and facts SRCA has given us:
+- **Hard-coded content uses only real SRCA facts.** Text and figures written into code or templates (not the database) come only from:
   - the kickoff deck (`Solomon Rise & Care - BYU IS Students.pdf`)
   - the contact details in the design
   - the INTEX brief
 
-  Anything else is `null` or `[]` until it comes from the database. No fake names, amounts, dates or stories. Seed files (for example `seed.sql`) must clearly label any sample data as sample.
+  Anything else in code stays `null` or `[]` until it comes from the database.
+- **Sample data lives only in the database seed (team decision, 2 Dec 2026).** For demos, testing and IS 402, the database may hold made-up sample data. It comes only from `db/seed/sample-data.sql`, loaded with `npm run sample:load`.
+  - Every sample row is tagged (see the header of that file) so `npm run sample:remove` deletes exactly those rows.
+  - Run `sample:remove` before SRCA enters real data.
+  - Add new sample rows to that file with the same tags, never by hand in production.
 - **Handle missing values.** Show every value through `display.text`, `display.number`, `display.money`, `display.date`, `display.list` or `display.initials`.
   - Empty lists show an `.empty` state with a sentence saying what will appear there and when.
   - A page must never show `null`, `undefined` or `NaN`, or leave a blank where a value belongs.
@@ -119,6 +123,15 @@ The source of truth is `design/brand/README.md` (taro leaf logo). Where it confl
 - Use WebP photos, sized for where they're shown. Use `loading="lazy"` below the fold.
 - Nothing used in-country depends on video or large downloads.
 - The field app works offline: `field/public/sw.js` caches the pages and `field/public/outbox.js` queues entries in IndexedDB with a client-generated ID per entry, so syncing never creates duplicates. Service workers need HTTPS (or localhost). When you change a field asset, bump `VERSION` in `sw.js` so phones pick it up.
+
+## Audit logging
+
+Anything that changes access, approves or rejects field entries, publishes or withdraws a story, edits a CRM record or exports data must write an audit event with `lib/audit.js`:
+
+- `audit.record(trx, req, {...})` inside the same transaction as the change, when the change must never happen without a record (access changes, approvals).
+- `audit.log(req, {...})` (best effort) everywhere else.
+
+Never put passwords, tokens, session IDs or beneficiary details (names, notes, GPS) in an event; use record IDs. Don't log anonymous public visitors. Admins read the log at `/admin/audit`, and the database refuses edits and deletes (`db/migrations/004_audit_log.sql`).
 
 ## AI features
 

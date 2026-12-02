@@ -33,11 +33,11 @@ async function main() {
     if (role === 'off') {
       const account = await db('staffaccount').whereRaw('lower(loginemail) = ?', [email]).first();
       if (!account) throw new access.AccessError(`No account for ${email}.`);
-      await access.setActive(db, account.staffid, false, 'command line');
+      await access.setActive(db, account.staffid, false, null);
       console.log(`Access turned off for ${email}.`);
     } else {
       const [first, ...rest] = nameArg.trim().split(/\s+/).filter(Boolean);
-      const r = await access.grantAccess(db, { email, role, firstName: first, lastName: rest.join(' ') }, 'command line');
+      const r = await access.grantAccess(db, { email, role, firstName: first, lastName: rest.join(' ') }, null);
       console.log(`Added ${email} as ${role} (staff ID ${r.staffId}). They can now sign in with Google.`);
     }
   } catch (err) {

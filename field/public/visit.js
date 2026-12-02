@@ -194,6 +194,8 @@
     SRCAOutbox.add(v, photos.map(function (p) { return { id: p.id, blob: p.blob }; }))
       .then(function () {
         resetForm();
+        receivedCount = 0;
+        hasRejectedPhotos = false;
         savedText.textContent = navigator.onLine
           ? 'Visit saved on this phone. Uploading now…'
           : 'Visit saved on this phone. It will upload when you have signal.';
@@ -212,6 +214,26 @@
   var list = document.getElementById('outbox-list');
   var summary = document.getElementById('outbox-summary');
   var syncBtn = document.getElementById('outbox-sync');
+  var receivedCount = 0;
+  var hasRejectedPhotos = false;
+
+  function showReceipts() {
+    if (document.hidden) return Promise.resolve();
+    return SRCAOutbox.takeReceipts().then(function (receipts) {
+      if (!receipts.length) return;
+      receivedCount += receipts.length;
+      hasRejectedPhotos = hasRejectedPhotos || receipts.some(function (receipt) { return receipt.photoRejected; });
+      savedText.textContent = receivedCount === 1
+        ? 'Visit received by SRCA. Staff will review it.'
+        : receivedCount + ' visits received by SRCA. Staff will review them.';
+      if (hasRejectedPhotos) savedText.textContent += ' Some photos were not accepted.';
+      savedBox.hidden = false;
+    });
+  }
+
+  function refreshOutbox() {
+    return renderOutbox().then(showReceipts);
+  }
 
   function chip(kind, text) {
     var s = document.createElement('span');
@@ -296,18 +318,14 @@
         // Didn't finish: ask the browser to wake us when the signal is better.
         navigator.serviceWorker.ready.then(function (reg) { if (reg.sync) reg.sync.register('outbox'); }).catch(function () {});
       }
-      return renderOutbox().then(function () {
-        if (r.sent && outbox.hidden) {
-          savedText.textContent = 'All visits uploaded. Staff will review them.';
-          savedBox.hidden = false;
-        }
-      });
-    }, renderOutbox);
+      return refreshOutbox();
+    }, refreshOutbox);
   }
 
   syncBtn.addEventListener('click', syncNow);
-  window.addEventListener('outbox-changed', renderOutbox);
+  window.addEventListener('outbox-changed', refreshOutbox);
   window.addEventListener('online', syncNow);
   window.addEventListener('offline', renderOutbox);
-  renderOutbox().then(syncNow);
+  document.addEventListener('visibilitychange', showReceipts);
+  refreshOutbox().then(syncNow);
 })();

@@ -11,6 +11,18 @@ const { getDb } = require('../lib/db');
 const auth = require('../lib/auth');
 const { putFile } = require('../lib/storage');
 const visits = require('./visits');
+const audit = require('../lib/audit');
+
+// Audit a stored visit. IDs only: never the notes, names or GPS (AGENTS.md:
+// beneficiary details stay in the FieldEntry row, behind staff permissions).
+// Duplicates from phone retries are skipped, so one visit is one event.
+function auditVisit(req, result, via) {
+  if (result.duplicate) return;
+  audit.log(req, {
+    action: 'field.visit_saved', targetType: 'fieldentry', targetId: result.fieldEntryId,
+    message: `Field visit uploaded (${via}), pending review`,
+  });
+}
 
 const router = express.Router();
 const view = (name) => path.join(__dirname, 'views', `${name}.ejs`);
@@ -186,7 +198,8 @@ function blankVisit() {
 
 router.get('/visits/new', async (req, res) => {
   const locals = visitFormLocals(blankVisit(), [], null, await loadProjects());
-  locals.savedOk = req.query.saved === '1';
+  locals.savedOk = req.query.saved === '1' && req.session.visitReceived === true;
+  if (locals.savedOk) delete req.session.visitReceived;
   res.render(view('visit-new'), locals);
 });
 
@@ -195,7 +208,7 @@ router.get('/visits/new', async (req, res) => {
 function visitFromForm(body) {
   const answers = {};
   visits.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
-  return { ...body, answers };
+  return { ...body, answers, recordedAt: new Date().toISOString() };
 }
 
 // No-JavaScript path: post the form, save straight to the database.
@@ -209,12 +222,13 @@ router.post('/visits', async (req, res) => {
     return res.status(503).render(view('visit-new'), visitFormLocals(values, [], 'Development note: the database isn\'t connected here, so this visit wasn\'t stored.', projects));
   }
   try {
-    await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId });
+    auditVisit(req, await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId }), 'form');
   } catch (err) {
     console.error('Saving a field visit failed:', err);
     return res.status(500).render(view('visit-new'), visitFormLocals(values, ['The visit couldn\'t be saved. Please try again.'], null, projects));
   }
   // Post/redirect/get, so refreshing the page can't post the visit again.
+  req.session.visitReceived = true;
   res.redirect(303, '/field/visits/new?saved=1');
 });
 
@@ -233,6 +247,7 @@ api.post('/visits', async (req, res) => {
   if (!dbp) return res.status(503).json({ error: 'Database not connected' });
   try {
     const result = await visits.saveVisit(await dbp, values, { staffId: req.session.user.staffId });
+    auditVisit(req, result, 'offline sync');
     res.status(result.duplicate ? 200 : 201).json(result);
   } catch (err) {
     console.error('Sync of a field visit failed:', err);
@@ -259,7 +274,12 @@ api.put('/visits/:clientId/photos/:photoId',
       if (!entry) return res.status(404).json({ error: 'Visit not found' });
       const key = `field-entries/${entry.fieldentryid}/${photoId.toLowerCase()}.${image.ext}`;
       await putFile(key, req.body, image.type);
-      await visits.savePhotoRecord(db, entry.fieldentryid, key);
+      if (await visits.savePhotoRecord(db, entry.fieldentryid, key)) {
+        audit.log(req, {
+          action: 'field.photo_uploaded', targetType: 'fieldentry', targetId: entry.fieldentryid,
+          message: `Photo ${photoId.toLowerCase()}.${image.ext} stored`,
+        });
+      }
       res.status(201).json({ ok: true });
     } catch (err) {
       console.error('Photo upload failed:', err);

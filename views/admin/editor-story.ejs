@@ -28,7 +28,8 @@
   </div>
 
   <fieldset class="field" style="background:var(--mist);padding:16px;border-radius:8px">
-    <legend style="padding:0">Consent <span class="req">*</span></legend>
+    <legend style="padding:0">Photo consent</legend>
+    <p class="hint">Record who gave consent and when if a photo is attached. A photo of a child also needs a parent or guardian's consent.</p>
     <div class="grid-2">
       <div class="field"><label for="consentName">Consent given by</label><input id="consentName" name="consentName" type="text" value="<%= p.consentName || '' %>"></div>
       <div class="field"><label for="consentDate">Date consent was given</label><input id="consentDate" name="consentDate" type="date" value="<%= p.consentDate || '' %>"></div>

@@ -63,16 +63,14 @@ button, input, select, textarea { font: inherit; }
 .pnav .mark { margin-right: auto; }
 .pnav .wordmark .w1 { font-size: 19px; }
 .pnav .wordmark .w2 { font-size: 15px; }
-.pnav-links, .pnav .staff { display: none; }
+.pnav-links { display: none; }
 .pnav-links a { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 700; padding: 10px 0; white-space: nowrap; }
 .pnav-links a.on { box-shadow: inset 0 -4px 0 var(--sun); }
-.pnav .staff { align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--mute); text-decoration: none; padding: 10px 4px; }
 @media (min-width: 900px) {
   .pnav { min-height: 84px; gap: 28px; }
   .pnav .wordmark .w1 { font-size: 22px; }
   .pnav .wordmark .w2 { font-size: 17px; }
   .pnav-links { display: flex; gap: 28px; align-items: center; }
-  .pnav .staff { display: inline-flex; }
   .pnav .drawer-toggle, .pnav .menu-btn, .pnav .drawer, .pnav .drawer-scrim { display: none; }
 }
 
@@ -95,6 +93,36 @@ button, input, select, textarea { font: inherit; }
 .phead p { color: #dfe6f5; font-size: 18px; margin-top: 12px; max-width: 60ch; }
 .phead a { color: #fff; }
 @media (min-width: 900px) { .phead h1 { font-size: 48px; } .phead { padding-top: 44px; padding-bottom: 48px; } }
+
+.pillar-dialog {
+  --dialog-padding: clamp(14px, 4vw, 24px);
+  width: min(40rem, calc(100% - 28px)); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);
+  overflow: auto; overscroll-behavior: contain; padding: 0; border: 0; border-radius: 14px; color: var(--ink); background: #fff;
+}
+.pillar-dialog::backdrop { background: rgba(11, 40, 79, .62); }
+body:has(.pillar-dialog[open]) { overflow: hidden; }
+.pillar-dialog-header {
+  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start; gap: 12px; padding: var(--dialog-padding) var(--dialog-padding) 10px; background: #fff;
+}
+.pillar-dialog-header h2 { align-self: center; color: var(--navy); font-size: clamp(1.35rem, 4vw, 1.9rem); line-height: 1.15; }
+.pillar-dialog-close {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line);
+  border-radius: 8px; background: #fff; color: var(--navy); font-size: 30px; line-height: 1; cursor: pointer;
+}
+.pillar-dialog-close:hover { background: var(--mist); }
+.pillar-dialog-content { padding: 0 var(--dialog-padding) var(--dialog-padding); }
+.pillar-dialog-content img {
+  display: block; width: 100%; height: auto; max-height: min(38vh, 21rem); max-height: min(38dvh, 21rem);
+  object-fit: contain; border-radius: 10px; background: var(--mist);
+}
+@media (max-height: 600px) { .pillar-dialog-content img { max-height: 30vh; max-height: 30dvh; } }
+.pillar-dialog .pillar-dialog-content p { margin: 12px 0 0; font-size: 16px; line-height: 1.45; }
+
+.pillar-example { box-sizing: content-box; max-width: 720px; margin-inline: auto; padding-top: 24px; padding-bottom: 48px; }
+.pillar-example h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 12px 0 20px; }
+.pillar-example img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.pillar-example p { max-width: 65ch; margin-top: 20px; font-size: 18px; }
 
 /* Get involved: three short lines instead of cards */
 .ways { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -259,6 +287,20 @@ tr:last-child td { border-bottom: 0; }
 th.placeholder-col { font-weight: 400; font-style: italic; }
 td.empty-row { padding: 36px 16px; text-align: center; color: var(--mute); }
 td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
+/* Audit log: on phones each event becomes a stacked card, because the
+   message column is the one that matters and a sideways-scrolling table hides
+   it. The header row is visually hidden but stays for screen readers. */
+@media (max-width: 699px) {
+  .audit-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .audit-table tr, .audit-table td { display: block; }
+  .audit-table tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .audit-table tr:last-child { border-bottom: 0; }
+  .audit-table td { padding: 2px 0; border: 0; }
+  .audit-table td.empty-row { padding: 24px 0; }
+  .audit-table td.audit-when { font-size: 14px; color: var(--mute); }
+  .audit-table td.audit-result { padding-top: 6px; }
+}
+.audit-table code { overflow-wrap: anywhere; }
 .admin-grid { display: grid; gap: 20px; align-items: start; }
 @media (min-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; } }
 .staff-search { display: grid; gap: 6px; max-width: 540px; }
@@ -326,6 +368,9 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .consent-hint { color: var(--mute); font-size: 14px; margin: 2px 0 0 32px; }
 .pfoot .footer-legal { margin-top: 12px; }
 .pfoot .footer-legal a { display: inline-flex; align-items: center; min-height: 44px; }
+.pfoot .footer-staff { margin-top: 4px; }
+.pfoot .footer-staff a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--mute); }
+.pfoot .footer-staff svg { flex: none; }
 
 /* Sign-out button in the admin top bar */
 .signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 8px; min-height: 44px; padding: 0 12px; font-weight: 700; cursor: pointer; }

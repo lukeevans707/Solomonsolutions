@@ -84,12 +84,28 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Photo, story and guardian consent on New visit | Not complete | The form and sync endpoint saved all three choices and the provider’s name in local PostgreSQL. A simulated offline browser run saved the record once on reconnect. A real phone check is pending. |
 | Add event | Not complete | This separate form validates its input but does not save an event. Confirm with the team whether it is needed for the demo. |
 | Resumable background photo uploads | Not complete | The field queue retries individual photo uploads. A real device check of background upload and retries is still needed. |
-| Audit logging of sensitive actions | Not complete | Staff access changes are logged. Verify coverage of other sensitive actions before closing the requirement. |
+| Audit logging of sensitive actions | Not complete | Sign-ins (including refused ones), sign-outs, staff access changes, refused actions by signed-in staff, and field visit and photo uploads go to an append-only `AuditLog` table and the server log. The database refuses edits and deletes. Admins read it at `/admin/audit`. Checked locally with test sessions; Google sign-in and the production database still need a check. CRM and story edits will be logged once they save. See [lib/audit.js](lib/audit.js). |
 | Daily backups and tested restore | Not complete | The AWS template configures seven days of RDS backup retention. A restore test is still pending. |
 | AI inquiry triage, reply drafts and human review | Not complete | The inquiry workflow, accuracy, privacy, cost and outage documentation are still open. |
 | Field reports per day metric for signed-in users | Not complete | The backlog calls for an in-app metric. Its display and counts still need verification. |
 
 Search the code for `TODO(database)` and `TODO(auth)` to find remaining integration points. No automated test or lint script is currently defined in `package.json`.
+
+## Sample data
+
+`db/seed/sample-data.sql` fills every table with made-up but realistic data for demos and IS 402: projects, field agents, families, field visits with GPS and checklists, donors, donations, 2025 and 2026 budgets, inquiries and stories. Each sample row is tagged, so it can be removed without touching real data.
+
+**Locally:** run `npm run sample:load`. Use `npm run sample:remove` to take it out again.
+
+**On AWS:** the database is private, so the load runs on the app server through CloudShell:
+
+```bash
+IID=$(aws ec2 describe-instances --region ap-southeast-2 --filters Name=tag:elasticbeanstalk:environment-name,Values=srca-0203 Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
+CID=$(aws ssm send-command --region ap-southeast-2 --instance-ids "$IID" --document-name AWS-RunShellScript --comment "sample data" --parameters 'commands=["/opt/elasticbeanstalk/bin/get-config environment > /tmp/srca-e.json","cd /var/app/current && node scripts/sample-data.js load --eb-env /tmp/srca-e.json","rm -f /tmp/srca-e.json"]' --query Command.CommandId --output text)
+sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$CID" --instance-id "$IID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+```
+
+Replace `load` with `remove` to delete the sample data.
 
 ## Cookies (IS 403)
 

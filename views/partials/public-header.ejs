@@ -19,9 +19,6 @@
           <li><a class="drawer-row <%= active === key ? 'on' : '' %>" href="<%= href %>" <%- active === key ? 'aria-current="page"' : '' %>><svg width="24" height="24" aria-hidden="true"><use href="#<%= icons[key] %>"/></svg><%= label %></a></li>
         <% }) %>
       </ul>
-      <ul class="drawer-list drawer-list-split">
-        <li><a class="drawer-row" href="/staff/login"><svg width="24" height="24" aria-hidden="true"><use href="#i-lock"/></svg>Staff login</a></li>
-      </ul>
       <div class="drawer-foot">
         <label for="menu-toggle" class="drawer-row drawer-close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
       </div>
@@ -39,7 +36,6 @@
         <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><%= label %></a>
       <% }) %>
     </div>
-    <a class="staff" href="/staff/login">Staff login</a>
     <a class="btn sun" href="/get-involved?interest=donate#inquiry">Donate</a>
   </nav>
 </header>
