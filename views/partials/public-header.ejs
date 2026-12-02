@@ -3,7 +3,9 @@
 <% if (siteTextEditing) { %>
   <div id="site-text-toolbar" data-token="<%= siteTextToken %>">
     <strong>Editing website text</strong>
-    <span>Choose outlined text to edit it.</span>
+    <span>Choose outlined text or photos to edit them.</span>
+    <button class="btn" id="site-image-review" type="button">Review photos</button>
+    <button class="btn sun" id="site-text-save" type="button" <%= siteTextAvailable ? '' : 'disabled' %>>Save changes</button>
     <a href="<%= siteTextExit %>" data-site-text-exit>Exit editing</a>
     <span id="site-text-status" role="status"><%= siteTextAvailable ? '' : 'Database unavailable. Changes cannot be saved.' %></span>
   </div>

@@ -4,7 +4,7 @@
 <article class="wrap pillar-example">
   <a class="back-link" href="/#<%= pillar.slug %>">Back to <%= pillar.name %> on Home</a>
   <h1><%= title %></h1>
-  <%- include('_pillar-story', { example: pillar.example, photo }) %>
+  <%- include('_pillar-story', { example: pillar.example, photo: siteImage(pillar.slug + '.example', photo), originalPhoto: photo, imageSlot: pillar.slug + '.example' }) %>
 </article>
 
 <%- include('../partials/public-footer') %>

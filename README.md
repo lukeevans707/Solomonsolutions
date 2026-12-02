@@ -49,6 +49,8 @@ One Express app (Node + EJS) serves three separate areas:
 
 The impact map reads approved field entries with coordinates from the PostgreSQL schema in `db/schema.sql`. It rounds coordinates before sending them to browsers. Rounded locations and 2 km circles do not guarantee anonymity or show exact project boundaries.
 
+Administrators can use **Edit website** to stage text and photo changes across public pages, then publish them together with **Save changes**. **Review photos** lists images in the private S3 bucket for review; a staff member must record permission and a description before an image can be selected. Withdrawing permission removes the photo from website positions. JPEG, PNG and WebP files up to 500 KB are supported. Website editing requires PostgreSQL, and the photo library also requires `S3_BUCKET` and S3 read/list permissions.
+
 ## Behavioral requirements
 
 This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb/intex-trello) and [Definition of Done](https://trello.com/c/he6fSgKr). **Complete** means we have evidence for the behavior listed. **Not complete** includes features that exist but still need an end-to-end check. Local checks are labeled below.
