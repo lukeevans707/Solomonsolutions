@@ -4,10 +4,10 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Get involved</h1>
-  <p>Volunteer, donate or partner with SRCA. Choose how you would like to help, then send us a message.</p>
+  <p>Volunteer, donate or partner with SRCA. Send us a message to get involved.</p>
   <ul class="ways" aria-label="Ways to help">
     <% options.INTERESTS.forEach(i => { %>
-      <li><a href="/get-involved?interest=<%= i.value %>#inquiry" class="<%= values.interest === i.value ? 'on' : '' %>"><%= i.label %>.</a> <span><%= i.text %></span></li>
+      <li><a href="#inquiry"><%= i.label %>.</a> <span><%= i.text %></span></li>
     <% }) %>
   </ul>
 </section>
@@ -16,81 +16,31 @@
     <div>
       <h2 class="sec-title" id="inquiry">Send us a message</h2>
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
-      <p class="devnote">Development note: this form checks your answers, but does not send or save your message yet. Please <a href="/contact">contact SRCA by email</a> instead.</p>
+      <% if (!inquiryStorageConfigured) { %>
+        <p class="devnote"><span>Development note: inquiry storage isn't configured. Please <a href="/contact">contact SRCA by email</a> instead.</span></p>
+      <% } %>
 
       <% if (errors.length) { %>
         <% const errorTargets = {
-          'Choose how you would like to help.': '#interest-volunteer',
-          'Choose your type of organization.': '#orgType',
-          "Enter your organization's name.": '#organization',
           'Enter your name.': '#name',
           'Enter a valid email address.': '#email',
           'Write a short message.': '#message',
-          'Tick the box to let us contact you.': '#consent',
         }; %>
         <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="<%= errorTargets[e] || '#inquiry' %>"><%= e %></a></li><% }) %></ul></div>
       <% } %>
 
       <form class="form" method="post" action="/get-involved#inquiry" novalidate>
-        <input type="hidden" name="sourcePage" value="/get-involved<%= values.interest ? '?interest=' + values.interest : '' %>">
-
-        <fieldset class="field">
-          <legend>I'd like to <span class="req">*</span></legend>
-          <div class="checks">
-            <% options.INTERESTS.forEach(i => { %><label class="check"><input id="interest-<%= i.value %>" type="radio" name="interest" value="<%= i.value %>" required <%= values.interest === i.value ? 'checked' : '' %>><%= i.label %></label><% }) %>
-          </div>
-        </fieldset>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="orgType">Type of organization <span class="req">*</span></label>
-            <select id="orgType" name="orgType" required>
-              <option value="">Choose one</option>
-              <% options.ORG_TYPES.forEach(t => { %><option <%= values.orgType === t ? 'selected' : '' %>><%= t %></option><% }) %>
-            </select>
-          </div>
-          <div class="field" id="org-name-field">
-            <label for="organization">Organization name</label>
-            <input id="organization" name="organization" type="text" autocomplete="organization" value="<%= values.organization || '' %>">
-          </div>
-        </div>
-
         <div class="grid-2">
           <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" required value="<%= values.name || '' %>"></div>
           <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></div>
         </div>
-        <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel" value="<%= values.phone || '' %>"></div>
-
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
 
-        <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= values.newsletter ? 'checked' : '' %>>Send me SRCA's newsletter</label>
-        <%# The policy link sits outside the <label> so tapping it opens the page
-            instead of ticking the box, and it is tied to the checkbox with
-            aria-describedby so screen readers hear it with the question. %>
-        <div>
-          <label class="check"><input id="consent" type="checkbox" name="consent" value="yes" required aria-describedby="consent-privacy" <%= values.consent ? 'checked' : '' %>>SRCA may contact me about this message <span class="req">*</span></label>
-          <p class="hint consent-hint" id="consent-privacy">We use your details only to reply to you. Read our <a href="/privacy" target="_blank" rel="noopener">privacy policy (opens in a new tab)</a>.</p>
-        </div>
+        <p class="hint">Read our <a href="/privacy">privacy policy</a>.</p>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
-        <% if (typeof cookieConsent !== 'undefined' && cookieConsent === 'all') { %>
-          <p class="hint" style="color:var(--mute);font-size:14px">This device will remember your "I'd like to" and organization choices for next time. <a href="/cookies?return=/get-involved">Cookie settings</a></p>
-        <% } %>
       </form>
     </div>
 </section>
-
-<script>
-  // Hide "Organization name" for individuals. Without JavaScript it stays
-  // visible, and the server only requires it for organizations.
-  (function () {
-    const select = document.getElementById('orgType');
-    const field = document.getElementById('org-name-field');
-    const individual = <%- JSON.stringify(options.INDIVIDUAL) %>;
-    function update() { field.hidden = select.value === individual; }
-    select.addEventListener('change', update);
-    update();
-  })();
-</script>
 
 <%- include('../partials/public-footer') %>

@@ -19,7 +19,7 @@
     <tbody>
       <tr><td><code>srca_consent</code></td><td>Remembers the choice you make on this page, so we don't ask again on every page.</td><td>6 months</td><td>Essential</td></tr>
       <tr><td><code>srca.sid</code></td><td>Keeps SRCA staff and field agents signed in. Only set when someone signs in.</td><td>Until sign-out (staff: 12 hours, field agents: 30 days)</td><td>Essential</td></tr>
-      <tr><td><code>srca_prefs</code></td><td>Remembers your last "Get involved" choice (volunteer, donate or partner, and your type of organization) to fill in the form for you next time. It doesn't store your name, email or message.</td><td>6 months</td><td>Optional</td></tr>
+      <tr><td><code>srca_prefs</code></td><td>A cookie from an earlier version of the form. The current form does not use it.</td><td>Up to 6 months</td><td>Optional</td></tr>
     </tbody>
   </table>
   </div>
@@ -31,7 +31,7 @@
     <fieldset class="field">
       <legend>Your choice</legend>
       <label class="check"><input type="radio" name="choice" value="essential" <%= cookieConsent !== 'all' ? 'checked' : '' %>>Essential only</label>
-      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies (remember my "Get involved" choices)</label>
+      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies</label>
     </fieldset>
     <p style="color:var(--mute);font-size:15px">Currently: <b><%= cookieConsent === 'all' ? 'all cookies allowed' : cookieConsent === 'essential' ? 'essential only' : 'no choice made yet (essential only)' %></b>. Choosing "Essential only" also deletes any optional cookie we saved earlier.</p>
     <div class="form-actions">
