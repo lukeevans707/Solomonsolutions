@@ -2,7 +2,7 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Staff access</h1><p>Who can sign in to the staff portal and field app, and what they can do. Access is turned off, never deleted.</p></div>
+  <div><h1>Staff access</h1></div>
 </div>
 
 <% if (forbidden) { %>
@@ -72,7 +72,6 @@
 
     <aside class="aside-box">
       <h2>Add a person</h2>
-      <p style="margin-bottom:14px">They sign in with the Google account for this email. Adding an email that already exists updates its role and turns access on.</p>
       <form class="form" method="post" action="/admin/staff" style="gap:14px">
         <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
         <div class="grid-2" style="gap:12px">

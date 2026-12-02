@@ -2,9 +2,8 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Contacts</h1><p>Families, partners and everyone SRCA works with. Records can be added and edited, not deleted.</p></div>
-  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div>
-</div>
+  <div><h1>Contacts</h1></div>
+  <div class="acts"><% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/new">+ Add contact</a><% } %></div></div>
 
 <%- include('_saved-note') %>
 

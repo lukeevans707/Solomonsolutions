@@ -2,9 +2,8 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Editor</h1><p>Write success stories for the public home page. Stories are saved as drafts, then published by an editor or admin.</p></div>
-  <div class="acts"><% if (canManageStories) { %><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div>
-</div>
+  <div><h1>Editor</h1></div>
+  <div class="acts"><% if (canManageStories) { %><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div></div>
 
 <div class="admin-grid">
   <div class="tablebox" style="padding:4px 18px">
@@ -25,10 +24,6 @@
       </ul>
     <% } %>
   </div>
-  <aside class="aside-box">
-    <h2>Before you publish</h2>
-    <p>Every story and photo needs a record of who gave consent and when. Photos of children need a guardian's consent.</p>
-  </aside>
 </div>
 
 <%- include('../partials/admin-footer') %>

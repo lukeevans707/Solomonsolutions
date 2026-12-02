@@ -1,9 +1,8 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<p><a class="back-link" href="<%= backHref %>">← Back</a></p>
-<div class="ahead"><div><h1><%= title %></h1><p><%= mode === 'add' ? 'Create a new ' + kind + ' record.' : 'Update this ' + kind + ' record. Changes will be saved in the audit log.' %></p></div></div>
-
+<p><a class="back-link" href="<%= backHref %>">&larr; Back</a></p>
+<div class="ahead"><div><h1><%= title %></h1></div></div>
 <% if (mode === 'edit' && !record) { %>
   <div class="empty"><strong>Record not found</strong>That <%= kind %> doesn't exist, or the database isn't connected yet.</div>
 <% } else { %>

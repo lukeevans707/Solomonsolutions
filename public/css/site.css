@@ -59,15 +59,21 @@ button, input, select, textarea { font: inherit; }
 .devnote { display: flex; gap: 10px; align-items: flex-start; background: var(--mist); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; font-size: 15px; color: var(--ink); margin-bottom: 20px; }
 
 /* ---------- Public header ---------- */
-.pnav { display: flex; align-items: center; gap: 16px; min-height: 72px; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+.pnav { display: flex; align-items: center; gap: 10px; min-height: 68px; padding-top: 8px; padding-bottom: 8px; }
 .pnav .mark { margin-right: auto; }
-.pnav-links { display: flex; gap: 22px; align-items: center; flex-wrap: nowrap; order: 3; width: 100%; overflow-x: auto; }
+.pnav .wordmark .w1 { font-size: 19px; }
+.pnav .wordmark .w2 { font-size: 15px; }
+.pnav-links, .pnav .staff { display: none; }
 .pnav-links a { display: inline-flex; align-items: center; flex-shrink: 0; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 700; padding: 10px 0; white-space: nowrap; }
 .pnav-links a.on { box-shadow: inset 0 -4px 0 var(--sun); }
-.pnav .staff { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--mute); text-decoration: none; padding: 10px 4px; }
+.pnav .staff { align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--mute); text-decoration: none; padding: 10px 4px; }
 @media (min-width: 900px) {
-  .pnav { flex-wrap: nowrap; min-height: 84px; gap: 28px; }
-  .pnav-links { order: 0; width: auto; gap: 28px; }
+  .pnav { min-height: 84px; gap: 28px; }
+  .pnav .wordmark .w1 { font-size: 22px; }
+  .pnav .wordmark .w2 { font-size: 17px; }
+  .pnav-links { display: flex; gap: 28px; align-items: center; }
+  .pnav .staff { display: inline-flex; }
+  .pnav .menu-btn, .pnav .drawer, .pnav .drawer-scrim { display: none; }
 }
 
 /* ---------- Public: hero + band ---------- */
@@ -215,18 +221,6 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .anav a.on b { background: var(--sun); }
 .admin-body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
-/* Account menu (initials button + dropdown). */
-.acct { position: relative; }
-.acct summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
-.acct summary::-webkit-details-marker { display: none; }
-.acct-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--sun); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
-.acct[open] .acct-avatar, .acct summary:hover .acct-avatar { box-shadow: 0 0 0 3px rgba(255, 255, 255, .45); }
-.acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 950; width: min(280px, calc(100vw - 32px)); background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(11, 42, 91, .2); padding: 16px; display: grid; gap: 2px; }
-.acct-name { font-weight: 700; font-size: 17px; }
-.acct-email { color: var(--mute); font-size: 14px; overflow-wrap: anywhere; }
-.acct-role { color: var(--mute); font-size: 14px; text-transform: capitalize; margin-bottom: 12px; }
-.acct-signout { width: 100%; }
-
 @media (min-width: 900px) {
   .atop { min-height: 68px; gap: 28px; }
   .anav { position: static; display: flex; gap: 28px; background: transparent; border: 0; padding: 0; box-shadow: none; }
@@ -307,14 +301,52 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .signout:hover { border-color: #fff; }
 .google-btn { text-decoration: none; }
 
-/* Cookie consent banner: fixed to the bottom, never covers the page's own
-   buttons on small screens (body gets bottom padding while it shows). */
-.cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: #fff; border-top: 3px solid var(--blue); box-shadow: 0 -6px 24px rgba(11, 42, 91, .15); }
-.cookie-inner { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
-.cookie-inner p { max-width: 70ch; font-size: 15px; }
-.cookie-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+/* Cookie notice: a slim tan bar fixed to the bottom of the screen. */
+.cookie-banner { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: #f3e6c4; color: var(--ink); border-top: 1px solid #dcc996; box-shadow: 0 -2px 10px rgba(11, 42, 91, .08); }
+.cookie-inner { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.cookie-inner p { font-size: 14px; line-height: 1.45; max-width: 75ch; }
+.cookie-inner a { color: var(--navy); font-weight: 700; }
+.cookie-actions { display: flex; gap: 8px; }
 .cookie-actions form { margin: 0; }
-body:has(.cookie-banner) { padding-bottom: 170px; }
-@media (min-width: 900px) { body:has(.cookie-banner) { padding-bottom: 100px; } }
+.cookie-actions .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.cookie-actions .btn:not(.solid) { background: transparent; border-color: var(--navy); color: var(--navy); }
+.cookie-actions .btn.solid { background: var(--navy); border-color: var(--navy); }
+body:has(.cookie-banner) { padding-bottom: 120px; }
+@media (min-width: 900px) { body:has(.cookie-banner) { padding-bottom: 72px; } .cookie-inner { flex-wrap: nowrap; } }
 .cookie-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }
 .cookie-table th, .cookie-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+
+/* ---------- Slide-out drawers (public menu from the left, admin account from the right) ----------
+   No JavaScript needed: a visually hidden checkbox (.drawer-toggle) is
+   toggled by its <label>s; the panel and backdrop are its later siblings. */
+.drawer-toggle { position: absolute; width: 1px; height: 1px; opacity: 0; margin: 0; }
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--navy); cursor: pointer; flex: none; }
+.icon-btn:hover { background: var(--mist); }
+.icon-btn-light { color: #fff; border: 1.5px solid rgba(255, 255, 255, .4); border-radius: 50%; }
+.icon-btn-light:hover { background: rgba(255, 255, 255, .12); }
+.drawer-toggle:focus-visible + .icon-btn { outline: 3px solid var(--sun); outline-offset: 2px; }
+.drawer { position: fixed; top: 0; bottom: 0; z-index: 1200; width: min(320px, 82vw); background: #fff; color: var(--ink);
+  display: flex; flex-direction: column; gap: 4px; padding: 32px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 0 40px rgba(11, 42, 91, .25); overflow-y: auto; visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+.drawer-left { left: 0; transform: translateX(-100%); }
+.drawer-right { right: 0; transform: translateX(100%); }
+.drawer-toggle:checked ~ .drawer { transform: none; visibility: visible; transition: transform .25s ease; }
+.drawer-scrim { position: fixed; inset: 0; z-index: 1100; background: rgba(11, 42, 91, .45); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.drawer-toggle:checked ~ .drawer-scrim { opacity: 1; pointer-events: auto; cursor: pointer; }
+body:has(.drawer-toggle:checked) { overflow: hidden; }
+.drawer-foot { margin-top: auto; padding-top: 28px; }
+.drawer-wide { width: 100%; }
+.drawer-close { gap: 8px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .drawer, .drawer-scrim, .drawer-toggle:checked ~ .drawer { transition: none; } }
+
+/* Public menu contents */
+.drawer-links { list-style: none; margin: 0; padding: 0; }
+.drawer-links a { display: block; padding: 16px 12px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 18px; }
+.drawer-links a.on { color: var(--blue); box-shadow: inset 4px 0 0 var(--sun); }
+.drawer-staff { display: block; margin-top: 20px; padding: 12px; color: var(--mute); font-weight: 700; text-decoration: none; }
+
+/* Admin account panel contents */
+.drawer-kicker { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin-bottom: 8px; }
+.acct-name { font-weight: 700; font-size: 21px; line-height: 1.2; }
+.acct-email { color: var(--mute); font-size: 15px; overflow-wrap: anywhere; margin-top: 4px; }
+.acct-role { align-self: flex-start; margin: 14px 0 24px; padding: 4px 12px; border-radius: 999px; background: var(--mist); color: var(--blue); font-weight: 700; font-size: 14px; text-transform: capitalize; }
