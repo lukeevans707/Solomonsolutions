@@ -36,10 +36,10 @@
       <div class="field"><label for="country">Country</label><input id="country" name="country" type="text" maxlength="80" autocomplete="off" value="<%= record.country %>"></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label for="organization">Organisation</label><input id="organization" name="organization" type="text" maxlength="150" autocomplete="off" value="<%= record.organization %>"></div>
-      <div class="field"><label for="role">Role at the organisation</label><input id="role" name="role" type="text" maxlength="100" autocomplete="off" value="<%= record.role %>"></div>
+      <div class="field"><label for="organization">Organization</label><input id="organization" name="organization" type="text" maxlength="150" autocomplete="off" value="<%= record.organization %>"></div>
+      <div class="field"><label for="role">Role at the organization</label><input id="role" name="role" type="text" maxlength="100" autocomplete="off" value="<%= record.role %>"></div>
     </div>
-    <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= record.newsletter ? 'checked' : '' %>>Gets SRCA's email newsletter (only if they asked for it)</label>
+    <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= record.newsletter ? 'checked' : '' %>>Gets SRCA's email newsletter</label>
     <p class="hint">Donors can't be deleted. Total given is worked out from their gifts, so it isn't edited here.</p>
     <div class="form-actions">
       <button class="btn solid" type="submit"><%= mode === 'add' ? 'Add donor' : 'Save changes' %></button>

@@ -3,8 +3,7 @@
 
 <div class="stripe"></div>
 <section class="phead map-head wrap">
-  <h1>Impact map</h1>
-  <p>SRCA projects across the Solomon Islands. Locations are approximate.</p>
+  <h1 data-site-text="impact.heading"><%= siteText('impact.heading') %></h1>
 </section>
 
 <section class="block wrap">
@@ -16,7 +15,7 @@
   <div class="mapbox">
     <div id="map" role="region" aria-label="Map of SRCA project locations in the Solomon Islands"></div>
   </div>
-  <p class="source">Map data © OpenStreetMap contributors. Hold Shift and scroll to zoom.</p>
+  <p class="source">Locations are approximate. Select a marker to zoom in, then select a shaded area for project details. Hold Shift and scroll to zoom. Map data © OpenStreetMap contributors.</p>
 
   <% if (display.list(locations).length > 0) { %>
     <h2 class="sec-title" style="margin-top:32px">Projects</h2>

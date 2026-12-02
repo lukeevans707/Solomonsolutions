@@ -4,13 +4,27 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Cookie settings</h1>
-  <p>Choose which cookies this website may save in your browser. You can change this at any time.</p>
 </section>
 
 <section class="block wrap" style="max-width:900px">
   <% if (saved) { %>
     <div class="devnote" role="status"><span>Your choice is saved.</span></div>
   <% } %>
+
+  <form class="form panel-box cookie-choice" method="post" action="/cookies">
+    <input type="hidden" name="from" value="settings">
+    <input type="hidden" name="returnTo" value="<%= returnTo %>">
+    <fieldset class="field" aria-describedby="cookie-current">
+      <legend>Your choice</legend>
+      <label class="check"><input type="radio" name="choice" value="essential" required <%= cookieConsent === 'essential' ? 'checked' : '' %>>Reject optional cookies</label>
+      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Accept optional cookies</label>
+    </fieldset>
+    <p id="cookie-current">Currently: <b><%= cookieConsent === 'all' ? 'optional cookies allowed' : cookieConsent === 'essential' ? 'optional cookies rejected' : 'no choice made yet (essential cookies only)' %></b>. Rejecting optional cookies also deletes any optional cookie we saved earlier.</p>
+    <div class="form-actions">
+      <button class="btn solid" type="submit">Save choice</button>
+      <% if (returnTo && returnTo !== '/cookies') { %><a class="btn" href="<%= returnTo %>">Back</a><% } %>
+    </div>
+  </form>
 
   <div class="table-scroll" role="region" aria-labelledby="cookie-cap" tabindex="0">
   <table class="cookie-table">
@@ -25,20 +39,6 @@
   </div>
   <p style="margin-bottom:20px">We don't use cookies for advertising, analytics or tracking you on other websites. See our <a href="/privacy#cookies">privacy policy</a>.</p>
 
-  <form class="form panel-box" method="post" action="/cookies" style="max-width:none">
-    <input type="hidden" name="from" value="settings">
-    <input type="hidden" name="returnTo" value="<%= returnTo %>">
-    <fieldset class="field">
-      <legend>Your choice</legend>
-      <label class="check"><input type="radio" name="choice" value="essential" <%= cookieConsent !== 'all' ? 'checked' : '' %>>Essential only</label>
-      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies</label>
-    </fieldset>
-    <p style="color:var(--mute);font-size:15px">Currently: <b><%= cookieConsent === 'all' ? 'all cookies allowed' : cookieConsent === 'essential' ? 'essential only' : 'no choice made yet (essential only)' %></b>. Choosing "Essential only" also deletes any optional cookie we saved earlier.</p>
-    <div class="form-actions">
-      <button class="btn solid" type="submit">Save choice</button>
-      <% if (returnTo && returnTo !== '/cookies') { %><a class="btn" href="<%= returnTo %>">Back</a><% } %>
-    </div>
-  </form>
 </section>
 
 <%- include('../partials/public-footer') %>

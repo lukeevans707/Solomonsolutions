@@ -3,8 +3,7 @@
 
 <div class="stripe"></div>
 <section class="phead phead-compact wrap">
-  <h1>Get involved</h1>
-  <p>Send us a message to learn how you can get involved.</p>
+  <h1 data-site-text="involved.heading"><%= siteText('involved.heading') %></h1>
 </section>
 
 <section class="block wrap" aria-labelledby="inquiry">
@@ -13,6 +12,8 @@
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
       <% if (!inquiryStorageConfigured) { %>
         <p class="devnote"><span>Development note: inquiry storage isn't configured. Please <a href="/contact">contact SRCA by email</a> instead.</span></p>
+      <% } else { %>
+        <p class="hint">Your message will be saved for SRCA staff to read.</p>
       <% } %>
 
       <% if (errors.length) { %>
@@ -20,18 +21,27 @@
           'Enter your name.': '#name',
           'Enter a valid email address.': '#email',
           'Write a short message.': '#message',
+          'Complete the verification again before sending your inquiry.': '#verification',
         }; %>
         <div class="errors" role="alert" style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="<%= errorTargets[e] || '#inquiry' %>"><%= e %></a></li><% }) %></ul></div>
       <% } %>
 
       <form class="form" method="post" action="/get-involved#inquiry" novalidate>
         <div class="grid-2">
-          <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" required value="<%= values.name || '' %>"></div>
-          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" required value="<%= values.email || '' %>"></div>
+          <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" maxlength="200" required value="<%= values.name || '' %>"></div>
+          <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required value="<%= values.email || '' %>"></div>
         </div>
-        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" required><%= values.message || '' %></textarea></div>
+        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required><%= values.message || '' %></textarea></div>
 
         <p class="hint">Read our <a href="/privacy">privacy policy</a>.</p>
+
+        <div id="verification" class="field">
+          <span><b>Spam verification</b> <span class="req">*</span></span>
+          <altcha-widget challenge="/captcha/challenge" name="altcha" workers="1"></altcha-widget>
+          <p class="hint">If verification fails, try again or <a href="/contact">contact SRCA by email</a>. Verification requires HTTPS or localhost.</p>
+          <noscript><p>JavaScript is required for spam verification. Enable JavaScript or <a href="/contact">contact SRCA by email</a>.</p></noscript>
+        </div>
+        <script async type="module" src="/static/altcha.js"></script>
 
         <div><button class="btn solid" type="submit">Send message</button></div>
       </form>

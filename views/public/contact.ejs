@@ -3,12 +3,11 @@
 
 <div class="stripe"></div>
 <section class="phead wrap">
-  <h1>Contact us</h1>
-  <p>Questions about SRCA's work in the Solomon Islands? We'd like to hear from you.</p>
+  <h1 data-site-text="contact.heading"><%= siteText('contact.heading') %></h1>
 </section>
 
 <section class="block wrap" aria-labelledby="contact-details">
-  <h2 class="sec-title" id="contact-details">Email SRCA</h2>
+  <h2 class="sec-title" id="contact-details" data-site-text="contact.emailHeading"><%= siteText('contact.emailHeading') %></h2>
   <p class="sec-lead">Email us at <a href="mailto:<%= display.text(contact.email, '') %>"><%= display.text(contact.email) %></a>.</p>
   <p class="contact-inquiry"><a class="btn solid" href="/get-involved#inquiry">Send an inquiry</a></p>
 </section>
