@@ -34,4 +34,4 @@ written after the restore point.
 
 | Date | Who | Restore time | Row counts matched | Notes |
 |---|---|---|---|---|
-| _not yet run_ | | | | |
+| 2026-12-02 | Marshall Turley (run by Claude via the AWS console) | About 6.5 minutes (12:42 to 12:48:31 MST) | Not compared (database is in private subnets) | Restored `srca-0203-db` (Sydney, latest restorable time 19:37 UTC) to a new db.t4g.micro instance `srca-restore-test`. It reached a usable state and restarted cleanly; the live database was untouched. The test instance was deleted afterwards without a final snapshot. |
