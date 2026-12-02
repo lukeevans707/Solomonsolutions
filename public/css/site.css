@@ -476,3 +476,28 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .dl-grid dt { color: var(--mute); font-weight: 700; }
 .dl-grid dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .dl-grid { grid-template-columns: 1fr; gap: 2px; } .dl-grid dd { margin-bottom: 8px; } }
+
+/* ---------- Admin lists: filters, active-filter chips, paging, history ---------- */
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.filters .filters-q { grid-column: 1 / -1; }
+.filters .field { display: grid; gap: 4px; min-width: 0; }
+.filters label { font-weight: 700; font-size: 14px; }
+.filters select, .filters input[type="search"] { width: 100%; min-height: 44px; }
+.filters .search { position: relative; flex: none; }
+.filters-actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+@media (min-width: 900px) {
+  .filters { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .filters .filters-q { grid-column: span 2; }
+  .filters-actions { grid-column: auto; }
+}
+.active-filters { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; }
+.active-filters a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--mist); color: var(--blue); font-weight: 700; font-size: 14px; text-decoration: none; }
+.active-filters a:hover { background: #dbe6f7; }
+.active-filters a.clear-all { background: transparent; text-decoration: underline; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.pager .pager-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pager .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.history { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.history li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.chip.warn { background: var(--warnbg); color: var(--warn); }

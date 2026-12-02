@@ -5,35 +5,68 @@
 <% if (!inquiry) { %>
   <div class="empty"><strong>Inquiry not found</strong>That inquiry doesn't exist, or the database isn't connected.</div>
 <% } else { %>
-  <div class="ahead"><div><h1><%= display.text(inquiry.name, 'Inquiry') %></h1><p class="hint">Received <%= inquiry.receivedAt ? display.dateTime(inquiry.receivedAt) : display.date(inquiry.date) %></p></div></div>
-  <%- include('_flash') %>
-
-  <div class="formbox" style="max-width:none;display:grid;gap:16px">
-    <dl class="dl-grid">
-      <dt>Interested in</dt><dd><%= display.text(inquiry.interestLabel, '—') %></dd>
-      <dt>Organisation</dt><dd><%= display.text(inquiry.organization, '—') %><% if (inquiry.orgType) { %> <span class="hint">(<%= inquiry.orgType %>)</span><% } %></dd>
-      <dt>Email</dt><dd><% if (inquiry.email) { %><a href="mailto:<%= inquiry.email %>?subject=<%= encodeURIComponent('Your message to Solomon Rise & Care') %>"><%= inquiry.email %></a><% } else { %>—<% } %></dd>
-      <dt>Phone</dt><dd><%= display.text(inquiry.phone, '—') %></dd>
-      <dt>Newsletter</dt><dd><%= inquiry.newsletter ? 'Asked for it' : 'No' %></dd>
-    </dl>
-    <div>
-      <h2 class="section-title">Message</h2>
-      <p style="white-space:pre-wrap;overflow-wrap:anywhere"><%= display.text(inquiry.message, '(No message)') %></p>
+  <div class="ahead">
+    <div><h1><%= display.text(inquiry.name, 'Inquiry') %></h1>
+      <p class="hint">Received <%= inquiry.receivedAt ? display.dateTime(inquiry.receivedAt) : display.date(inquiry.date) %><% if (inquiry.status === 'new' && inquiry.ageDays !== null) { %> &middot; <%= inquiry.ageDays === 0 ? 'today' : inquiry.ageDays + (inquiry.ageDays === 1 ? ' day ago' : ' days ago') %><% } %></p></div>
+    <div class="acts">
+      <% if (inquiry.email) { %><a class="btn solid" href="mailto:<%= inquiry.email %>?subject=<%= encodeURIComponent('Your message to Solomon Rise & Care') %>">Reply by email</a><% } %>
+      <% if (inquiry.phone) { %><a class="btn" href="tel:<%= inquiry.phone.replace(/[^+\d]/g, '') %>">Call</a><% } %>
     </div>
   </div>
+  <%- include('_flash') %>
 
-  <section style="margin-top:20px" aria-labelledby="status-h">
-    <h2 id="status-h" class="section-title">Status: <%= inquiry.statusLabel %></h2>
-    <% if (canManageInquiries) { %>
-      <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions">
-        <% statuses.filter(s => s.value !== inquiry.status).forEach(s => { %>
-          <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>"><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
-        <% }) %>
-      </form>
-    <% } else { %>
-      <p class="hint">Only admins can change an inquiry's status.</p>
-    <% } %>
-  </section>
+  <% if (inquiry.overdue) { %>
+    <div class="devnote" role="note" style="margin-bottom:16px"><span><b>Overdue.</b> This has been waiting <%= inquiry.ageDays %> days without a reply. Reply, then mark it replied below.</span></div>
+  <% } %>
+
+  <div class="admin-grid">
+    <div>
+      <section class="formbox" style="max-width:none" aria-labelledby="msg-h">
+        <h2 id="msg-h" class="section-title">Message</h2>
+        <p style="white-space:pre-wrap;overflow-wrap:anywhere"><%= display.text(inquiry.message, '(No message)') %></p>
+      </section>
+
+      <section style="margin-top:20px" aria-labelledby="status-h">
+        <h2 id="status-h" class="section-title">Status: <%= inquiry.statusLabel %></h2>
+        <% if (canManageInquiries) { %>
+          <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions">
+            <% statuses.filter(s => s.value !== inquiry.status).forEach(s => { %>
+              <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>"><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
+            <% }) %>
+          </form>
+        <% } else { %>
+          <p class="hint">Only admins can change an inquiry's status.</p>
+        <% } %>
+      </section>
+    </div>
+
+    <aside>
+      <div class="aside-box">
+        <h2 class="section-title">About them</h2>
+        <dl class="dl-grid">
+          <dt>Interested in</dt><dd><%= display.text(inquiry.interestLabel, '—') %></dd>
+          <dt>Organisation</dt><dd><%= display.text(inquiry.organization, '—') %><% if (inquiry.orgType) { %> <span class="hint">(<%= inquiry.orgType %>)</span><% } %></dd>
+          <dt>Email</dt><dd><% if (inquiry.email) { %><a href="mailto:<%= inquiry.email %>"><%= inquiry.email %></a><% } else { %>—<% } %></dd>
+          <dt>Phone</dt><dd><% if (inquiry.phone) { %><a href="tel:<%= inquiry.phone.replace(/[^+\d]/g, '') %>"><%= inquiry.phone %></a><% } else { %>—<% } %></dd>
+          <dt>Newsletter</dt><dd><%= inquiry.newsletter ? 'Asked for it' : 'No' %></dd>
+        </dl>
+      </div>
+
+      <div class="aside-box" style="margin-top:16px">
+        <h2 class="section-title">Donor record</h2>
+        <% if (inquiry.matches.length) { %>
+          <p class="hint" style="margin-bottom:8px">Already on file with this email:</p>
+          <ul class="plain-list">
+            <% inquiry.matches.forEach(m => { %><li><a href="/admin/donors/<%= m.id %>"><%= m.name %></a></li><% }) %>
+          </ul>
+        <% } else { %>
+          <p class="hint">No donor on file with this email.</p>
+          <% if (canManageDonors) { %><p style="margin-top:10px"><a class="btn" href="/admin/donors/new?fromInquiry=<%= inquiry.id %>">Add as donor</a></p><% } %>
+        <% } %>
+      </div>
+      <%- include('_history') %>
+    </aside>
+  </div>
 <% } %>
 
 <%- include('../partials/admin-footer') %>

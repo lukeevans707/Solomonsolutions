@@ -1,0 +1,21 @@
+<%# Change history for one record, from the audit log. Shown to admins only
+    (history is null for everyone else). %>
+<% if (history) { %>
+  <section class="aside-box" aria-labelledby="hist-h" style="margin-top:16px">
+    <h2 id="hist-h" class="section-title">Change history</h2>
+    <% if (!history.length) { %>
+      <p class="hint">No changes recorded yet. Changes made before audit logging started aren't listed.</p>
+    <% } else { %>
+      <ol class="history">
+        <% history.forEach(h => { %>
+          <li>
+            <span class="hint"><%= display.dateTime(h.auditat) %></span>
+            <%= display.text(h.auditmessage, h.auditaction) %>
+            <span class="hint">by <%= display.text([h.stafffirstname, h.stafflastname].filter(Boolean).join(' ') || h.actoremail, 'unknown') %></span>
+          </li>
+        <% }) %>
+      </ol>
+    <% } %>
+    <p class="hint" style="margin-top:8px"><a href="/admin/audit">Full audit log</a></p>
+  </section>
+<% } %>
