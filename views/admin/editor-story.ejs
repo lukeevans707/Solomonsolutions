@@ -4,6 +4,14 @@
 <p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
 <div class="ahead"><div><h1><%= title %></h1></div></div>
 <% if (errors.length) { %><div class="story-errors" role="alert"><strong>Story not published</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
+<% const aiDraft = locals.aiDraft; %>
+<% if (aiDraft) { %>
+  <div class="devnote" role="note" style="margin-bottom:16px"><span><b>This story was first written by an AI from your notes.</b> It can be wrong. Read every line against your notes before you publish.
+    <% if (aiDraft.warnings.numbers.length) { %><br><b>Numbers, links or emails not in your notes:</b> <% aiDraft.warnings.numbers.forEach(n => { %><code><%= n %></code> <% }) %><% } %>
+    <% if (aiDraft.warnings.names.length) { %><br><b>Names or places not in your notes:</b> <% aiDraft.warnings.names.forEach(n => { %><code><%= n %></code> <% }) %><% } %>
+    <% if (aiDraft.missing.length) { %><br><b>Details the notes did not cover:</b> <%= aiDraft.missing.join('; ') %><% } %>
+  </span></div>
+<% } %>
 <form class="formbox form story-form" method="post" action="/admin/editor<%= post.id ? '/' + post.id : '' %>">
   <section><h2>Story details</h2>
     <div class="grid-2">
@@ -33,6 +41,10 @@
     <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" required value="<%= post.consentDate || '' %>"></div></div>
     <fieldset class="story-choice"><legend>Does this story include a child? <span class="req">*</span></legend><div class="story-options"><label><input type="radio" name="child" value="yes" required <%= post.child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="child" value="no" required <%= post.child === 'no' ? 'checked' : '' %>> No</label></div></fieldset>
     <div class="grid-2"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
+    <% if (aiDraft) { %>
+      <input type="hidden" name="draftId" value="<%= aiDraft.id %>">
+      <label class="story-confirm"><input type="checkbox" name="aiChecked" value="yes" required><span>I read this story against my notes and checked every fact. The AI wrote the first draft.</span></label>
+    <% } %>
     <label class="story-confirm"><input type="checkbox" name="consentConfirmed" value="yes" required <%= post.consentConfirmed === 'yes' ? 'checked' : '' %>><span>I confirm that permission to publish this story has been given<%= post.child === 'yes' ? ', including by a parent or guardian' : '' %>.</span></label>
   </fieldset>
   <div class="form-actions"><a class="btn" href="/admin/editor">Cancel</a><button class="btn solid" type="submit">Publish story</button></div><p class="hint">Publishing makes this story visible on the public website immediately.</p>

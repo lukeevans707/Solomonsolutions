@@ -11,6 +11,7 @@ const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
 const { consumeCaptcha } = require('../lib/captcha');
 const inquiries = require('../lib/inquiries');
+const triage = require('../lib/triage');
 
 const router = express.Router();
 
@@ -233,15 +234,19 @@ router.post('/get-involved', inquiryLimit, async (req, res) => {
     const dbp = getDb();
     if (!dbp) throw new Error('Database unavailable');
     const db = await dbp;
+    const saved = {}; // saveInquiry puts the new inquiry's id here
     const result = await db.transaction(async (trx) => {
       if (!await consumeCaptcha(trx, b.altcha)) return 'captcha';
-      return inquiries.saveInquiry(trx, values);
+      return inquiries.saveInquiry(trx, values, saved);
     });
     if (result === 'captcha') {
       return res.status(400).render('public/get-involved', formLocals(values, [
         'Complete the verification again before sending your inquiry.',
       ]));
     }
+    // The visitor is thanked first; the AI sorts a NEW message in the background
+    // (not a duplicate), and a failure there never reaches them (lib/triage.js).
+    if (result === 'saved' && saved.id) triage.triageInBackground(getDb, saved.id);
     if (values.interest || values.orgType) cookies.savePrefs(req, res, { interest: values.interest, orgType: values.orgType });
     return res.render('public/inquiry-thanks', {
       title: 'Thank you', active: 'inquire', name: values.name, duplicate: result === 'duplicate',

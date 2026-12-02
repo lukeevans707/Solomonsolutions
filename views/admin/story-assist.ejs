@@ -1,0 +1,42 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<link rel="stylesheet" href="/static/css/stories.css">
+<p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
+<div class="ahead"><div><h1>Draft a story with AI</h1><p class="hint">Give the AI approved facts. It suggests a headline, summary and story. You check every fact and publish; the AI never does.</p></div></div>
+
+<%- include('_form-errors') %>
+<% if (!aiEnabled) { %><div class="devnote" role="note" style="margin-bottom:16px"><span><%= explain('disabled') %></span></div><% } %>
+
+<form class="formbox form" method="post" action="/admin/editor/assist" novalidate>
+  <div class="field">
+    <label for="pillar">Pillar <span class="req">*</span></label>
+    <select id="pillar" name="pillar" required>
+      <option value="" disabled <%= !values.pillar ? 'selected' : '' %>>Choose a pillar</option>
+      <% pillars.forEach(x => { %><option value="<%= x %>" <%= values.pillar === x ? 'selected' : '' %>><%= x %></option><% }) %>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="notes">Your notes <span class="req">*</span></label>
+    <span class="hint" id="notes-hint">What happened, in plain sentences: what the project was, where in general terms (for example "a village near Honiara"), who helped, what changed. The AI will use only what you write here. At least <%= limits.min %> characters.</span>
+    <textarea id="notes" name="notes" rows="9" required maxlength="<%= limits.max + 1 %>" aria-describedby="notes-hint"><%= values.notes %></textarea>
+  </div>
+
+  <div class="story-consent" style="background:var(--mist);padding:16px;border-radius:8px">
+    <p><b>Keep it non-identifying.</b> Do not include the names of children or families, photos, phone numbers, emails or exact addresses. These notes are sent to an AI service.</p>
+    <label class="check"><input type="checkbox" name="noPrivate" value="yes" <%= values.noPrivate ? 'checked' : '' %>><span>These notes have no names, photos or private details.</span></label>
+    <% if (possibleNames.length) { %>
+      <div class="errors" role="alert" style="margin:10px 0"><b>These words look like names or places:</b>
+        <ul style="margin:6px 0 0 18px"><% possibleNames.forEach(n => { %><li><code><%= n %></code></li><% }) %></ul></div>
+      <label class="check"><input type="checkbox" name="namesOk" value="yes" <%= values.namesOk ? 'checked' : '' %>><span>None of these is the name of a person. They are places or organisations.</span></label>
+    <% } %>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn" href="/admin/editor">Cancel</a>
+    <button class="btn solid" type="submit" <%= aiEnabled ? '' : 'disabled' %>>Draft with AI</button>
+  </div>
+  <p class="hint">This can take up to half a minute. Nothing is published, and the draft is not visible to the public.</p>
+</form>
+
+<%- include('../partials/admin-footer') %>

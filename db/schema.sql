@@ -57,9 +57,36 @@ CREATE TABLE Inquiry (
     InquiryContactConsent BOOLEAN NOT NULL DEFAULT FALSE,
     InquiryReceivedAt TIMESTAMPTZ DEFAULT now(),
     InquiryStatus TEXT NOT NULL DEFAULT 'new',
-    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed'))
+    -- Added by migration 016 (AI triage). The AI's suggestion and the staff
+    -- decision are kept in separate columns; see the migration for why.
+    InquiryAiStatus TEXT,
+    InquiryAiAt TIMESTAMPTZ,
+    InquiryAiError TEXT,
+    InquiryAiType TEXT,
+    InquiryAiPillar TEXT,
+    InquiryAiSpam TEXT,
+    InquiryAiOwner TEXT,
+    InquiryAiSummary TEXT,
+    InquiryType TEXT,
+    InquiryPillar TEXT,
+    InquiryOwner TEXT,
+    InquiryIsSpam BOOLEAN,
+    InquiryTriagedBy INTEGER,  -- foreign key added at the end of this file (Staff is created later)
+    InquiryTriagedAt TIMESTAMPTZ,
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed')),
+    CONSTRAINT inquiry_triage_ck CHECK (
+      (InquiryAiStatus IS NULL OR InquiryAiStatus IN ('pending', 'done', 'failed', 'skipped'))
+      AND (InquiryAiType IS NULL OR InquiryAiType IN ('donate', 'volunteer', 'partner', 'other'))
+      AND (InquiryType IS NULL OR InquiryType IN ('donate', 'volunteer', 'partner', 'other'))
+      AND (InquiryAiPillar IS NULL OR InquiryAiPillar IN ('education', 'basic_needs', 'job_creation', 'none'))
+      AND (InquiryPillar IS NULL OR InquiryPillar IN ('education', 'basic_needs', 'job_creation', 'none'))
+      AND (InquiryAiSpam IS NULL OR InquiryAiSpam IN ('low', 'medium', 'high'))
+      AND (InquiryAiOwner IS NULL OR InquiryAiOwner IN ('donor_relations', 'volunteer_coordination', 'partnerships', 'programs', 'general'))
+      AND (InquiryOwner IS NULL OR InquiryOwner IN ('donor_relations', 'volunteer_coordination', 'partnerships', 'programs', 'general'))
+    )
 );
 CREATE INDEX inquiry_status_idx ON Inquiry (InquiryStatus, InquiryDate DESC);
+CREATE INDEX inquiry_aiat_idx ON Inquiry (InquiryAiAt);
 
 CREATE TABLE Beneficiary (
     BeneficiaryID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -261,3 +288,50 @@ CREATE TRIGGER auditlog_no_change
 CREATE TRIGGER auditlog_no_truncate
     BEFORE TRUNCATE ON AuditLog
     FOR EACH STATEMENT EXECUTE FUNCTION auditlog_append_only();
+
+-- Inquiry.InquiryTriagedBy (migration 016) points at Staff, which is created
+-- after Inquiry above, so the foreign key is added here.
+ALTER TABLE Inquiry ADD CONSTRAINT inquiry_triagedby_fk FOREIGN KEY (InquiryTriagedBy) REFERENCES Staff(StaffID);
+
+-- ---------------------------------------------------------------------------
+-- Reply drafts for website inquiries (migration 017 explains the design).
+-- Approved replies can never be changed or deleted.
+-- ---------------------------------------------------------------------------
+CREATE TABLE InquiryReply (
+    InquiryReplyID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    InquiryID INTEGER NOT NULL REFERENCES Inquiry(InquiryID),
+    ReplyStatus TEXT NOT NULL CHECK (ReplyStatus IN ('draft', 'approved')),
+    ReplySource TEXT NOT NULL CHECK (ReplySource IN ('ai', 'manual')),
+    ReplySubject TEXT NOT NULL,
+    ReplyBody TEXT NOT NULL,
+    ReplyAiSubject TEXT,
+    ReplyAiBody TEXT,
+    ReplyAiAt TIMESTAMPTZ,
+    ReplyNeedsStaff TEXT,  -- what the AI could not answer from the approved facts, one item per line
+    ReplyCreatedBy INTEGER REFERENCES Staff(StaffID),
+    ReplyCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ReplyUpdatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ReplyApprovedBy INTEGER REFERENCES Staff(StaffID),
+    ReplyApprovedAt TIMESTAMPTZ,
+    CONSTRAINT inquiryreply_approved_ck CHECK (ReplyStatus <> 'approved' OR ReplyApprovedAt IS NOT NULL),
+    CONSTRAINT inquiryreply_ai_ck CHECK (ReplySource <> 'ai' OR ReplyAiBody IS NOT NULL)
+);
+CREATE INDEX inquiryreply_inquiry_idx ON InquiryReply (InquiryID, ReplyCreatedAt DESC);
+CREATE UNIQUE INDEX inquiryreply_one_draft_uq ON InquiryReply (InquiryID) WHERE ReplyStatus = 'draft';
+CREATE INDEX inquiryreply_aiat_idx ON InquiryReply (ReplyAiAt);
+
+CREATE OR REPLACE FUNCTION inquiryreply_protect() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Replies are never deleted';
+    END IF;
+    IF OLD.ReplyStatus = 'approved' THEN
+        RAISE EXCEPTION 'An approved reply cannot be changed. Draft a new one instead.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER inquiryreply_protect_trg
+    BEFORE UPDATE OR DELETE ON InquiryReply
+    FOR EACH ROW EXECUTE FUNCTION inquiryreply_protect();
