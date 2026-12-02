@@ -31,7 +31,7 @@
     <fieldset class="field">
       <legend>Your choice</legend>
       <label class="check"><input type="radio" name="choice" value="essential" <%= cookieConsent !== 'all' ? 'checked' : '' %>>Essential only</label>
-      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies (remember my "Get involved" choices)</label>
+      <label class="check"><input type="radio" name="choice" value="all" <%= cookieConsent === 'all' ? 'checked' : '' %>>Allow optional cookies</label>
     </fieldset>
     <p style="color:var(--mute);font-size:15px">Currently: <b><%= cookieConsent === 'all' ? 'all cookies allowed' : cookieConsent === 'essential' ? 'essential only' : 'no choice made yet (essential only)' %></b>. Choosing "Essential only" also deletes any optional cookie we saved earlier.</p>
     <div class="form-actions">
