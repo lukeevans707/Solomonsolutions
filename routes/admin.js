@@ -105,6 +105,7 @@ router.get('/editor/:id/edit', (req, res) => {
 });
 
 // TODO(database): save as draft, or publish when an editor/admin chooses Publish.
+// TODO(database): require photo consent when photo uploads are connected, including guardian consent for photos of children.
 router.post(['/editor', '/editor/:id'], (req, res) => {
   const post = {
     title: (req.body.title || '').trim(),
