@@ -1,0 +1,60 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<link rel="stylesheet" href="/static/css/stories.css">
+<p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
+<div class="ahead"><div><h1>AI story draft</h1><p class="hint"><%= draft.pillar %> &middot; made <%= display.dateTime(draft.createdAt) %></p></div></div>
+
+<% if (draft.status !== 'draft') { %>
+  <div class="devnote" role="status" style="margin-bottom:16px"><span>This draft was <%= draft.status === 'published' ? 'published as a story' : 'discarded' %>.</span></div>
+<% } else { %>
+  <div class="devnote" role="note" style="margin-bottom:16px"><span><b>Written by an AI. It is not public.</b> It can be wrong. Check every fact against your notes before you publish.</span></div>
+<% } %>
+
+<% if (warnings.numbers.length) { %>
+  <div class="errors" role="alert" style="margin-bottom:12px"><b>Numbers, links or emails that are not in your notes:</b>
+    <ul style="margin:6px 0 0 18px"><% warnings.numbers.forEach(n => { %><li><code><%= n %></code></li><% }) %></ul></div>
+<% } %>
+<% if (warnings.names.length) { %>
+  <div class="errors" role="alert" style="margin-bottom:12px"><b>Names or places that are not in your notes:</b>
+    <ul style="margin:6px 0 0 18px"><% warnings.names.forEach(n => { %><li><code><%= n %></code></li><% }) %></ul></div>
+<% } %>
+<% if (draft.missing.length) { %>
+  <div class="devnote" role="note" style="margin-bottom:12px"><span><b>Details the notes did not cover:</b>
+    <ul style="margin:6px 0 0 18px"><% draft.missing.forEach(m => { %><li><%= m %></li><% }) %></ul></span></div>
+<% } %>
+
+<div class="admin-grid">
+  <section class="formbox form" style="max-width:none" aria-labelledby="draft-h">
+    <h2 id="draft-h" class="section-title">The draft</h2>
+    <div class="field"><label for="d-title">Headline</label><input id="d-title" type="text" readonly value="<%= draft.title %>"></div>
+    <div class="field"><label for="d-summary">Summary</label><textarea id="d-summary" readonly rows="3"><%= draft.summary %></textarea></div>
+    <div class="field"><label for="d-body">Story</label><textarea id="d-body" readonly rows="14"><%= draft.body %></textarea></div>
+    <% if (draft.status === 'draft') { %>
+      <div class="form-actions">
+        <a class="btn solid" href="/admin/editor/new?draft=<%= draft.id %>">Open in the story editor</a>
+      </div>
+      <p class="hint">In the editor you can change anything, record consent, and publish. Publishing needs you to confirm you checked the facts.</p>
+    <% } %>
+  </section>
+
+  <aside>
+    <details class="aside-box" open>
+      <summary><b>The notes the AI was given</b></summary>
+      <p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px"><%= draft.notes %></p>
+    </details>
+    <% if (draft.status === 'draft') { %>
+      <div class="aside-box" style="margin-top:16px">
+        <h2 class="section-title">Not right?</h2>
+        <form method="post" action="/admin/editor/assist" style="margin-bottom:10px">
+          <input type="hidden" name="notes" value="<%= draft.notes %>"><input type="hidden" name="pillar" value="<%= draft.pillar %>">
+          <input type="hidden" name="noPrivate" value="yes"><input type="hidden" name="namesOk" value="yes">
+          <button class="btn" type="submit">Draft again</button>
+        </form>
+        <form method="post" action="/admin/editor/assist/<%= draft.id %>/discard"><button class="btn" type="submit">Discard this draft</button></form>
+        <p class="hint" style="margin-top:8px">Drafts are never deleted; discarding hides it.</p>
+      </div>
+    <% } %>
+  </aside>
+</div>
+
+<%- include('../partials/admin-footer') %>
