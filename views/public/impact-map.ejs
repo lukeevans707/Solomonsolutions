@@ -4,7 +4,7 @@
 <div class="stripe"></div>
 <section class="phead wrap">
   <h1>Impact map</h1>
-  <p>Find SRCA projects across the Solomon Islands. Select a marker to zoom in, then select the shaded area for project details. Locations are approximate.</p>
+  <p>Find SRCA projects across the Solomon Islands. Select a marker to zoom in, then select the shaded area for project details. Locations are approximate. Hold Shift and scroll to zoom the map.</p>
 </section>
 
 <section class="block wrap">
@@ -45,6 +45,10 @@
     }).fitBounds(islands);
     map.setMinZoom(map.getZoom());
     map.setMaxZoom(map.getMinZoom() + 9);
+    map.getContainer().addEventListener('wheel', (event) => {
+      if (event.shiftKey) map.scrollWheelZoom.enable();
+      else map.scrollWheelZoom.disable();
+    }, { capture: true });
     let touchCenter;
     map.getContainer().addEventListener('touchstart', (event) => {
       if (event.touches.length === 2) {
