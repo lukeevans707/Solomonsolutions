@@ -38,7 +38,7 @@ npm run dev      # http://localhost:3000, restarts on file changes
 
 - `routes/`: one Express router per area. Keep route handlers thin.
 - `views/partials/`: shared head, header, footer and icon sprite for the public site and admin portal.
-- `views/public/`, `views/admin/`: page templates. Partials that start with `_` belong to one area (for example `views/admin/_crm-table.ejs`).
+- `views/public/`, `views/admin/`: page templates. Partials that start with `_` belong to one area (for example `views/admin/_flash.ejs`).
 - `lib/display.js`: null-safe formatting helpers. Every template can use them as `display`.
 - `data/site-content.js`: placeholder content until the database exists. See "Data rules" below.
 - `public/`: static files for the website and admin portal, served at `/static`.
@@ -64,7 +64,7 @@ npm run dev      # http://localhost:3000, restarts on file changes
   - A page must never show `null`, `undefined` or `NaN`, or leave a blank where a value belongs.
 - **Results come from data.** Public results should eventually be calculated from approved field entries, each with an as-of date. Until then they come from SRCA's program data, with the source and as-of date shown.
 - **CRM records are never deleted.** Contacts and donors can be added and edited only. Don't add delete routes or buttons; retire a record with a status field.
-- **CRM columns wait for the ERD.** Until it is final, CRM tables and forms show the placeholder ("Columns will be added once the ERD is final"). Don't guess column names.
+- **CRM columns come from the ERD tables.** Contacts use `Beneficiary`, donors use `Donor` and `Donation`, inquiries use `Inquiry` (see `lib/crm.js`, `lib/inquiries.js`). Add new columns with a migration, not by guessing.
 - **Consent:** every story and photo records who gave consent and when. Photos of children need a guardian's consent. Withdrawn items must come off the public site.
 
 ## Unfinished work

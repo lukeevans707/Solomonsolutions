@@ -1,0 +1,70 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<p><a class="back-link" href="/admin/donors">&larr; All donors</a></p>
+<div class="ahead"><div><h1><%= title %></h1></div></div>
+<% if (!record) { %>
+  <div class="empty"><strong>Donor not found</strong>That donor doesn't exist, or the database isn't connected.</div>
+<% } else { %>
+  <%- include('_flash') %>
+  <%- include('_form-errors') %>
+  <% if (mode === 'edit') { %>
+    <div class="facts-row">
+      <div><span>Total given</span><b><%= display.money(record.given, 'USD', '$0') %></b></div>
+      <div><span>Gifts</span><b><%= record.gifts || 0 %></b></div>
+      <div><span>Last gift</span><b><%= display.date(record.lastGift, 'Never') %></b></div>
+      <div><span>Follow-up</span><b><%= record.needsFollowUp ? 'Needed' : 'Not needed' %></b></div>
+    </div>
+  <% } %>
+  <form class="formbox form" method="post" action="/admin/donors<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none" novalidate>
+    <div class="grid-2">
+      <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="80" autocomplete="off" value="<%= record.firstName %>"></div>
+      <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="off" value="<%= record.lastName %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" maxlength="200" autocomplete="off" value="<%= record.email %>"></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="off" value="<%= record.phone %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="type">Type</label>
+        <select id="type" name="type">
+          <option value="">Not set</option>
+          <% donorTypes.forEach(t => { %><option value="<%= t.value %>" <%= record.type === t.value ? 'selected' : '' %>><%= t.label %></option><% }) %>
+        </select>
+      </div>
+      <div class="field"><label for="country">Country</label><input id="country" name="country" type="text" maxlength="80" autocomplete="off" value="<%= record.country %>"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="organization">Organisation</label><input id="organization" name="organization" type="text" maxlength="150" autocomplete="off" value="<%= record.organization %>"></div>
+      <div class="field"><label for="role">Role at the organisation</label><input id="role" name="role" type="text" maxlength="100" autocomplete="off" value="<%= record.role %>"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= record.newsletter ? 'checked' : '' %>>Gets SRCA's email newsletter (only if they asked for it)</label>
+    <p class="hint">Donors can't be deleted. Total given is worked out from their gifts, so it isn't edited here.</p>
+    <div class="form-actions">
+      <button class="btn solid" type="submit"><%= mode === 'add' ? 'Add donor' : 'Save changes' %></button>
+      <a class="btn" href="/admin/donors">Cancel</a>
+    </div>
+  </form>
+
+  <% if (mode === 'edit') { %>
+    <section style="margin-top:28px" aria-labelledby="gifts-h">
+      <h2 id="gifts-h" class="section-title">Gifts</h2>
+      <% const gifts = display.list(record.donations); %>
+      <% if (!gifts.length) { %>
+        <p class="hint">No gifts recorded yet.</p>
+      <% } else { %>
+        <div class="tablebox"><table class="crm-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <% gifts.forEach(g => { %>
+              <tr><td class="crm-main"><b><%= display.date(g.date) %></b></td><td><span class="crm-label" aria-hidden="true">Amount</span><%= display.money(g.amount, 'USD', '—') %></td></tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+      <% } %>
+    </section>
+  <% } %>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

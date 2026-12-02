@@ -1,0 +1,3 @@
+<%# Confirmation after a save, and a note when there's no database (local development). %>
+<% if (locals.flash) { %><div class="saved-note" role="status"><svg width="20" height="20" aria-hidden="true"><use href="#ok"/></svg><span><%= flash %></span></div><% } %>
+<% if (!locals.dbReady) { %><div class="devnote" role="note"><span><b>No database connected.</b> Records are stored in the database, so nothing can be shown or saved here until one is connected.</span></div><% } %>

@@ -193,6 +193,20 @@ INSERT INTO Inquiry (InquiryEmail, InquiryMessage, InquiryDate, InquiryFirstName
   ('c.kearns@sample.srca.test',    'How can I set up a monthly donation for school fees?',                            '2026-11-28', 'Carter', 'Kearns',  NULL),
   ('j.wong@sample.srca.test',      'Interested in partnering on the farming pilot as an agribusiness student group.', '2026-12-01', 'Jamie',  'Wong',    NULL);
 
+-- Form details (migration 005): what each person asked about, and a couple
+-- already answered so the staff inbox shows both states.
+UPDATE Inquiry i SET InquiryInterest = v.interest, InquiryOrgType = v.orgtype, InquiryOrganization = v.org,
+       InquiryContactConsent = true, InquiryReceivedAt = i.InquiryDate + time '09:30', InquiryStatus = v.status
+FROM (VALUES
+  ('k.alvarez@sample.srca.test', 'partner',   'University or school',          'Westbrook University', 'replied'),
+  ('m.fonoti@sample.srca.test',  'volunteer', 'Individual (no organization)',  NULL,                   'replied'),
+  ('d.price@sample.srca.test',   'donate',    'Foundation or grant maker',     'Price Family Fund',    'new'),
+  ('r.holt@sample.srca.test',    'partner',   'Business',                      'Holt Building Supply', 'new'),
+  ('c.kearns@sample.srca.test',  'donate',    'Individual (no organization)',  NULL,                   'new'),
+  ('j.wong@sample.srca.test',    'partner',   'University or school',          'Agribusiness Club',    'new')
+) AS v(email, interest, orgtype, org, status)
+WHERE i.InquiryEmail = v.email;
+
 -- ---------------------------------------------------------------------------
 -- Success stories (image paths are the site's own photos; #sample is the tag)
 -- ---------------------------------------------------------------------------

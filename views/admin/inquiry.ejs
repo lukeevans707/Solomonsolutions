@@ -1,0 +1,39 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<p><a class="back-link" href="/admin/inquiries">&larr; All inquiries</a></p>
+<% if (!inquiry) { %>
+  <div class="empty"><strong>Inquiry not found</strong>That inquiry doesn't exist, or the database isn't connected.</div>
+<% } else { %>
+  <div class="ahead"><div><h1><%= display.text(inquiry.name, 'Inquiry') %></h1><p class="hint">Received <%= inquiry.receivedAt ? display.dateTime(inquiry.receivedAt) : display.date(inquiry.date) %></p></div></div>
+  <%- include('_flash') %>
+
+  <div class="formbox" style="max-width:none;display:grid;gap:16px">
+    <dl class="dl-grid">
+      <dt>Interested in</dt><dd><%= display.text(inquiry.interestLabel, '—') %></dd>
+      <dt>Organisation</dt><dd><%= display.text(inquiry.organization, '—') %><% if (inquiry.orgType) { %> <span class="hint">(<%= inquiry.orgType %>)</span><% } %></dd>
+      <dt>Email</dt><dd><% if (inquiry.email) { %><a href="mailto:<%= inquiry.email %>?subject=<%= encodeURIComponent('Your message to Solomon Rise & Care') %>"><%= inquiry.email %></a><% } else { %>—<% } %></dd>
+      <dt>Phone</dt><dd><%= display.text(inquiry.phone, '—') %></dd>
+      <dt>Newsletter</dt><dd><%= inquiry.newsletter ? 'Asked for it' : 'No' %></dd>
+    </dl>
+    <div>
+      <h2 class="section-title">Message</h2>
+      <p style="white-space:pre-wrap;overflow-wrap:anywhere"><%= display.text(inquiry.message, '(No message)') %></p>
+    </div>
+  </div>
+
+  <section style="margin-top:20px" aria-labelledby="status-h">
+    <h2 id="status-h" class="section-title">Status: <%= inquiry.statusLabel %></h2>
+    <% if (canManageInquiries) { %>
+      <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions">
+        <% statuses.filter(s => s.value !== inquiry.status).forEach(s => { %>
+          <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>"><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
+        <% }) %>
+      </form>
+    <% } else { %>
+      <p class="hint">Only admins can change an inquiry's status.</p>
+    <% } %>
+  </section>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

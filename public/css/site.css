@@ -272,9 +272,9 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .ahead h1 { font-size: 30px; }
 @media (min-width: 900px) { .ahead h1 { font-size: 40px; } .apage { padding-top: 32px; } }
 .tools { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
-.search { flex: 1 1 260px; position: relative; }
+.search { flex: 1 1 260px; position: relative; display: block; }
 .search input { padding-left: 40px; }
-.search svg { position: absolute; left: 13px; top: 14px; }
+.search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); }
 .seg { display: flex; border: 1.5px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; flex-wrap: wrap; }
 .seg a, .seg span { padding: 10px 14px; font-weight: 700; font-size: 15px; color: var(--mute); border-right: 1.5px solid var(--line); text-decoration: none; min-height: 44px; display: flex; align-items: center; }
 .seg :last-child { border-right: 0; }
@@ -438,3 +438,33 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .drawer-static { cursor: default; color: var(--mute); }
 .drawer-foot { margin-top: auto; padding: 8px 0 12px; border-top: 1px solid var(--line); }
 .drawer-close { color: var(--mute); }
+
+/* ---------- Admin CRM tables (contacts, donors, inquiries) ----------
+   Desktop: a normal table. Phones: each row becomes a card, with a small
+   label above each value, so nothing needs sideways scrolling. */
+.crm-table td small { display: block; color: var(--mute); font-size: 13px; }
+.crm-table .crm-main b { display: block; }
+.crm-table .crm-act { text-align: right; white-space: nowrap; }
+.crm-table .crm-msg { max-width: 34ch; }
+.crm-label { display: none; }
+@media (max-width: 760px) {
+  .crm-table, .crm-table tbody, .crm-table tr, .crm-table td { display: block; }
+  .crm-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .crm-table tr + tr { border-top: 1px solid var(--line); }
+  .crm-table td { border: 0; padding: 4px 16px; overflow-wrap: anywhere; }
+  .crm-table td.crm-main { padding-top: 14px; font-size: 17px; }
+  .crm-table tr td:last-child { padding-bottom: 14px; }
+  .crm-table .crm-act { text-align: left; padding-top: 8px; }
+  .crm-table .crm-msg { max-width: none; }
+  .crm-label { display: block; color: var(--mute); font-size: 13px; font-weight: 700; margin-top: 4px; }
+}
+.saved-note { display: flex; gap: 10px; align-items: center; background: #e3f2e9; color: var(--green); border-radius: 8px; padding: 12px 14px; font-weight: 700; margin-bottom: 18px; }
+.section-title { font-size: 20px; color: var(--navy); margin-bottom: 10px; }
+.facts-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.facts-row > div { background: var(--mist); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.facts-row span { color: var(--mute); font-size: 14px; }
+.facts-row b { font-size: 20px; color: var(--navy); }
+.dl-grid { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.dl-grid dt { color: var(--mute); font-weight: 700; }
+.dl-grid dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .dl-grid { grid-template-columns: 1fr; gap: 2px; } .dl-grid dd { margin-bottom: 8px; } }

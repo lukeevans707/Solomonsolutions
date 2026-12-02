@@ -27,7 +27,7 @@ One Express app (Node + EJS) serves three separate areas:
 |---|---|---|
 | Public website (donors, partners) | `/`, `/about`, `/accountability`, `/impact-map`, `/get-involved`, `/contact` | `routes/public.js`, `views/public/` |
 | Staff login (linked from the public site) | `/staff/login` | `routes/public.js` |
-| Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/editor` | `routes/admin.js`, `views/admin/` |
+| Staff admin portal | `/admin/contacts`, `/admin/donors`, `/admin/inquiries`, `/admin/editor` | `routes/admin.js`, `views/admin/`, `lib/crm.js`, `lib/inquiries.js` |
 | Field agent app (separate module) | `/field/login`, `/field/home`, `/field/events/new` (one form for every event type), `/field/sync` | `field/` |
 
 - **The field app is self-contained** in `field/`, with its own router, views, CSS, script and web app manifest. Nothing on the website links to it. It loads no web fonts, to keep it light on slow mobile data.
@@ -60,7 +60,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Home page, mission, three pillars and impact numbers | Not complete | The home page presents the mission and links to the impact map. The three pillars are on About. The home page does not display impact figures. |
 | Contact and privacy pages | Complete | Both pages are live. The Contact page displays SRCA’s contact details. |
 | Get involved paths for volunteers, donors and partners | Complete | Each option links to the inquiry form with the corresponding interest selected. |
-| Inquiry storage, spam protection and duplicate matching | Not complete | The server validates the form. Saving inquiries and matching contacts are still open. |
+| Inquiry storage, spam protection and duplicate matching | Not complete | Inquiries are saved to the database (with interest, organisation, newsletter and consent) and staff read them at `/admin/inquiries`, where admins mark each one new, replied or closed. If the database is down, the visitor's message stays on screen with an error instead of being lost. Spam protection, email auto-replies and matching inquiries to donors are still open. |
 | Accountability page | Complete | The page reads donation and budget data from PostgreSQL and shows empty states when records are unavailable. See [accountability data loader](lib/accountability.js). |
 | Impact map | Complete | The page reads approved field entries and uses rounded coordinates. The live map showed the empty state when checked. See [public routes](routes/public.js). |
 | Cookie consent and preferences | Complete | Visitors can choose Essential only or Accept all and change that choice on the [cookie settings page](https://solomonrise.2-03.is404.net/cookies). |
@@ -74,7 +74,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | --- | --- | --- |
 | Google sign-in for staff and field agents | Complete | The team accepted the Google sign-in card. Production Google sign-in reaches the app’s account access check. An existing admin can grant access to approved Google emails. See [Sign-in](#sign-in-google). |
 | Admin, editor and viewer permissions | Not complete | Server-side permissions were merged in [PR #15](https://github.com/lukeevans707/Solomonsolutions/pull/15). Verify each role with an approved account. Story publishing also needs persistence. |
-| Donor CRM, contact records and filters | Not complete | The admin pages still use placeholder lists. Connect reads and saves before verifying filters with real records. |
+| Donor CRM, contact records and filters | Not complete | Contacts (`Beneficiary`) and donors are read from and saved to the database: list, search, add and edit (no delete). Donors show totals and last gift from their donations, and "Needs follow-up" lists donors with no gift in 180 days. Contact pages list that person's field events. Checked locally with sample data; verify on AWS with real accounts. |
 | Field records review, approval and sync conflict handling | Not complete | New visits save as pending. The staff review workflow and manual conflict handling still need to be completed and verified. |
 | Admin-only CSV export, staff notifications and overdue flags | Not complete | The donor export control is a placeholder. Staff notifications and overdue flags still need implementation. |
 | Story editing, drafts, publishing and version history | Not complete | The editor checks role permissions. Drafts and publishing do not save to PostgreSQL yet. |
@@ -84,7 +84,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Photo, story and guardian consent on New visit | Not complete | The form and sync endpoint saved all three choices and the provider’s name in local PostgreSQL. A simulated offline browser run saved the record once on reconnect. A real phone check is pending. |
 | Add event | Not complete | This separate form validates its input but does not save an event. Confirm with the team whether it is needed for the demo. |
 | Resumable background photo uploads | Not complete | The field queue retries individual photo uploads. A real device check of background upload and retries is still needed. |
-| Audit logging of sensitive actions | Not complete | Sign-ins (including refused ones), sign-outs, staff access changes, refused actions by signed-in staff, and field visit and photo uploads go to an append-only `AuditLog` table and the server log. The database refuses edits and deletes. Admins read it at `/admin/audit`. Checked locally with test sessions; Google sign-in and the production database still need a check. CRM and story edits will be logged once they save. See [lib/audit.js](lib/audit.js). |
+| Audit logging of sensitive actions | Not complete | Sign-ins (including refused ones), sign-outs, staff access changes, refused actions by signed-in staff, and field visit and photo uploads go to an append-only `AuditLog` table and the server log. The database refuses edits and deletes. Admins read it at `/admin/audit`. Checked locally with test sessions; Google sign-in and the production database still need a check. Contact, donor and inquiry changes are logged in the same transaction as the change; story edits will be logged once they save. See [lib/audit.js](lib/audit.js). |
 | Daily backups and tested restore | Not complete | The AWS template configures seven days of RDS backup retention. A restore test is still pending. |
 | AI inquiry triage, reply drafts and human review | Not complete | The inquiry workflow, accuracy, privacy, cost and outage documentation are still open. |
 | Field reports per day metric for signed-in users | Not complete | The backlog calls for an in-app metric. Its display and counts still need verification. |
@@ -130,7 +130,7 @@ Staff and field agents sign in with Google (`lib/auth.js`). Google proves who so
 | `viewer` | Staff portal, read-only (form posts are blocked) |
 | `field` | Field app (`/field`), with a 30-day session for offline work |
 
-The staff portal applies more specific permissions: admins can manage all areas; editors can view contacts and donors but can create, edit and publish stories; viewers can read all three areas. Publishing is allowed immediately, but story saving still needs the database integration.
+The staff portal applies more specific permissions: admins can manage all areas (including marking inquiries replied or closed); editors can view contacts, donors and inquiries but can create, edit and publish stories; viewers can read all four areas. Publishing is allowed immediately, but story saving still needs the database integration.
 
 - **Give someone access:** admins use **Staff access** (`/admin/staff`) in the admin portal to:
   - add a person, by email, name and role
