@@ -3,7 +3,7 @@
 
 <div class="ahead">
   <div><h1>Editor</h1><p>Write success stories for the public home page. Stories are saved as drafts, then published by an editor or admin.</p></div>
-  <div class="acts"><a class="btn solid" href="/admin/editor/new">+ New story</a></div>
+  <div class="acts"><% if (canManageStories) { %><a class="btn solid" href="/admin/editor/new">+ New story</a><% } %></div>
 </div>
 
 <div class="admin-grid">
@@ -18,7 +18,7 @@
             <span><b><%= display.text(p.title, 'Untitled story') %></b><br><small style="color:var(--mute)"><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
             <span style="display:flex;gap:10px;align-items:center">
               <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Draft</span><% } %>
-              <a class="btn" href="/admin/editor/<%= p.id %>/edit">Edit</a>
+              <% if (canManageStories) { %><a class="btn" href="/admin/editor/<%= p.id %>/edit">Edit</a><% } %>
             </span>
           </li>
         <% }) %>

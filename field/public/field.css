@@ -30,6 +30,7 @@ button, input, select, textarea { font: inherit; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--blue); background: #fff; color: var(--blue); font-weight: 700; text-decoration: none; cursor: pointer; }
 .btn.solid { background: var(--blue); color: #fff; }
 .btn.block { width: 100%; }
+.back-link { display: inline-flex; align-items: center; min-height: 48px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 3px 10px 3px 8px; white-space: nowrap; }
 .chip.ok { background: #e3f2e9; color: var(--green); }
 .chip.rev { background: var(--warnbg); color: var(--warn); }
@@ -98,7 +99,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .thumbs li { display: grid; gap: 4px; justify-items: start; }
 .thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
-.thumbs .btn { min-height: 44px; padding: 0 12px; width: 100%; }
+.thumbs .btn { min-height: 48px; padding: 0 12px; width: 100%; }
 input[type=file] { min-height: 48px; }
 .saved { display: flex; gap: 10px; align-items: center; background: #e3f2e9; color: var(--green); border-radius: 10px; padding: 12px 14px; font-weight: 700; }
 .outbox { border: 1.5px solid #e9c77d; background: #fffaf0; border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
@@ -131,4 +132,4 @@ input[type=file] { min-height: 48px; }
 [hidden] { display: none !important; }
 
 /* Sign-out button in the top bar */
-.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 10px; min-height: 40px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+.signout { background: transparent; border: 1.5px solid #8fa0c4; color: #fff; border-radius: 10px; min-height: 48px; padding: 0 12px; font-weight: 700; cursor: pointer; }

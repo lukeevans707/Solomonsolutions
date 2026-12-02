@@ -43,10 +43,10 @@
                 <% } else { %>
                   <form method="post" action="/admin/staff/<%= a.staffid %>/role" style="display:flex;gap:8px;align-items:center">
                     <label class="sr-only" for="role-<%= a.staffid %>">Role for <%= a.loginemail %></label>
-                    <select id="role-<%= a.staffid %>" name="role" style="min-height:40px;width:auto">
+                    <select id="role-<%= a.staffid %>" name="role" style="min-height:44px;width:auto">
                       <% roles.forEach(r => { %><option value="<%= r %>" <%= r === a.accessrole ? 'selected' : '' %>><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
                     </select>
-                    <button class="btn" type="submit" style="min-height:40px;padding:0 12px">Save</button>
+                    <button class="btn" type="submit" style="min-height:44px;padding:0 12px">Save</button>
                   </form>
                 <% } %>
               </td>
@@ -59,7 +59,7 @@
                 <% if (!isMe) { %>
                   <form method="post" action="/admin/staff/<%= a.staffid %>/access" style="display:inline">
                     <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
-                    <button class="btn" type="submit" style="min-height:36px;padding:0 10px;margin-left:6px;font-size:14px"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
+                    <button class="btn" type="submit" style="min-height:44px;padding:0 10px;margin-left:6px;font-size:14px"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
                   </form>
                 <% } %>
               </td>
@@ -82,7 +82,7 @@
         <fieldset class="field">
           <legend>Role <span class="req">*</span></legend>
           <% roles.forEach(r => { %>
-            <label class="check" style="align-items:flex-start;min-height:0;padding:4px 0">
+            <label class="check">
               <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %> style="margin-top:2px">
               <span><%= roleLabels[r] %></span>
             </label>

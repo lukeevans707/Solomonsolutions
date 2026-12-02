@@ -23,7 +23,7 @@
   <% } %>
   <div class="split">
     <div class="panel-box">
-      <h3 id="funding">Funding received</h3>
+      <h2 id="funding">Funding received</h2>
       <% if (hasDonations) { %>
         <p class="big-number"><%= display.money(f.total, cur) %></p>
         <p style="color:var(--mute);margin-top:4px">
@@ -42,7 +42,7 @@
     </div>
 
     <div class="panel-box">
-      <h3>How the budget is used<%= budget && budget.fiscalYear ? ' in ' + budget.fiscalYear : '' %></h3>
+      <h2>How the budget is used<%= budget && budget.fiscalYear ? ' in ' + budget.fiscalYear : '' %></h2>
       <% const cats = budget ? display.list(budget.categories) : []; %>
       <% if (!budget || cats.length === 0) { %>
         <div class="empty" style="padding:18px"><strong>Not yet published</strong>Each budget category, and how much of it has been spent, will appear here once SRCA's budget is added.</div>
@@ -66,7 +66,7 @@
 <section class="block wrap" aria-labelledby="reports">
   <div class="split">
     <div class="panel-box">
-      <h3 id="reports">Progress and annual reports</h3>
+      <h2 id="reports">Progress and annual reports</h2>
       <% if (display.list(reports).length === 0) { %>
         <p class="missing">No reports published yet.</p>
       <% } else { %>
@@ -74,7 +74,7 @@
       <% } %>
     </div>
     <div class="panel-box">
-      <h3>Governance and legal status</h3>
+      <h2>Governance and legal status</h2>
       <% if (display.list(governanceDocs).length === 0) { %>
         <p class="missing">Governance documents will be published here.</p>
       <% } else { %>

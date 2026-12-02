@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<p><a href="/admin/editor">← All stories</a></p>
+<p><a class="back-link" href="/admin/editor">← All stories</a></p>
 <div class="ahead"><div><h1><%= title %></h1><p>Drafts stay private. Publishing puts the story on the public home page.</p></div></div>
 
 <% if (notice) { %><div class="devnote" role="status"><span><%= notice %></span></div><% } %>

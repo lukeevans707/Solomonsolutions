@@ -5,7 +5,7 @@
     <p>Solomon Rise &amp; Care Association</p>
   </div>
   <div>
-    <h4>Office</h4>
+    <h2>Office</h2>
     <% const address = display.list(contact.addressLines); %>
     <% if (address.length) { %>
       <p><% address.forEach(line => { %><%= display.text(line) %><br><% }) %></p>
@@ -14,7 +14,7 @@
     <% } %>
   </div>
   <div>
-    <h4>Get in touch</h4>
+    <h2>Get in touch</h2>
     <p class="footer-actions"><a class="btn" href="/contact">Contact us</a></p>
     <p class="footer-legal"><a href="/privacy" <%- active === 'privacy' ? 'aria-current="page"' : '' %>>Privacy policy</a></p>
   </div>
