@@ -1,0 +1,65 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<p><a class="back-link" href="/admin/contacts">&larr; All contacts</a></p>
+<% if (!record) { %>
+  <div class="empty"><strong>Contact not found</strong>That contact doesn't exist, or the database isn't connected.</div>
+<% } else { %>
+  <% const evs = display.list(record.events);
+     const pending = evs.filter(e => e.status !== 'approved' && e.status !== 'rejected').length; %>
+  <div class="ahead">
+    <div><h1><%= display.text(record.name, 'Name not set') %></h1>
+      <p class="hint"><%= display.text(record.address, 'No village recorded') %><% if (record.age !== null) { %> &middot; <%= record.age %> years old<% } %></p></div>
+    <div class="acts">
+      <% if (record.phone) { %><a class="btn" href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>">Call<span class="sr-only"> <%= record.name %></span></a><% } %>
+      <% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/<%= record.id %>/edit">Edit</a><% } %>
+    </div>
+  </div>
+  <%- include('_flash') %>
+
+  <%- include('_stats', { stats: [
+    { value: display.number(evs.length, '0'), label: 'Field events' },
+    { value: evs.length ? display.date(evs[0].date) : 'None yet', label: 'Last seen' },
+    { value: display.number(pending, '0'), label: 'Waiting for review' },
+  ] }) %>
+
+  <div class="admin-grid">
+    <section aria-labelledby="ev-h">
+      <h2 id="ev-h" class="section-title">Field history</h2>
+      <% if (!evs.length) { %>
+        <div class="empty"><strong>No field events with this person yet</strong>Events recorded by field agents will appear here, newest first.</div>
+      <% } else { %>
+        <div class="tablebox"><table class="crm-table">
+          <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">Review</th></tr></thead>
+          <tbody>
+            <% evs.forEach(e => { %>
+              <tr>
+                <td class="crm-main"><b><%= display.date(e.date) %></b></td>
+                <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(eventTypeLabel(e.type), '—') %></td>
+                <td><span class="crm-label" aria-hidden="true">Place</span><%= display.text(e.place, '—') %></td>
+                <td><span class="crm-label" aria-hidden="true">Review</span><% if (e.status === 'approved') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Approved</span><% } else if (e.status === 'rejected') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Rejected</span><% } else { %><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Pending review</span><% } %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+        <% if (evs.length >= 50) { %><p class="hint" style="margin-top:8px">Showing the latest 50 events.</p><% } %>
+      <% } %>
+    </section>
+
+    <aside>
+      <div class="aside-box">
+        <h2 class="section-title">Details</h2>
+        <dl class="dl-grid">
+          <dt>Phone</dt><dd><% if (record.phone) { %><a href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>"><%= record.phone %></a><% } else { %>—<% } %></dd>
+          <dt>Messenger</dt><dd><%= display.text(record.messenger, '—') %></dd>
+          <dt>Village or address</dt><dd><%= display.text(record.address, '—') %></dd>
+          <dt>Born</dt><dd><%= display.date(record.birthdate, '—') %></dd>
+        </dl>
+        <p class="hint" style="margin-top:10px">Contacts can't be deleted. Correct the details with Edit instead.</p>
+      </div>
+      <%- include('_history') %>
+    </aside>
+  </div>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

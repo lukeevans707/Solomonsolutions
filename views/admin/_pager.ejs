@@ -1,0 +1,11 @@
+<%# "Showing 26–50 of 112" with Previous and Next. Needs pager, qs(overrides), basePath, noun. %>
+<nav class="pager" aria-label="Pages">
+  <p class="hint" role="status"><%= pager.total === 0 ? 'No ' + noun + ' to show' : 'Showing ' + display.number(pager.from) + '–' + display.number(pager.to) + ' of ' + display.number(pager.total) + ' ' + noun %></p>
+  <% if (pager.pages > 1) { %>
+    <div class="pager-links">
+      <% if (pager.page > 1) { %><a class="btn" href="<%= basePath + qs({ page: pager.page - 1 }) %>" rel="prev">&larr; Previous</a><% } else { %><span class="btn" aria-disabled="true">&larr; Previous</span><% } %>
+      <span class="hint">Page <%= pager.page %> of <%= pager.pages %></span>
+      <% if (pager.page < pager.pages) { %><a class="btn" href="<%= basePath + qs({ page: pager.page + 1 }) %>" rel="next">Next &rarr;</a><% } else { %><span class="btn" aria-disabled="true">Next &rarr;</span><% } %>
+    </div>
+  <% } %>
+</nav>
