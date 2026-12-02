@@ -14,7 +14,7 @@
   </div>
   <%- include('_flash') %>
 
-  <% if (inquiry.ageDays != null && inquiry.ageDays > overdueDays) { %>
+  <% if (inquiry.businessAgeDays != null && inquiry.businessAgeDays >= overdueDays) { %>
     <div id="inquiry-overdue" class="devnote" role="note" style="margin-bottom:16px" <%= inquiry.overdue ? '' : 'hidden' %>><span><b>Overdue.</b> This has been waiting <%= inquiry.ageDays %> days without a reply. Reply, then mark it replied below.</span></div>
   <% } %>
 
