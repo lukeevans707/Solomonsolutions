@@ -272,3 +272,45 @@ CREATE TRIGGER auditlog_no_truncate
 -- Inquiry.InquiryTriagedBy (migration 006) points at Staff, which is created
 -- after Inquiry above, so the foreign key is added here.
 ALTER TABLE Inquiry ADD CONSTRAINT inquiry_triagedby_fk FOREIGN KEY (InquiryTriagedBy) REFERENCES Staff(StaffID);
+
+-- ---------------------------------------------------------------------------
+-- Reply drafts for website inquiries (migration 007 explains the design).
+-- Approved replies can never be changed or deleted.
+-- ---------------------------------------------------------------------------
+CREATE TABLE InquiryReply (
+    InquiryReplyID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    InquiryID INTEGER NOT NULL REFERENCES Inquiry(InquiryID),
+    ReplyStatus TEXT NOT NULL CHECK (ReplyStatus IN ('draft', 'approved')),
+    ReplySource TEXT NOT NULL CHECK (ReplySource IN ('ai', 'manual')),
+    ReplySubject TEXT NOT NULL,
+    ReplyBody TEXT NOT NULL,
+    ReplyAiSubject TEXT,
+    ReplyAiBody TEXT,
+    ReplyAiAt TIMESTAMPTZ,
+    ReplyCreatedBy INTEGER REFERENCES Staff(StaffID),
+    ReplyCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ReplyUpdatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ReplyApprovedBy INTEGER REFERENCES Staff(StaffID),
+    ReplyApprovedAt TIMESTAMPTZ,
+    CONSTRAINT inquiryreply_approved_ck CHECK (ReplyStatus <> 'approved' OR ReplyApprovedAt IS NOT NULL),
+    CONSTRAINT inquiryreply_ai_ck CHECK (ReplySource <> 'ai' OR ReplyAiBody IS NOT NULL)
+);
+CREATE INDEX inquiryreply_inquiry_idx ON InquiryReply (InquiryID, ReplyCreatedAt DESC);
+CREATE UNIQUE INDEX inquiryreply_one_draft_uq ON InquiryReply (InquiryID) WHERE ReplyStatus = 'draft';
+CREATE INDEX inquiryreply_aiat_idx ON InquiryReply (ReplyAiAt);
+
+CREATE OR REPLACE FUNCTION inquiryreply_protect() RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'Replies are never deleted';
+    END IF;
+    IF OLD.ReplyStatus = 'approved' THEN
+        RAISE EXCEPTION 'An approved reply cannot be changed. Draft a new one instead.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER inquiryreply_protect_trg
+    BEFORE UPDATE OR DELETE ON InquiryReply
+    FOR EACH ROW EXECUTE FUNCTION inquiryreply_protect();
