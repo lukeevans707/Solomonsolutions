@@ -79,7 +79,21 @@ app.locals.assetVersion = require('./lib/asset-version').computeAssetVersion();
 app.locals.contact = contact;
 
 // Static files for the website and admin portal.
-app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+// Deploys roll out one server at a time, so for a few minutes an old server
+// and a new one both answer requests. A new page can ask for
+// site.css?v=<new> and get the OLD file from the old server; cached for 7
+// days, that left phones and laptops with new pages and old styles. So a
+// file is only cached long when its ?v= matches this server's own files;
+// anything else is served but never cached, and the next request fixes it.
+const staticLong = express.static(path.join(__dirname, 'public'), { maxAge: '7d' });
+const staticNoStore = express.static(path.join(__dirname, 'public'), {
+  cacheControl: false, etag: false, lastModified: false,
+  setHeaders: (res) => res.set('Cache-Control', 'no-store'),
+});
+app.use('/static', (req, res, next) => {
+  const v = req.query.v;
+  return (v === undefined || v === app.locals.assetVersion ? staticLong : staticNoStore)(req, res, next);
+});
 
 // Everything below needs the session, which needs SESSION_SECRET, which on AWS
 // comes from Secrets Manager. So the rest is set up once the secrets load.

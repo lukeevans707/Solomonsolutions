@@ -16,8 +16,6 @@
   var clientIdInput = document.getElementById('clientId');
   var errorsBox = document.getElementById('form-errors');
   var errorsList = document.getElementById('form-errors-list');
-  var savedBox = document.getElementById('saved-msg');
-  var savedText = document.getElementById('saved-text');
   var dateInput = document.getElementById('date');
   var types = form.querySelectorAll('input[name="eventType"]');
 
@@ -43,25 +41,76 @@
   types.forEach(function (t) { t.addEventListener('change', showChecklist); });
   showChecklist();
 
-  // ---------- GPS: fill it in automatically (works without signal) ----------
+  // ---------- GPS ----------
+  // Fills in by itself only when the phone already allows location for this
+  // app. Otherwise it waits for "Use my location": browsers hide (or block) a
+  // permission request a page makes on its own, and while a request waits on
+  // an unanswered prompt it never finishes, so the button would seem dead.
+  //
+  // Each tap starts a fresh attempt (an older one that answers late is
+  // ignored). First an accurate GPS fix; if that fails or is slow (indoors,
+  // laptops without GPS), a rougher Wi-Fi/cell-tower position. Every failure
+  // says what to do. Works with no signal (GPS doesn't need the internet).
   var gpsStatus = document.getElementById('gps-status');
+  var gpsBtn = document.getElementById('gps-btn');
   var lat = document.getElementById('lat');
   var lng = document.getElementById('lng');
-  function locate(fromButton) {
+  var attempt = 0;
+  var IDLE_TEXT = 'Tap "Use my location". Works without signal.';
+
+  function showLocation() {
+    gpsStatus.textContent = 'Location added: ' + lat.value + ', ' + lng.value + '.';
+  }
+
+  function whyFailed(err) {
+    if (!window.isSecureContext) return 'Location only works on the secure (https) address of this app.';
+    if (err && err.code === 1) return 'Location is blocked for this app. Allow location in your browser or phone settings, then tap "Use my location".';
+    if (err && err.code === 2) return 'This phone couldn\'t find its location. Check location (GPS) is turned on, then try again.';
+    if (err && err.code === 'no-answer') return 'No answer yet. If your phone asked to share your location, tap Allow, then tap "Use my location" again.';
+    return 'Finding your location took too long. Try again outside, away from buildings.';
+  }
+
+  function locate() {
     if (!('geolocation' in navigator)) { gpsStatus.textContent = 'This phone can\'t share its location. You can still save the event.'; return; }
+    var mine = ++attempt;
+    var finished = false;
     gpsStatus.textContent = 'Finding your location…';
-    navigator.geolocation.getCurrentPosition(function (pos) {
+    function end() { finished = true; clearTimeout(watchdog); }
+    function done(pos) {
+      if (mine !== attempt || finished) return;
+      end();
       lat.value = pos.coords.latitude.toFixed(5);
       lng.value = pos.coords.longitude.toFixed(5);
-      gpsStatus.textContent = 'Location added (accurate to about ' + Math.round(pos.coords.accuracy) + ' m).';
-    }, function () {
-      gpsStatus.textContent = fromButton
-        ? 'Couldn\'t get your location. Check location is turned on. You can still save the event.'
-        : 'Location not added. Tap "Use my location" to try again.';
-    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+      showLocation();
+      if (pos.coords.accuracy > 100) gpsStatus.textContent += ' Accurate to about ' + Math.round(pos.coords.accuracy) + ' m.';
+    }
+    function fail(err) {
+      if (mine !== attempt || finished) return;
+      end();
+      gpsStatus.textContent = whyFailed(err);
+    }
+    // Our own limit: the browser's timeout doesn't count time spent waiting
+    // on the permission prompt.
+    var watchdog = setTimeout(function () { fail({ code: 'no-answer' }); }, 30000);
+    navigator.geolocation.getCurrentPosition(done, function (err) {
+      if (err && err.code === 1) return fail(err); // blocked: asking again won't help
+      navigator.geolocation.getCurrentPosition(done, fail, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
-  document.getElementById('gps-btn').addEventListener('click', function () { locate(true); });
-  if (!lat.value) locate(false);
+  gpsBtn.addEventListener('click', locate);
+
+  if (lat.value && lng.value) {
+    showLocation();
+  } else if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+      if (lat.value) return;
+      if (p.state === 'granted') locate();
+      else if (p.state === 'denied') gpsStatus.textContent = whyFailed({ code: 1 });
+      else gpsStatus.textContent = IDLE_TEXT;
+    }, function () { gpsStatus.textContent = IDLE_TEXT; });
+  } else {
+    gpsStatus.textContent = IDLE_TEXT; // e.g. older Safari: wait for the tap
+  }
 
   if (!canQueue) return; // very old browser: keep the plain form post
 
@@ -326,21 +375,6 @@
     if (errors.length) errorsBox.focus();
   }
 
-  function resetForm() {
-    form.reset();
-    photos.forEach(function (p) { URL.revokeObjectURL(p.url); });
-    photos = [];
-    chosen = [];
-    added = [];
-    renderThumbs();
-    renderChosen();
-    results.innerHTML = '';
-    clientIdInput.value = SRCAOutbox.newId();
-    dateInput.value = today();
-    showChecklist();
-    // Keep the location: the next event is usually in the same place.
-  }
-
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     var v = readForm();
@@ -350,58 +384,22 @@
 
     var btn = document.getElementById('save-btn');
     btn.disabled = true;
-    var keepLat = lat.value;
-    var keepLng = lng.value;
     SRCAOutbox.add(v, photos.map(function (p) { return { id: p.id, blob: p.blob }; }))
       .then(function () {
-        resetForm();
-        lat.value = keepLat;
-        lng.value = keepLng;
-        savedText.textContent = navigator.onLine
-          ? 'Event saved on this phone. Uploading now…'
-          : 'Event saved on this phone. It will upload when you have signal.';
-        savedBox.hidden = false;
-        savedBox.focus();
-        window.scrollTo(0, 0);
-        SRCAOutbox.notify();
-        return syncNow();
+        // Back to Home, ready for the next event. Home shows this message and
+        // uploads the event straight away if there's signal (field.js).
+        try {
+          sessionStorage.setItem('srca-saved', navigator.onLine
+            ? 'Event saved on this phone. Uploading now…'
+            : 'Event saved on this phone. It will upload when you have signal.');
+        } catch (err) { /* private mode: Home just shows the waiting count */ }
+        location.assign('/field/home');
       })
       .catch(function () {
+        btn.disabled = false;
         showErrors(['This phone couldn\'t save the event. Check it has free storage space, then try again.']);
-      })
-      .then(function () { btn.disabled = false; });
+      });
   });
-
-  // ---------- Upload, and say when SRCA has it ----------
-  function showReceipts() {
-    if (document.hidden) return Promise.resolve();
-    return SRCAOutbox.takeReceipts().then(function (receipts) {
-      if (!receipts.length) return;
-      savedText.textContent = receipts.length === 1
-        ? 'Event received by SRCA. Staff will review it.'
-        : receipts.length + ' events received by SRCA. Staff will review them.';
-      if (receipts.some(function (r) { return r.photoRejected; })) savedText.textContent += ' Some photos were not accepted.';
-      savedBox.hidden = false;
-    });
-  }
-
-  function syncNow() {
-    if (!navigator.onLine) return Promise.resolve();
-    return SRCAOutbox.sync().then(function (r) {
-      if (!r.ok && navigator.serviceWorker && navigator.serviceWorker.ready) {
-        // Didn't finish: ask the browser to wake us when the signal is better.
-        navigator.serviceWorker.ready.then(function (reg) { if (reg.sync) reg.sync.register('outbox'); }).catch(function () {});
-      }
-      if (r.signin) {
-        savedText.textContent = 'Event saved on this phone. Sign in again to upload it (open Sync).';
-        savedBox.hidden = false;
-      }
-      return showReceipts();
-    }, function () {});
-  }
-
-  window.addEventListener('outbox-changed', showReceipts);
-  document.addEventListener('visibilitychange', showReceipts);
 
   // ---------- Fix mode: the Sync page sends rejected events back here ----------
   var fixId = new URLSearchParams(location.search).get('fix');
@@ -424,7 +422,7 @@
       });
       added = (d.newContacts || []).map(function (p) { return typeof p === 'string' ? { first: p, last: '' } : p; });
       entry.photos.forEach(function (p) { if (p.blob) addPhoto(p.blob, p.id); });
-      if (d.lat) gpsStatus.textContent = 'Location added.';
+      if (d.lat && d.lng) showLocation();
       renderThumbs();
       renderChosen();
       showChecklist();
@@ -432,7 +430,5 @@
       SRCAOutbox.notify();
       history.replaceState(null, '', location.pathname); // a refresh shouldn't try to take it again
     });
-  } else {
-    showReceipts().then(syncNow);
   }
 })();

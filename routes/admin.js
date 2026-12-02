@@ -84,11 +84,14 @@ async function loadReportAverage() {
 router.get('/contacts', requirePermission('contacts:read'), async (req, res, next) => {
   try {
     const filters = crm.parseContactFilters(req.query);
-    const data = await withDb((db) => crm.listContacts(db, filters), {
-      contacts: [], villages: [], pager: list.pager(0, 1), stats: { total: 0, seen: 0, unseen: 0, recentEvents: 0 },
-    });
+    const [data, reportAverage] = await Promise.all([
+      withDb((db) => crm.listContacts(db, filters), {
+        contacts: [], villages: [], pager: list.pager(0, 1), stats: { total: 0, seen: 0, unseen: 0, recentEvents: 0 },
+      }),
+      loadReportAverage(),
+    ]);
     res.render('admin/contacts', {
-      reportAverage: await loadReportAverage(),
+      reportAverage,
       title: 'Contacts', active: 'contacts', ...data, filters, qs: list.makeQs(filters), flash: takeFlash(req),
     });
   } catch (err) { next(err); }

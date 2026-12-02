@@ -24,7 +24,35 @@
     }).catch(function () { text.textContent = 'Couldn\'t read this phone\'s saved events.'; });
   }
 
-  window.addEventListener('outbox-changed', show);
+  // ---------- "Saved" message after Add event ----------
+  var savedBox = document.getElementById('saved-msg');
+  var savedText = document.getElementById('saved-text');
+  try {
+    var msg = sessionStorage.getItem('srca-saved');
+    if (msg) {
+      sessionStorage.removeItem('srca-saved');
+      savedText.textContent = msg;
+      savedBox.hidden = false;
+      savedBox.focus();
+    }
+  } catch (err) { /* private mode */ }
+
+  // When an upload finishes (here or in the background), say SRCA has it.
+  function showReceipts() {
+    if (document.hidden) return;
+    SRCAOutbox.takeReceipts().then(function (receipts) {
+      if (!receipts.length) return;
+      savedText.textContent = receipts.length === 1
+        ? 'Event received by SRCA. Staff will review it.'
+        : receipts.length + ' events received by SRCA. Staff will review them.';
+      if (receipts.some(function (r) { return r.photoRejected; })) savedText.textContent += ' Some photos were not accepted.';
+      savedBox.hidden = false;
+    }).catch(function () {});
+  }
+
+  window.addEventListener('outbox-changed', function () { show(); showReceipts(); });
+  document.addEventListener('visibilitychange', showReceipts);
+  showReceipts();
   window.addEventListener('online', show);
   window.addEventListener('offline', show);
   show();

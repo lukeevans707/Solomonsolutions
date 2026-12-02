@@ -24,7 +24,15 @@
   // progress; every other page does it quietly here.
   const pageSyncs = document.getElementById('event-form') || document.getElementById('sync-btn');
   if (!pageSyncs) {
-    const trySync = () => { if (navigator.onLine) window.SRCAOutbox.sync().catch(() => {}); };
+    const trySync = () => {
+      if (!navigator.onLine) return;
+      window.SRCAOutbox.sync().then((r) => {
+        // Didn't finish: ask the browser to wake the app when the signal is better.
+        if (!r.ok && navigator.serviceWorker) {
+          navigator.serviceWorker.ready.then((reg) => { if (reg.sync) reg.sync.register('outbox'); }).catch(() => {});
+        }
+      }).catch(() => {});
+    };
     window.addEventListener('online', trySync);
     trySync();
   }
