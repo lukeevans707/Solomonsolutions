@@ -120,6 +120,15 @@ The source of truth is `design/brand/README.md` (taro leaf logo). Where it confl
 - Nothing used in-country depends on video or large downloads.
 - The field app works offline: `field/public/sw.js` caches the pages and `field/public/outbox.js` queues entries in IndexedDB with a client-generated ID per entry, so syncing never creates duplicates. Service workers need HTTPS (or localhost). When you change a field asset, bump `VERSION` in `sw.js` so phones pick it up.
 
+## Audit logging
+
+Anything that changes access, approves or rejects field entries, publishes or withdraws a story, edits a CRM record or exports data must write an audit event with `lib/audit.js`:
+
+- `audit.record(trx, req, {...})` inside the same transaction as the change, when the change must never happen without a record (access changes, approvals).
+- `audit.log(req, {...})` (best effort) everywhere else.
+
+Never put passwords, tokens, session IDs or beneficiary details (names, notes, GPS) in an event; use record IDs. Don't log anonymous public visitors. Admins read the log at `/admin/audit`, and the database refuses edits and deletes (`db/migrations/004_audit_log.sql`).
+
 ## AI features
 
 - A person approves every AI output before it reaches anyone outside SRCA.

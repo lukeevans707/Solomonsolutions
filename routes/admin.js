@@ -3,6 +3,14 @@
 // The ERD isn't final, so CRM tables have no columns yet and nothing is
 // stored. Routes and pages are in place so the database can be wired in.
 //
+// Audit: these CRM and story routes don't save anything yet, so they write
+// no audit events (a log entry for a save that never happened would be a
+// false record). TODO(database): when they persist, record contact/donor
+// edits and story publish/unpublish with lib/audit.js, inside the same
+// transaction as the change, as lib/staff-access.js does. The same goes for
+// approving or rejecting field visits (approval makes data public) and the
+// admin CSV export (donor personal data): log who did it and when.
+//
 // Rule from the team: CRM records can be added and edited, never deleted.
 // There is deliberately no delete route here; retire a record by changing its
 // status once the ERD defines one.
@@ -30,6 +38,8 @@ router.get('/', (req, res) => res.redirect('/admin/contacts'));
 
 // Admins manage staff access; the mounted route checks that role.
 router.use('/staff', require('./staff-access'));
+// Admins read the audit log; the mounted route checks that role.
+router.use('/audit', require('./audit'));
 
 // ---------- Contacts CRM ----------
 router.get('/contacts', requirePermission('contacts:read'), (req, res) => {

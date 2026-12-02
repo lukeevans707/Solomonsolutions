@@ -13,6 +13,7 @@
 --   * Fixed the spelling of BeneficiaryMessenger and StaffMessenger.
 --   * Added StaffAccount and session for Google sign-in (see the end of the file).
 --   * Added the field visit columns and checklist tables (migration 003).
+--   * Added AuditLog, an append-only record of sensitive actions (migration 004).
 -- Unquoted names are folded to lowercase by PostgreSQL (DonorID -> donorid).
 -- Knex queries should use the lowercase names.
 --
@@ -194,3 +195,37 @@ CREATE TABLE FieldEntryChecklistAnswer (
     PRIMARY KEY (FieldEntryID, ChecklistItemCode)
 );
 CREATE INDEX fieldentrychecklistanswer_code_idx ON FieldEntryChecklistAnswer (ChecklistItemCode);
+
+-- ---------------------------------------------------------------------------
+-- Audit log of sensitive actions (migration 004 explains the design). Rows
+-- can be added but never changed or deleted: the triggers refuse it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE AuditLog (
+    AuditLogID BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    AuditAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ActorStaffID INTEGER REFERENCES Staff(StaffID),
+    ActorEmail TEXT,
+    AuditAction TEXT NOT NULL,
+    AuditOutcome TEXT NOT NULL CHECK (AuditOutcome IN ('success', 'denied', 'failed')),
+    TargetType TEXT,
+    TargetID TEXT,
+    AuditMessage TEXT,
+    IPAddress TEXT,
+    UserAgent TEXT
+);
+CREATE INDEX auditlog_auditat_idx ON AuditLog (AuditAt DESC);
+CREATE INDEX auditlog_actorstaffid_idx ON AuditLog (ActorStaffID);
+CREATE INDEX auditlog_action_idx ON AuditLog (AuditAction);
+
+CREATE OR REPLACE FUNCTION auditlog_append_only() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'AuditLog is append-only: % is not allowed', TG_OP;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER auditlog_no_change
+    BEFORE UPDATE OR DELETE ON AuditLog
+    FOR EACH ROW EXECUTE FUNCTION auditlog_append_only();
+CREATE TRIGGER auditlog_no_truncate
+    BEFORE TRUNCATE ON AuditLog
+    FOR EACH STATEMENT EXECUTE FUNCTION auditlog_append_only();

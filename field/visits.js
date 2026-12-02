@@ -198,11 +198,14 @@ function sniffImage(buf) {
   return null;
 }
 
+/** Returns true if this photo is new, false if a retry re-sent one already stored. */
 async function savePhotoRecord(db, fieldEntryId, key) {
-  await db('photo')
+  const inserted = await db('photo')
     .insert({ fieldentryid: fieldEntryId, fieldentryphotospath: key })
     .onConflict(['fieldentryid', 'fieldentryphotospath'])
-    .ignore();
+    .ignore()
+    .returning('fieldentryid');
+  return inserted.length > 0;
 }
 
 module.exports = {

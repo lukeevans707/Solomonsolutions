@@ -287,6 +287,20 @@ tr:last-child td { border-bottom: 0; }
 th.placeholder-col { font-weight: 400; font-style: italic; }
 td.empty-row { padding: 36px 16px; text-align: center; color: var(--mute); }
 td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
+/* Audit log: on phones each event becomes a stacked card, because the
+   message column is the one that matters and a sideways-scrolling table hides
+   it. The header row is visually hidden but stays for screen readers. */
+@media (max-width: 699px) {
+  .audit-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .audit-table tr, .audit-table td { display: block; }
+  .audit-table tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .audit-table tr:last-child { border-bottom: 0; }
+  .audit-table td { padding: 2px 0; border: 0; }
+  .audit-table td.empty-row { padding: 24px 0; }
+  .audit-table td.audit-when { font-size: 14px; color: var(--mute); }
+  .audit-table td.audit-result { padding-top: 6px; }
+}
+.audit-table code { overflow-wrap: anywhere; }
 .admin-grid { display: grid; gap: 20px; align-items: start; }
 @media (min-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; } }
 .aside-box { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; }
