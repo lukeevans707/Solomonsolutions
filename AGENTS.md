@@ -49,12 +49,16 @@ npm run dev      # http://localhost:3000, restarts on file changes
 
 ## Data rules
 
-- **Never invent data.** Only show figures and facts SRCA has given us:
+- **Hard-coded content uses only real SRCA facts.** Text and figures written into code or templates (not the database) come only from:
   - the kickoff deck (`Solomon Rise & Care - BYU IS Students.pdf`)
   - the contact details in the design
   - the INTEX brief
 
-  Anything else is `null` or `[]` until it comes from the database. No fake names, amounts, dates or stories. Seed files (for example `seed.sql`) must clearly label any sample data as sample.
+  Anything else in code stays `null` or `[]` until it comes from the database.
+- **Sample data lives only in the database seed (team decision, 2 Dec 2026).** For demos, testing and IS 402, the database may hold made-up sample data. It comes only from `db/seed/sample-data.sql`, loaded with `npm run sample:load`.
+  - Every sample row is tagged (see the header of that file) so `npm run sample:remove` deletes exactly those rows.
+  - Run `sample:remove` before SRCA enters real data.
+  - Add new sample rows to that file with the same tags, never by hand in production.
 - **Handle missing values.** Show every value through `display.text`, `display.number`, `display.money`, `display.date`, `display.list` or `display.initials`.
   - Empty lists show an `.empty` state with a sentence saying what will appear there and when.
   - A page must never show `null`, `undefined` or `NaN`, or leave a blank where a value belongs.

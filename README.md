@@ -91,6 +91,22 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 
 Search the code for `TODO(database)` and `TODO(auth)` to find remaining integration points. No automated test or lint script is currently defined in `package.json`.
 
+## Sample data
+
+`db/seed/sample-data.sql` fills every table with made-up but realistic data for demos and IS 402: projects, field agents, families, field visits with GPS and checklists, donors, donations, 2025 and 2026 budgets, inquiries and stories. Each sample row is tagged, so it can be removed without touching real data.
+
+**Locally:** run `npm run sample:load`. Use `npm run sample:remove` to take it out again.
+
+**On AWS:** the database is private, so the load runs on the app server through CloudShell:
+
+```bash
+IID=$(aws ec2 describe-instances --region ap-southeast-2 --filters Name=tag:elasticbeanstalk:environment-name,Values=srca-0203 Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
+CID=$(aws ssm send-command --region ap-southeast-2 --instance-ids "$IID" --document-name AWS-RunShellScript --comment "sample data" --parameters 'commands=["/opt/elasticbeanstalk/bin/get-config environment > /tmp/srca-e.json","cd /var/app/current && node scripts/sample-data.js load --eb-env /tmp/srca-e.json","rm -f /tmp/srca-e.json"]' --query Command.CommandId --output text)
+sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$CID" --instance-id "$IID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+```
+
+Replace `load` with `remove` to delete the sample data.
+
 ## Cookies (IS 403)
 
 `lib/cookies.js`. On their first visit, public visitors see a consent banner: **Essential only** or **Accept all**. It works without JavaScript. The choice can be changed at `/cookies`, which is linked from the footer and the privacy policy.

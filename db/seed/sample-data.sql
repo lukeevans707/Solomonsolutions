@@ -1,0 +1,205 @@
+-- SAMPLE DATA for demos, testing and the IS 402 "populate the database" script.
+-- None of this is real SRCA data. People, donors, amounts and visits are made
+-- up; places are real Solomon Islands locations so the impact map looks right.
+--
+-- Run with scripts/sample-data.js, which runs remove-sample-data.sql first and
+-- then this file, in one transaction (so re-running replaces it, never doubles it):
+--   Local:  npm run sample:load      (and npm run sample:remove)
+--   AWS:    see README "Sample data" (runs on the app server through CloudShell)
+--   psql:   psql -1 -f db/seed/remove-sample-data.sql -f db/seed/sample-data.sql
+--
+-- Every sample row carries a hidden tag so the removal script deletes exactly
+-- these rows and nothing real:
+--   * Staff, Donor, Inquiry emails end in @sample.srca.test
+--   * FieldEntry client IDs start with 5a3e0000-0000-4000-8000-
+--   * Project descriptions and Beneficiary addresses end with [sample]
+--   * BlogPost picture paths end with #sample
+--   * Donation notes are exactly 'Sample data'
+--   * Budgets are the exact (year, total) pairs 2025/52000 and 2026/85000
+-- Sample field agents get no StaffAccount, so they can never sign in.
+
+-- ---------------------------------------------------------------------------
+-- Projects (the three pillars, plus the job-creation pilots from SRCA's deck)
+-- ---------------------------------------------------------------------------
+INSERT INTO Project (FieldEntryProject, ProjectName, ProjectStartDate, ProjectEndDate, ProjectDescription) VALUES
+  ('Basic needs',  'WASH stations - Honiara',              '2025-03-01', NULL,         'Water tank, toilet, shower and sink at members'' homes around Honiara. [sample]'),
+  ('Basic needs',  'WASH stations - Malaita',              '2025-09-01', NULL,         'WASH stations for families near Auki and the north Malaita coast. [sample]'),
+  ('Education',    'School fees - Guadalcanal',            '2025-01-15', NULL,         'School fees, uniforms and books, Nursery to Form 7. [sample]'),
+  ('Education',    'School fees - Malaita',                '2025-06-01', NULL,         'School fees and mentoring for students around Auki. [sample]'),
+  ('Basic needs',  'Home repairs - widows and elderly',    '2025-05-01', NULL,         'Repairing and cyclone-proofing homes for widows, the elderly and single parents. [sample]'),
+  ('Basic needs',  'Food support - widows and single mothers', '2025-02-01', NULL,     'Monthly food support for women with no way to earn a living. [sample]'),
+  ('Job creation', 'Cafe and shave ice pilot',             '2026-06-01', '2026-12-31', 'Six-month SRCA-owned cafe pilot led by the women''s team. [sample]'),
+  ('Job creation', 'Farming and gardens pilot',            '2026-07-01', '2026-12-31', 'Six-month pilot raising poultry and vegetables for local markets. [sample]'),
+  ('Job creation', 'HER Project - Makira',                 '2026-10-01', NULL,         'Possible pilot with World Vision: reusable pads and menstrual health education. [sample]');
+
+-- ---------------------------------------------------------------------------
+-- Field agents (Staff with no StaffAccount, so they can't sign in)
+-- ---------------------------------------------------------------------------
+INSERT INTO Staff (StaffEmail, StaffFirstName, StaffLastName, StaffMessenger, StaffPhone, StaffAddress, StaffRole) VALUES
+  ('mary.kokoe@sample.srca.test',   'Mary',   'Kokoe',   NULL, NULL, 'Honiara', 'field'),
+  ('peter.ramo@sample.srca.test',   'Peter',  'Ramo',    NULL, NULL, 'Auki',    'field'),
+  ('ruth.manele@sample.srca.test',  'Ruth',   'Manele',  NULL, NULL, 'Honiara', 'field'),
+  ('john.toata@sample.srca.test',   'John',   'Toata',   NULL, NULL, 'Kirakira','field');
+
+-- ---------------------------------------------------------------------------
+-- Beneficiaries (made-up families; address carries the tag, never shown publicly)
+-- ---------------------------------------------------------------------------
+INSERT INTO Beneficiary (BeneficiaryFirstName, BeneficiaryLastName, BeneficiaryBirthdate, BeneficiaryPhone, BeneficiaryMessenger, BeneficiaryAddress) VALUES
+  ('Esther',  'Maeke',    '1979-04-12', NULL, NULL, 'Kola''a Ridge, Honiara [sample]'),
+  ('Joseph',  'Haununu',  '1968-09-03', NULL, NULL, 'White River, Honiara [sample]'),
+  ('Grace',   'Tafoa',    '1985-01-22', NULL, NULL, 'Burns Creek, Honiara [sample]'),
+  ('Samuel',  'Lilo',     '1990-07-30', NULL, NULL, 'Kukum, Honiara [sample]'),
+  ('Martha',  'Ofasia',   '1958-11-18', NULL, NULL, 'Tuvaruhu, Honiara [sample]'),
+  ('Daniel',  'Kwaiga',   '1982-05-09', NULL, NULL, 'Auki, Malaita [sample]'),
+  ('Lydia',   'Fa''arodo', '1977-02-14', NULL, NULL, 'Malu''u, Malaita [sample]'),
+  ('Paul',    'Taloikwai','1988-12-01', NULL, NULL, 'Gwaunaru''u, Malaita [sample]'),
+  ('Rebecca', 'Sasae',    '1994-03-27', NULL, NULL, 'Tetere, Guadalcanal [sample]'),
+  ('Timothy', 'Bosamata', '1971-08-15', NULL, NULL, 'Ruavatu, Guadalcanal [sample]'),
+  ('Naomi',   'Hiriasia', '1965-06-06', NULL, NULL, 'Kirakira, Makira [sample]'),
+  ('Ruth',    'Kenilorea','1999-10-10', NULL, NULL, 'Henderson, Guadalcanal [sample]');
+
+-- ---------------------------------------------------------------------------
+-- Field entries: approved visits feed the impact map; a few are still
+-- pending review so the staff review queue has something in it.
+-- ---------------------------------------------------------------------------
+INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
+                        FieldEntryPhotoConsent, FieldEntryPhotoConsentSignature, FieldEntryReviewStatus, FieldEntryReceiptPath,
+                        FieldEntrySpendAmount, FieldEntryClientID, FieldEntryLatitude, FieldEntryLongitude,
+                        FieldEntryStoryConsent, FieldEntryGuardianConsent, FieldEntryRecordedAt, FieldEntryReceivedAt)
+SELECT p.ProjectID, s.StaffID, v.d::date, v.loc, 'visit', v.note,
+       v.photo, CASE WHEN v.photo THEN 'Head of household (verbal, recorded by agent)' END, v.status, NULL,
+       v.spend, v.cid::uuid, v.lat, v.lng,
+       v.story, false, (v.d || ' 10:30+11')::timestamptz, (v.d || ' 17:45+11')::timestamptz + interval '1 day'
+FROM (VALUES
+  -- project,                                  agent,                          date,         place,                       note,                                                                        photo, status,     spend,   client id,                                  lat,       lng,       story
+  ('WASH stations - Honiara',                  'mary.kokoe@sample.srca.test',  '2026-09-04', 'Kola''a Ridge, Honiara',    'Tank installed and connected. Family of 7 now has water at home.',           true,  'approved', 1850.00, '5a3e0000-0000-4000-8000-000000000001', -9.44120, 159.96210, true),
+  ('WASH stations - Honiara',                  'mary.kokoe@sample.srca.test',  '2026-09-18', 'White River, Honiara',      'Toilet and shower block finished. Soap and handwashing station in place.',  true,  'approved', 1620.00, '5a3e0000-0000-4000-8000-000000000002', -9.43180, 159.91240, false),
+  ('WASH stations - Honiara',                  'ruth.manele@sample.srca.test', '2026-10-02', 'Burns Creek, Honiara',      'Follow-up visit: water clear, gutters clean, family knows who to call.',     false, 'approved', NULL,    '5a3e0000-0000-4000-8000-000000000003', -9.44310, 160.02790, false),
+  ('WASH stations - Honiara',                  'ruth.manele@sample.srca.test', '2026-10-16', 'Kukum, Honiara',            'New sink installed; first-flush diverter needed adjusting.',                 true,  'approved', 640.00,  '5a3e0000-0000-4000-8000-000000000004', -9.43020, 159.97250, false),
+  ('WASH stations - Honiara',                  'mary.kokoe@sample.srca.test',  '2026-11-06', 'Tuvaruhu, Honiara',         'Tank and sink done. Family asked for a second tap near the garden.',        true,  'approved', 1910.00, '5a3e0000-0000-4000-8000-000000000005', -9.44680, 159.94810, true),
+  ('WASH stations - Honiara',                  'ruth.manele@sample.srca.test', '2026-11-27', 'Henderson, Guadalcanal',    'Site visit before install. Ground levelled for the tank stand.',             false, 'pending',  NULL,    '5a3e0000-0000-4000-8000-000000000006', -9.42790, 160.05510, false),
+  ('WASH stations - Malaita',                  'peter.ramo@sample.srca.test',  '2026-09-25', 'Auki, Malaita',             'First Malaita WASH station complete. Crew of 3 local men employed.',          true,  'approved', 2100.00, '5a3e0000-0000-4000-8000-000000000007', -8.76920, 160.70310, true),
+  ('WASH stations - Malaita',                  'peter.ramo@sample.srca.test',  '2026-10-23', 'Malu''u, Malaita',          'Tank delivered by boat; installation done the same week.',                    true,  'approved', 2340.00, '5a3e0000-0000-4000-8000-000000000008', -8.35880, 160.63740, false),
+  ('WASH stations - Malaita',                  'peter.ramo@sample.srca.test',  '2026-11-20', 'Gwaunaru''u, Malaita',      'Toilet usable but door needs replacing. Repair booked.',                     false, 'pending',  180.00,  '5a3e0000-0000-4000-8000-000000000009', -8.70510, 160.67950, false),
+  ('School fees - Guadalcanal',                'ruth.manele@sample.srca.test', '2026-09-08', 'Burns Creek, Honiara',      'Term 3 fees paid for 14 students. Uniforms delivered.',                       true,  'approved', 2380.00, '5a3e0000-0000-4000-8000-00000000000a', -9.44450, 160.03120, true),
+  ('School fees - Guadalcanal',                'mary.kokoe@sample.srca.test',  '2026-09-29', 'Tetere, Guadalcanal',       'Visited 6 families; all children attending most days.',                       false, 'approved', NULL,    '5a3e0000-0000-4000-8000-00000000000b', -9.45210, 160.22340, false),
+  ('School fees - Guadalcanal',                'ruth.manele@sample.srca.test', '2026-10-20', 'Ruavatu, Guadalcanal',      'Books and supplies for 9 students. One family reports transport barrier.',   true,  'approved', 610.00,  '5a3e0000-0000-4000-8000-00000000000c', -9.42070, 160.32150, false),
+  ('School fees - Guadalcanal',                'mary.kokoe@sample.srca.test',  '2026-11-24', 'Henderson, Guadalcanal',    'Term 4 enrolment checks for 11 students.',                                    false, 'pending',  NULL,    '5a3e0000-0000-4000-8000-00000000000d', -9.43240, 160.04790, false),
+  ('School fees - Malaita',                    'peter.ramo@sample.srca.test',  '2026-09-15', 'Auki, Malaita',             'Fees paid for 21 students at Auki schools.',                                  false, 'approved', 3150.00, '5a3e0000-0000-4000-8000-00000000000e', -8.77310, 160.69880, false),
+  ('School fees - Malaita',                    'peter.ramo@sample.srca.test',  '2026-10-27', 'Malu''u, Malaita',          'Mentoring session with 8 Form 5-7 students about trades and Pathway.',        true,  'approved', NULL,    '5a3e0000-0000-4000-8000-00000000000f', -8.36210, 160.63120, true),
+  ('Home repairs - widows and elderly',        'ruth.manele@sample.srca.test', '2026-09-11', 'White River, Honiara',      'Roof replaced for a widow''s home before cyclone season.',                     true,  'approved', 1450.00, '5a3e0000-0000-4000-8000-000000000010', -9.42980, 159.90870, true),
+  ('Home repairs - widows and elderly',        'mary.kokoe@sample.srca.test',  '2026-10-09', 'Kola''a Ridge, Honiara',    'Floor and steps rebuilt; local crew of 4.',                                   true,  'approved', 980.00,  '5a3e0000-0000-4000-8000-000000000011', -9.43870, 159.96530, false),
+  ('Home repairs - widows and elderly',        'john.toata@sample.srca.test',  '2026-11-13', 'Kirakira, Makira',          'Home frame raised. Walls next week.',                                         true,  'approved', 1320.00, '5a3e0000-0000-4000-8000-000000000012', -10.45410, 161.92030, false),
+  ('Food support - widows and single mothers', 'ruth.manele@sample.srca.test', '2026-10-01', 'Kukum, Honiara',            'Monthly food packs delivered to 22 women.',                                   false, 'approved', 1540.00, '5a3e0000-0000-4000-8000-000000000013', -9.43110, 159.97560, false),
+  ('Food support - widows and single mothers', 'ruth.manele@sample.srca.test', '2026-11-02', 'Kukum, Honiara',            'Monthly food packs delivered to 24 women.',                                   false, 'approved', 1610.00, '5a3e0000-0000-4000-8000-000000000014', -9.43140, 159.97610, false),
+  ('Cafe and shave ice pilot',                 'mary.kokoe@sample.srca.test',  '2026-10-14', 'Point Cruz, Honiara',       'Cafe opened at Point Cruz. 6 women employed, first-week sales SBD 4,200.',    true,  'approved', 3900.00, '5a3e0000-0000-4000-8000-000000000015', -9.42850, 159.95180, true),
+  ('Cafe and shave ice pilot',                 'mary.kokoe@sample.srca.test',  '2026-11-18', 'Point Cruz, Honiara',       'Month 2: 6 staff, 212 hours, monthly revenue SBD 16,800.',                    false, 'approved', NULL,    '5a3e0000-0000-4000-8000-000000000016', -9.42860, 159.95210, false),
+  ('Farming and gardens pilot',                'john.toata@sample.srca.test',  '2026-10-06', 'Tetere, Guadalcanal',       '400 day-old chicks received; poultry shed complete. 4 people employed.',      true,  'approved', 2750.00, '5a3e0000-0000-4000-8000-000000000017', -9.44980, 160.21650, false),
+  ('Farming and gardens pilot',                'john.toata@sample.srca.test',  '2026-11-24', 'Tetere, Guadalcanal',       'First market sales: eggs and cabbage, SBD 3,100.',                            false, 'pending',  NULL,    '5a3e0000-0000-4000-8000-000000000018', -9.45020, 160.21710, false),
+  ('HER Project - Makira',                     'john.toata@sample.srca.test',  '2026-11-04', 'Kirakira, Makira',          'Planning visit with World Vision and the women''s group.',                    false, 'approved', 260.00,  '5a3e0000-0000-4000-8000-000000000019', -10.45230, 161.91870, false)
+) AS v(proj, agent, d, loc, note, photo, status, spend, cid, lat, lng, story)
+JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample]'
+JOIN Staff s ON s.StaffEmail = v.agent;
+
+-- Checklist answers for WASH and school visits (mostly "yes", a few "no"
+-- so reports have something to show).
+INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
+SELECT f.FieldEntryID, c.ChecklistItemCode,
+       CASE WHEN abs(hashtext(f.FieldEntryClientID::text || c.ChecklistItemCode)) % 7 = 0 THEN 'no' ELSE 'yes' END
+FROM FieldEntry f
+JOIN Project p ON p.ProjectID = f.ProjectID
+JOIN ChecklistItem c ON c.ChecklistName = CASE WHEN p.ProjectName LIKE 'WASH%' THEN 'WASH'
+                                               WHEN p.ProjectName LIKE 'School fees%' THEN 'Schooling' END
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%';
+
+-- Link families to the visits at their homes.
+INSERT INTO FieldEntryBeneficiary (FieldEntryID, BeneficiaryID)
+SELECT f.FieldEntryID, b.BeneficiaryID
+FROM FieldEntry f
+JOIN Beneficiary b ON b.BeneficiaryAddress LIKE split_part(f.FieldEntryLocation, ',', 1) || '%'
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
+  AND b.BeneficiaryAddress LIKE '%[sample]'
+ON CONFLICT DO NOTHING;
+
+-- ---------------------------------------------------------------------------
+-- Donors and donations (amounts in USD)
+-- ---------------------------------------------------------------------------
+INSERT INTO Donor (DonorEmail, DonorFirstName, DonorLastName, DonorPhone, DonorType, DonorOrganization, DonorRole, DonorCountry, DonorTotal, DonorEmailNewsletterOptIn) VALUES
+  ('derek.callister@sample.srca.test', 'Derek',   'Callister', NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true),
+  ('anna.whitaker@sample.srca.test',   'Anna',    'Whitaker',  NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true),
+  ('ben.okafor@sample.srca.test',      'Ben',     'Okafor',    NULL, 'individual', NULL,                          NULL,                 'United States', NULL, false),
+  ('lisa.tanaka@sample.srca.test',     'Lisa',    'Tanaka',    NULL, 'individual', NULL,                          NULL,                 'Canada',        NULL, true),
+  ('grants@sample.srca.test',          'Harold',  'Benson',    NULL, 'funder',     'Pacific Futures Foundation',  'Grants Officer',     'United States', NULL, false),
+  ('giving@sample.srca.test',          'Megan',   'Cole',      NULL, 'business',   'Wasatch Builders Supply',     'Community Giving',   'United States', NULL, true),
+  ('james.mitchell@sample.srca.test',  'James',   'Mitchell',  NULL, 'individual', NULL,                          NULL,                 'Australia',     NULL, false),
+  ('sarah.nguyen@sample.srca.test',    'Sarah',   'Nguyen',    NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true),
+  ('outreach@sample.srca.test',        'Thomas',  'Reid',      NULL, 'funder',     'Kauri Trust',                 'Program Manager',    'New Zealand',   NULL, false),
+  ('emily.harper@sample.srca.test',    'Emily',   'Harper',    NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true);
+
+INSERT INTO Donation (DonorID, DonationDate, DonationAmount, DonationNote)
+SELECT d.DonorID, v.dt::date, v.amount, 'Sample data'
+FROM (VALUES
+  ('derek.callister@sample.srca.test', '2025-03-14', 1500.00), ('derek.callister@sample.srca.test', '2025-11-30', 1500.00),
+  ('derek.callister@sample.srca.test', '2026-06-12', 3000.00),
+  ('anna.whitaker@sample.srca.test',   '2025-05-02',  250.00), ('anna.whitaker@sample.srca.test',   '2025-12-24',  250.00),
+  ('anna.whitaker@sample.srca.test',   '2026-05-02',  300.00), ('anna.whitaker@sample.srca.test',   '2026-11-26',  300.00),
+  ('ben.okafor@sample.srca.test',      '2025-08-19',  100.00), ('ben.okafor@sample.srca.test',      '2026-08-19',  150.00),
+  ('lisa.tanaka@sample.srca.test',     '2026-02-10',  500.00),
+  ('grants@sample.srca.test',          '2025-07-01', 15000.00), ('grants@sample.srca.test',         '2026-07-01', 20000.00),
+  ('giving@sample.srca.test',          '2025-10-15', 5000.00), ('giving@sample.srca.test',          '2026-10-15', 7500.00),
+  ('james.mitchell@sample.srca.test',  '2026-03-21', 1000.00),
+  ('sarah.nguyen@sample.srca.test',    '2025-12-01',  400.00), ('sarah.nguyen@sample.srca.test',    '2026-04-15',  400.00),
+  ('sarah.nguyen@sample.srca.test',    '2026-09-01',  400.00),
+  ('outreach@sample.srca.test',        '2026-01-20', 12000.00),
+  ('emily.harper@sample.srca.test',    '2026-11-27',  750.00)
+) AS v(email, dt, amount)
+JOIN Donor d ON d.DonorEmail = v.email;
+
+-- Keep each donor's running total in step with their donations.
+UPDATE Donor d SET DonorTotal = t.total
+FROM (SELECT DonorID, sum(DonationAmount) AS total FROM Donation WHERE DonationNote = 'Sample data' GROUP BY DonorID) t
+WHERE d.DonorID = t.DonorID AND d.DonorEmail LIKE '%@sample.srca.test';
+
+-- ---------------------------------------------------------------------------
+-- Budgets (the Accountability page shows the latest year: 2026)
+-- ---------------------------------------------------------------------------
+INSERT INTO Budget (BudgetFiscalYear, BudgetTotalAmount) VALUES (2025, 52000.00), (2026, 85000.00);
+
+INSERT INTO BudgetCategory (BudgetID, BudgetCategory, BudgetCategoryAmount, BudgetCategorySpend)
+SELECT b.BudgetID, v.cat, v.amount, v.spent
+FROM (VALUES
+  (2025, 52000.00, 'Education: school fees and supplies', 21000.00, 20450.00),
+  (2025, 52000.00, 'Clean water: WASH stations',          15000.00, 14800.00),
+  (2025, 52000.00, 'Home repairs',                         6000.00,  5900.00),
+  (2025, 52000.00, 'Food support',                         5000.00,  4950.00),
+  (2025, 52000.00, 'Operations and administration',        5000.00,  4700.00),
+  (2026, 85000.00, 'Education: school fees and supplies', 32000.00, 26450.00),
+  (2026, 85000.00, 'Clean water: WASH stations',          24000.00, 19800.00),
+  (2026, 85000.00, 'Job creation pilots',                 10000.00,  6910.00),
+  (2026, 85000.00, 'Home repairs',                         9000.00,  6200.00),
+  (2026, 85000.00, 'Food support',                         6000.00,  5100.00),
+  (2026, 85000.00, 'Operations and administration',        4000.00,  3050.00)
+) AS v(yr, total, cat, amount, spent)
+JOIN Budget b ON b.BudgetFiscalYear = v.yr AND b.BudgetTotalAmount = v.total;
+
+-- ---------------------------------------------------------------------------
+-- Inquiries from the website form
+-- ---------------------------------------------------------------------------
+INSERT INTO Inquiry (InquiryEmail, InquiryMessage, InquiryDate, InquiryFirstName, InquiryLastName, InquiryPhone) VALUES
+  ('k.alvarez@sample.srca.test',   'Our capstone class is looking for a water-quality project for spring semester.', '2026-11-03', 'Karen',  'Alvarez', NULL),
+  ('m.fonoti@sample.srca.test',    'I served a mission in Honiara and would love to volunteer or mentor remotely.', '2026-11-10', 'Mosese', 'Fonoti',  NULL),
+  ('d.price@sample.srca.test',     'Could you share your latest annual report before we consider a grant?',          '2026-11-17', 'Dana',   'Price',   NULL),
+  ('r.holt@sample.srca.test',      'We donate building materials and could help with the home repair program.',     '2026-11-21', 'Rob',    'Holt',    NULL),
+  ('c.kearns@sample.srca.test',    'How can I set up a monthly donation for school fees?',                            '2026-11-28', 'Carter', 'Kearns',  NULL),
+  ('j.wong@sample.srca.test',      'Interested in partnering on the farming pilot as an agribusiness student group.', '2026-12-01', 'Jamie',  'Wong',    NULL);
+
+-- ---------------------------------------------------------------------------
+-- Success stories (image paths are the site's own photos; #sample is the tag)
+-- ---------------------------------------------------------------------------
+INSERT INTO BlogPost (BlogPostName, BlogPostPicturePath, BlogPostContent) VALUES
+  ('Water at home for the first time', '/static/img/tank3.webp#sample',
+   'For years, Esther walked twice a day to fetch water for her family of seven. In September, a local SRCA crew installed a tank, toilet, shower and sink beside her home on Kola''a Ridge. "Now the children wash before school," she says.'),
+  ('Back in the classroom', '/static/img/edu.webp#sample',
+   'Fourteen students at Burns Creek started Term 3 with fees paid, new uniforms and books. Their field officer visits each family every month to make sure nothing new is keeping them home.'),
+  ('A cafe that pays its own way', '/static/img/jobs.webp#sample',
+   'Six women from the SRCA women''s team now run a cafe at Point Cruz. In its second month it covered its own costs, and the team is already training two more staff.');
