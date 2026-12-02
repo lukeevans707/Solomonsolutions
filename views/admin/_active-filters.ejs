@@ -1,0 +1,8 @@
+<%# Which filters are on, each with a link that turns just that one off.
+    Pass active: [{ label, href }] and clearHref. %>
+<% if (active.length) { %>
+  <ul class="active-filters" aria-label="Active filters">
+    <% active.forEach(a => { %><li><a href="<%= a.href %>"><%= a.label %> <span aria-hidden="true">&times;</span><span class="sr-only">(remove filter)</span></a></li><% }) %>
+    <li><a class="clear-all" href="<%= clearHref %>">Clear all</a></li>
+  </ul>
+<% } %>

@@ -2,7 +2,7 @@
 <%- include('../partials/admin-header') %>
 
 <div class="ahead">
-  <div><h1>Staff access</h1></div>
+  <div><h1>Staff access</h1><p>Manage who can sign in and what they can do.</p></div>
 </div>
 
 <% if (forbidden) { %>
@@ -19,7 +19,6 @@
 
   <%
     const listParams = new URLSearchParams();
-    if (showRetired) listParams.set('show', 'all');
     if (search) listParams.set('q', search);
     const pageUrl = (number) => {
       const params = new URLSearchParams(listParams);
@@ -28,20 +27,21 @@
       return '/admin/staff' + (query ? '?' + query : '');
     };
     const actionQuery = pageUrl(page).slice('/admin/staff'.length);
-    const toggleParams = new URLSearchParams(listParams);
-    if (showRetired) toggleParams.delete('show'); else toggleParams.set('show', 'all');
   %>
-  <form class="staff-search" method="get" action="/admin/staff" role="search">
-    <label for="staff-search">Search staff by name or email</label>
-    <div class="staff-search-fields">
-      <% if (showRetired) { %><input type="hidden" name="show" value="all"><% } %>
-      <input id="staff-search" name="q" type="search" value="<%= search %>">
-      <button class="btn" type="submit">Search</button>
+  <div class="admin-grid staff-layout">
+    <section class="staff-directory" aria-labelledby="staff-directory-heading">
+    <div class="staff-directory-head">
+      <h2 id="staff-directory-heading">People</h2>
+      <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search ? ' found' : '' %></p><% } %>
     </div>
-  </form>
-  <p class="staff-list-toggle"><a href="/admin/staff<%= toggleParams.toString() ? '?' + toggleParams.toString() : '' %>"><%= showRetired ? 'Show active people only' : 'Show retired people' %></a></p>
-  <div class="admin-grid">
-    <div>
+    <form class="staff-search" method="get" action="/admin/staff" role="search">
+      <label for="staff-search">Search by name or email</label>
+      <div class="staff-search-fields">
+        <input id="staff-search" name="q" type="search" value="<%= search %>">
+        <button class="btn solid" type="submit">Search</button>
+        <a class="btn" href="/admin/staff">Reset search</a>
+      </div>
+    </form>
     <div class="tablebox">
       <table class="staff-table">
         <thead>
@@ -50,16 +50,16 @@
         <tbody>
           <% const rows = display.list(accounts); %>
           <% if (rows.length === 0) { %>
-            <tr><td class="empty-row" colspan="4"><strong><%= search ? 'No matching staff accounts' : 'No staff accounts to show' %></strong><%= search ? 'Try a different name or email.' : 'Accounts will appear here when added or restored.' %></td></tr>
+            <tr><td class="empty-row" colspan="4"><strong><%= search ? 'No matching staff accounts' : 'No staff accounts to show' %></strong><%= search ? 'Try a different name or email.' : 'Accounts will appear here when added.' %></td></tr>
           <% } %>
           <% rows.forEach(a => {
                const name = [a.stafffirstname, a.stafflastname].filter(Boolean).join(' ');
                const isMe = currentUser && currentUser.staffId === a.staffid; %>
             <tr>
               <td class="staff-person">
-                <b style="display:block"><%= display.text(name, 'Name not set') %><%= isMe ? ' (you)' : '' %></b>
-                <small style="color:var(--mute)"><%= a.loginemail %></small>
-                <% if (!a.linked) { %><br><small style="color:var(--mute)">Hasn't signed in yet</small><% } %>
+                <b class="staff-name"><%= display.text(name, 'Name not set') %><%= isMe ? ' (you)' : '' %></b>
+                <small class="staff-email"><%= display.text(a.loginemail) %></small>
+                <% if (!a.linked) { %><small class="staff-signin-hint">Hasn't signed in yet</small><% } %>
               </td>
               <td>
                 <span class="staff-cell-label staff-role-heading" aria-hidden="true">Role</span>
@@ -79,15 +79,20 @@
               <td>
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
                 <% if (a.isactive) { %>
-                  <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>On</span>
+                  <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Access on</span>
                 <% } else { %>
-                  <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Off</span>
+                  <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Access off</span>
                 <% } %>
                 <% if (!isMe) { %>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>" style="display:inline">
-                    <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
-                    <button class="btn" type="submit" style="min-height:44px;padding:0 10px;margin-left:6px;font-size:14px" aria-label="<%= a.isactive ? 'Remove' : 'Restore' %> <%= a.loginemail %>"><%= a.isactive ? 'Remove' : 'Restore' %></button>
-                  </form>
+                  <div class="staff-access-actions">
+                    <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
+                      <input type="hidden" name="active" value="<%= a.isactive ? 'off' : 'on' %>">
+                      <button class="btn" type="submit" aria-label="<%= a.isactive ? 'Turn off' : 'Turn on' %> access for <%= a.loginemail %>"><%= a.isactive ? 'Turn off' : 'Turn on' %></button>
+                    </form>
+                    <form method="post" action="/admin/staff/<%= a.staffid %>/remove<%= actionQuery %>">
+                      <button class="btn staff-remove" type="submit" aria-label="Remove <%= a.loginemail %>">Remove</button>
+                    </form>
+                  </div>
                 <% } %>
               </td>
               <td class="nw"><span class="staff-cell-label" aria-hidden="true">Last sign-in</span><%= display.date(a.lastloginat, 'Never') %></td>
@@ -103,11 +108,12 @@
         <% if (page < pages) { %><a class="btn" href="<%= pageUrl(page + 1) %>">Next</a><% } %>
       </nav>
     <% } %>
-    </div>
+    </section>
 
-    <aside class="aside-box">
-      <h2>Add a person</h2>
-      <form class="form" method="post" action="/admin/staff" style="gap:14px">
+    <aside class="aside-box staff-add" aria-labelledby="staff-add-heading">
+      <h2 id="staff-add-heading">Add a person</h2>
+      <p>Use the Google email they will sign in with.</p>
+      <form class="form staff-add-form" method="post" action="/admin/staff">
         <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
         <div class="grid-2" style="gap:12px">
           <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="25" aria-describedby="name-limit" value="<%= values.firstName || '' %>"></div>
@@ -133,14 +139,18 @@
     const select = form.querySelector('select');
     const button = form.querySelector('button');
     const status = form.nextElementSibling;
-    select.addEventListener('change', () => {
+    let resetTimer;
+    function reset() {
+      clearTimeout(resetTimer);
       button.classList.remove('saved');
       button.textContent = 'Save';
       status.classList.remove('sr-only');
       status.textContent = '';
-    });
+    }
+    select.addEventListener('change', reset);
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      reset();
       const body = new URLSearchParams(new FormData(form));
       button.disabled = true;
       select.disabled = true;
@@ -158,6 +168,7 @@
         button.textContent = 'Saved';
         status.classList.add('sr-only');
         status.textContent = 'Role saved.';
+        resetTimer = setTimeout(reset, 3000);
       } catch (error) {
         button.classList.remove('saved');
         button.textContent = 'Save';

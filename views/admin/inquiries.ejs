@@ -1,42 +1,75 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 
-<div class="ahead"><div><h1>Inquiries</h1><p class="hint">Messages from the website's Get involved form.</p></div></div>
+<div class="ahead"><div><h1>Inquiries</h1><p class="hint">Messages from the website's Get involved form. New ones waiting more than <%= overdueDays %> days are flagged overdue.</p></div></div>
 
 <%- include('_flash') %>
 
-<% const qs = q ? '&q=' + encodeURIComponent(q) : ''; %>
+<%- include('_stats', { stats: [
+  { value: display.number(stats.new, '0'), label: 'New' },
+  { value: display.number(stats.overdue, '0'), label: 'Overdue' },
+  { value: stats.oldest === null ? '—' : stats.oldest + (stats.oldest === 1 ? ' day' : ' days'), label: 'Longest wait' },
+  { value: display.number(stats.week, '0'), label: 'Received, last 7 days' },
+] }) %>
+
 <div class="tools">
-  <nav class="seg" aria-label="Filter inquiries">
+  <nav class="seg" aria-label="Inquiry status">
     <% [['new','New'],['replied','Replied'],['closed','Closed'],['all','All']].forEach(([v, label]) => { %>
-      <a href="/admin/inquiries?view=<%= v %><%= qs %>" class="<%= view === v ? 'on' : '' %>" <%- view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
+      <a href="/admin/inquiries<%= qs({ view: v === 'new' ? '' : v, page: 1 }) %>" class="<%= filters.view === v ? 'on' : '' %>" <%- filters.view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
     <% }) %>
   </nav>
-  <form method="get" action="/admin/inquiries" role="search" style="flex:1;min-width:220px">
-    <input type="hidden" name="view" value="<%= view %>">
-    <label class="search"><span class="sr-only">Search inquiries (press Enter)</span><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input type="search" name="q" value="<%= q %>" placeholder="Search name, email or message" enterkeyhint="search"></label>
-  </form>
 </div>
+
+<form class="filters" method="get" action="/admin/inquiries" role="search" aria-label="Search and filter inquiries">
+  <% if (filters.view !== 'new') { %><input type="hidden" name="view" value="<%= filters.view %>"><% } %>
+  <div class="field filters-q">
+    <label for="f-q">Search</label>
+    <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, email, organisation or message" enterkeyhint="search"></div>
+  </div>
+  <div class="field"><label for="f-interest">Interested in</label>
+    <select id="f-interest" name="interest"><option value="">Anything</option>
+      <% Object.entries(interests).forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.interest === v ? 'selected' : '' %>><%= label %></option><% }) %></select></div>
+  <div class="field"><label for="f-age">Received</label>
+    <select id="f-age" name="age">
+      <% [['', 'Any time'], ['overdue', 'Overdue (new, over ' + overdueDays + ' days)'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
+    </select></div>
+  <div class="field"><label for="f-sort">Sort by</label>
+    <select id="f-sort" name="sort">
+      <% [['', 'Newest first'], ['oldest', 'Oldest first']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.sort === v ? 'selected' : '' %>><%= label %></option><% }) %>
+    </select></div>
+  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/inquiries<%= filters.view !== 'new' ? '?view=' + filters.view : '' %>">Clear</a></div>
+</form>
+
+<% const ageLabels = { overdue: 'Overdue', week: 'Last 7 days', month: 'Last 30 days' };
+   const hasFilters = Boolean(filters.q || filters.interest || filters.age); %>
+<%- include('_active-filters', { clearHref: '/admin/inquiries' + (filters.view !== 'new' ? '?view=' + filters.view : ''), active: [
+  ...(filters.q ? [{ label: 'Search: ' + filters.q, href: '/admin/inquiries' + qs({ q: '', page: 1 }) }] : []),
+  ...(filters.interest ? [{ label: 'Interested in: ' + interests[filters.interest], href: '/admin/inquiries' + qs({ interest: '', page: 1 }) }] : []),
+  ...(filters.age ? [{ label: ageLabels[filters.age], href: '/admin/inquiries' + qs({ age: '', page: 1 }) }] : []),
+] }) %>
 
 <div class="tablebox">
   <table class="crm-table">
     <thead><tr><th scope="col">From</th><th scope="col">Interested in</th><th scope="col">Message</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
     <tbody>
       <% if (inquiries.length === 0) { %>
-        <tr><td class="empty-row" colspan="5"><strong><%= q ? 'No matching inquiries' : view === 'new' ? 'No new inquiries' : 'No inquiries here' %></strong><%= view === 'new' && !q ? 'You\'re all caught up.' : 'Try another filter.' %></td></tr>
+        <tr><td class="empty-row" colspan="5"><% if (hasFilters) { %><strong>No matching inquiries</strong>Try removing a filter.<% } else if (filters.view === 'new') { %><strong>No new inquiries</strong>You're all caught up.<% } else { %><strong>No inquiries here</strong>Try another status.<% } %></td></tr>
       <% } %>
       <% inquiries.forEach(i => { %>
         <tr>
           <td class="crm-main"><a href="/admin/inquiries/<%= i.id %>"><b><%= display.text(i.name, i.email || 'No name') %></b></a><% if (i.organization) { %><small><%= i.organization %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Interested in</span><%= display.text(i.interestLabel, '—') %></td>
           <td class="crm-msg"><span class="crm-label" aria-hidden="true">Message</span><%= i.message && i.message.length > 140 ? i.message.slice(0, 140) + '…' : display.text(i.message, '—') %></td>
-          <td><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.date) %></td>
-          <td><span class="crm-label" aria-hidden="true">Status</span><span class="chip <%= i.status === 'new' ? 'info' : 'ok' %>"><%= i.statusLabel %></span></td>
+          <td><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.date) %><% if (i.status === 'new' && i.ageDays !== null) { %><small><%= i.ageDays === 0 ? 'Today' : i.ageDays + (i.ageDays === 1 ? ' day ago' : ' days ago') %></small><% } %></td>
+          <td><span class="crm-label" aria-hidden="true">Status</span>
+            <% if (i.overdue) { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Overdue</span>
+            <% } else { %><span class="chip <%= i.status === 'new' ? 'info' : 'ok' %>"><%= i.statusLabel %></span><% } %></td>
         </tr>
       <% }) %>
     </tbody>
   </table>
 </div>
-<% if (more) { %><p class="hint" style="margin-top:10px">Showing the newest <%= inquiries.length %>. Search to find older ones.</p><% } %>
+
+<%- include('_pager', { basePath: '/admin/inquiries', noun: 'inquiries' }) %>
 
 <%- include('../partials/admin-footer') %>

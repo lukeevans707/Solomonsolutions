@@ -303,17 +303,25 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .audit-table code { overflow-wrap: anywhere; }
 .admin-grid { display: grid; gap: 20px; align-items: start; }
 @media (min-width: 1100px) { .admin-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 28px; } }
-.staff-search { display: grid; gap: 6px; max-width: 540px; }
+.staff-directory-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.staff-directory-head h2 { font-size: 22px; color: var(--navy); }
+.staff-directory-head p { color: var(--mute); font-size: 15px; }
+.staff-add > p { margin-bottom: 18px; }
+.staff-add-form { gap: 14px; }
+.staff-name, .staff-email, .staff-signin-hint { display: block; }
+.staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
+.staff-table td { padding-top: 16px; padding-bottom: 16px; }
+.staff-access-actions .staff-remove { border-color: var(--line); color: var(--ink); }
+.staff-search { display: grid; gap: 6px; max-width: 540px; margin-bottom: 20px; }
 .staff-search label { font-weight: 700; }
-.staff-search-fields { display: flex; gap: 8px; }
-.staff-search-fields input { flex: 1; }
+.staff-search-fields { display: flex; flex-wrap: wrap; gap: 8px; }
+.staff-search-fields input { flex: 1 1 180px; }
 .staff-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-.staff-list-toggle { margin-bottom: 16px; }
-.staff-list-toggle a { display: inline-flex; align-items: center; min-height: 44px; }
 .staff-person { max-width: 25ch; overflow-wrap: anywhere; }
 .staff-cell-label { display: none; }
 .staff-role-form { display: flex; gap: 8px; align-items: center; }
 .staff-role-form select { width: auto; }
+.staff-access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .staff-role-form .btn.saved { background: var(--green); border-color: var(--green); color: #fff; }
 .staff-role-status:not(:empty) { display: block; margin-top: 6px; font-size: 14px; }
 @media (max-width: 699px) {
@@ -468,3 +476,28 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .dl-grid dt { color: var(--mute); font-weight: 700; }
 .dl-grid dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .dl-grid { grid-template-columns: 1fr; gap: 2px; } .dl-grid dd { margin-bottom: 8px; } }
+
+/* ---------- Admin lists: filters, active-filter chips, paging, history ---------- */
+.filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.filters .filters-q { grid-column: 1 / -1; }
+.filters .field { display: grid; gap: 4px; min-width: 0; }
+.filters label { font-weight: 700; font-size: 14px; }
+.filters select, .filters input[type="search"] { width: 100%; min-height: 44px; }
+.filters .search { position: relative; flex: none; }
+.filters-actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+@media (min-width: 900px) {
+  .filters { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .filters .filters-q { grid-column: span 2; }
+  .filters-actions { grid-column: auto; }
+}
+.active-filters { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; }
+.active-filters a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--mist); color: var(--blue); font-weight: 700; font-size: 14px; text-decoration: none; }
+.active-filters a:hover { background: #dbe6f7; }
+.active-filters a.clear-all { background: transparent; text-decoration: underline; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.pager .pager-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pager .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.history { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.history li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
+.plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.chip.warn { background: var(--warnbg); color: var(--warn); }
