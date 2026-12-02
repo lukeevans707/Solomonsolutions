@@ -87,7 +87,7 @@ This checklist follows the team's [Trello backlog](https://trello.com/b/bxg0rxbb
 | Add event | Not complete | This separate form validates its input but does not save an event. Confirm with the team whether it is needed for the demo. |
 | Resumable background photo uploads | Not complete | The field queue retries individual photo uploads. A real device check of background upload and retries is still needed. |
 | Audit logging of sensitive actions | Not complete | Sign-ins (including refused ones), sign-outs, staff access changes, refused actions by signed-in staff, and field visit and photo uploads go to an append-only `AuditLog` table and the server log. The database refuses edits and deletes. Admins read it at `/admin/audit`. Checked locally with test sessions; Google sign-in and the production database still need a check. Contact, donor and inquiry changes are logged in the same transaction as the change; story edits will be logged once they save. See [lib/audit.js](lib/audit.js). |
-| Daily backups and tested restore | Not complete | The AWS template configures seven days of RDS backup retention. A restore test is still pending. |
+| Daily backups and tested restore | Complete | The AWS template configures seven days of RDS backup retention. A restore test passed on 2 Dec 2026; see `infra/RESTORE.md`. |
 | AI inquiry triage, reply drafts and human review | Not complete | The inquiry workflow, accuracy, privacy, cost and outage documentation are still open. |
 | Field reports per day metric for signed-in users | Not complete | The backlog calls for an in-app metric. Its display and counts still need verification. |
 
