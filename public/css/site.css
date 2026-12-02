@@ -201,6 +201,7 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .bar i { display: block; height: 100%; background: var(--blue); }
 
 /* Impact map */
+.map-head { padding-top: 24px; padding-bottom: 24px; }
 .mapbox { position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
 #map { height: 420px; background: #dfe9ef; }
 @media (min-width: 900px) { #map { height: 560px; } }

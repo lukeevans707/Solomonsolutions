@@ -2,9 +2,9 @@
 <%- include('../partials/public-header') %>
 
 <div class="stripe"></div>
-<section class="phead wrap">
+<section class="phead map-head wrap">
   <h1>Impact map</h1>
-  <p>Find SRCA projects across the Solomon Islands. Select a marker to zoom in, then select the shaded area for project details. Locations are approximate. Hold Shift and scroll to zoom the map.</p>
+  <p>SRCA projects across the Solomon Islands. Locations are approximate.</p>
 </section>
 
 <section class="block wrap">
@@ -16,7 +16,7 @@
   <div class="mapbox">
     <div id="map" role="region" aria-label="Map of SRCA project locations in the Solomon Islands"></div>
   </div>
-  <p class="source">Map data © OpenStreetMap contributors.</p>
+  <p class="source">Map data © OpenStreetMap contributors. Hold Shift and scroll to zoom.</p>
 
   <% if (display.list(locations).length > 0) { %>
     <h2 class="sec-title" style="margin-top:32px">Projects</h2>
