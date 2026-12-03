@@ -194,7 +194,7 @@ router.get('/donors/export.csv', requirePermission('donors:export'), async (req,
     const db = await dbp;
     const filters = crm.parseDonorFilters(req.query);
     const rows = await crm.exportDonors(db, filters);
-    const used = ['view', 'type', 'country', 'newsletter', 'giving'].filter((k) => filters[k] && !(k === 'view' && filters.view === 'all'));
+    const used = ['type', 'country', 'newsletter'].filter((k) => filters[k] && !(k === 'view' && filters.view === 'all'));
     await audit.record(db, req, {
       action: 'donor.exported', targetType: 'donor', targetId: null,
       message: `Exported ${rows.length} donors to CSV${filters.q ? ' (searched)' : ''}${used.length ? ` (filters: ${used.join(', ')})` : ''}`,
@@ -306,6 +306,17 @@ router.get('/donors/:id/edit', requirePermission('donors:write'), async (req, re
   } catch (err) { next(err); }
 });
 
+// Remove a donor from the CRM list. Soft: the row and gifts stay (lib/crm.js).
+router.post('/donors/:id/remove', requirePermission('donors:write'), async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    if (!dbp || !/^\d{1,9}$/.test(req.params.id)) return res.redirect(303, '/admin/donors');
+    const ok = await crm.removeDonor(await dbp, req, Number(req.params.id));
+    flash(req, ok ? 'Donor removed.' : 'That donor no longer exists.');
+    res.redirect(303, '/admin/donors');
+  } catch (err) { next(err); }
+});
+
 // Add or edit a donor; same pattern as contacts above.
 router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async (req, res, next) => {
   const editing = Boolean(req.params.id);
@@ -336,19 +347,64 @@ router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async
 });
 
 // ---------- Inquiries (from the Get involved form) ----------
+// The CRM board: one column per stage, cards show name and type. A card opens
+// a window (public/js/crm-board.js) that loads /inquiries/:id/card.
 router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   try {
-    const aiTriageAvailable = (await ai.availability()).ok;
     const filters = inquiries.parseFilters(req.query);
-    const data = await withDb((db) => inquiries.listInquiries(db, filters), {
-      inquiries: [], pager: list.pager(0, 1), counts: inquiries.emptyCounts(),
-      stats: { new: 0, overdue: 0, oldest: null, week: 0 },
-    });
+    const columns = await withDb((db) => inquiries.board(db, filters), inquiries.STATUSES.map((st) => ({ ...st, cards: [], total: 0 })));
+    if (!req.session.inquiryStatusToken) req.session.inquiryStatusToken = crypto.randomBytes(32).toString('hex');
     res.render('admin/inquiries', {
-      title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS, statuses: inquiries.STATUSES,
-      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiTriageAvailable, ...data, flash: takeFlash(req),
+      title: 'Inquiries', active: 'inquiries', filters, interests: inquiries.INTEREST_LABELS, columns,
+      methods: inquiries.CONTACT_METHODS, statuses: inquiries.STATUSES, token: req.session.inquiryStatusToken,
+      isAdmin: isAdmin(req), flash: takeFlash(req),
     });
+  } catch (err) { next(err); }
+});
+
+// Data for the card window: the inquiry and its contact log.
+router.get('/inquiries/:id/card', requirePermission('inquiries:read'), async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const dbp = getDb();
+    if (!dbp) return res.status(503).json({ error: 'The database is unavailable.' });
+    const data = await inquiries.detail(await dbp, req.params.id);
+    if (!data) return res.status(404).json({ error: 'This inquiry no longer exists.' });
+    const i = data.inquiry;
+    return res.json({
+      id: i.id, name: i.name, email: i.email, phone: i.phone, organization: i.organization, message: i.message,
+      type: i.interestLabel, date: i.date, status: i.status, statusLabel: i.statusLabel, newsletter: i.newsletter,
+      donorId: i.donorId, log: data.log,
+    });
+  } catch (err) { next(err); }
+});
+
+// Log a call or email. JSON from the card window; the session token is the CSRF check.
+router.post('/inquiries/:id/log', requirePermission('inquiries:write'), async (req, res, next) => {
+  try {
+    if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return res.status(403).json({ error: 'Your session has expired. Reload the page.' });
+    if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ error: 'Inquiry not found.' });
+    const { values, errors } = inquiries.validateContact(req.body);
+    if (errors.length) return res.status(400).json({ error: errors[0] });
+    const dbp = getDb();
+    if (!dbp) return res.status(503).json({ error: 'The database is unavailable.' });
+    if (!(await inquiries.addContact(await dbp, req, Number(req.params.id), values))) return res.status(404).json({ error: 'This inquiry no longer exists.' });
+    return res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// Admins convert a Contract signed inquiry into a donor record.
+router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (req, res, next) => {
+  try {
+    if (!isAdmin(req)) return res.status(403).json({ error: 'Only an admin can convert an inquiry to a donor.' });
+    if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return res.status(403).json({ error: 'Your session has expired. Reload the page.' });
+    if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ error: 'Inquiry not found.' });
+    const dbp = getDb();
+    if (!dbp) return res.status(503).json({ error: 'The database is unavailable.' });
+    const r = await inquiries.convertToDonor(await dbp, req, Number(req.params.id));
+    if (!r.ok) return res.status(r.reason === 'missing' ? 404 : 409).json({ error: r.reason === 'missing' ? 'This inquiry no longer exists.' : 'Move the inquiry to Contract signed first.' });
+    return res.json({ ok: true, donorId: r.donorId });
   } catch (err) { next(err); }
 });
 
@@ -464,7 +520,7 @@ router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async
     if (!dbp) return fail(503, 'The database is unavailable. Try again.');
     if (!(await inquiries.setStatus(await dbp, req, Number(id), status))) return fail(404, 'This inquiry no longer exists.');
     if (wantsJson) return res.json({ status });
-    res.redirect(303, status === 'closed' ? '/admin/inquiries' : `/admin/inquiries/${id}`);
+    res.redirect(303, status === 'not_interested' ? '/admin/inquiries' : `/admin/inquiries/${id}`);
   } catch (err) {
     if (wantsJson) return fail(500, 'Status could not be saved. Try again.');
     next(err);

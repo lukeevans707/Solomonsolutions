@@ -20,7 +20,7 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Status could not be saved. Try again.');
-      if (result.status === 'closed') {
+      if (result.status === 'not_interested') {
         window.location.assign('/admin/inquiries');
         return;
       }

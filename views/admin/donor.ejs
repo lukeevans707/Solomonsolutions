@@ -14,9 +14,6 @@
   </div>
   <%- include('_flash') %>
 
-  <% if (record.needsFollowUp) { %>
-    <div class="devnote" role="note" style="margin-bottom:16px"><span><b>Time to follow up.</b> <%= record.lastGift ? 'No gift since ' + display.date(record.lastGift) + ' (more than ' + followUpDays + ' days).' : 'No gift recorded yet.' %></span></div>
-  <% } %>
 
   <%- include('_stats', { stats: [
     { value: display.money(record.given, 'USD', '$0.00', 2), label: 'Given, all time' },

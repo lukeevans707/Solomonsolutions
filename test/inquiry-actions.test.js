@@ -32,7 +32,7 @@ test('status posts enforce permission and token, report failures, and close only
   t.mock.method(ai, 'availability', async () => available ? { ok: true } : { ok: false, reason: 'auth' });
   const sort = t.mock.method(triage, 'runTriage', async () => ({ ok: true }));
   const draft = t.mock.method(replies, 'draftWithAi', async () => ({ ok: true, needsStaff: [] }));
-  t.mock.method(inquiries, 'listInquiries', async () => ({ inquiries: [], pager: {}, counts: {}, stats: {} }));
+  t.mock.method(inquiries, 'board', async () => inquiries.STATUSES.map((st) => ({ ...st, cards: [], total: 0 })));
   const app = express();
   app.use(express.urlencoded({ extended: false }));
   app.use((req, res, next) => {
@@ -56,16 +56,15 @@ test('status posts enforce permission and token, report failures, and close only
   assert.deepEqual(await (await post('contacted')).json(), { status: 'contacted' });
   assert.deepEqual(await (await post('new')).json(), { status: 'new' });
   saved = false;
-  assert.equal((await post('closed')).status, 404);
+  assert.equal((await post('not_interested')).status, 404);
   saved = 'error';
-  assert.equal((await post('closed')).status, 500);
+  assert.equal((await post('not_interested')).status, 500);
   saved = true;
-  const closed = await fetch(base + '/admin/inquiries/1/status', { method: 'POST', redirect: 'manual', body: new URLSearchParams({ token: 'secret', status: 'closed' }) });
+  const closed = await fetch(base + '/admin/inquiries/1/status', { method: 'POST', redirect: 'manual', body: new URLSearchParams({ token: 'secret', status: 'not_interested' }) });
   assert.equal(closed.status, 303);
   assert.equal(closed.headers.get('location'), '/admin/inquiries');
   const list = await (await fetch(base + '/admin/inquiries')).json();
   assert.deepEqual(list.statuses, inquiries.STATUSES);
-  assert.equal(list.aiTriageAvailable, false);
   for (const endpoint of ['triage', 'reply/draft']) {
     const response = await fetch(base + '/admin/inquiries/1/' + endpoint, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ mode: 'ai' }) });
     assert.equal(response.status, 303);
@@ -73,7 +72,6 @@ test('status posts enforce permission and token, report failures, and close only
   assert.equal(sort.mock.callCount(), 0);
   assert.equal(draft.mock.callCount(), 0);
   available = true;
-  assert.equal((await (await fetch(base + '/admin/inquiries')).json()).aiTriageAvailable, true);
   for (const endpoint of ['triage', 'reply/draft']) {
     await fetch(base + '/admin/inquiries/1/' + endpoint, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ mode: 'ai' }) });
   }
@@ -82,8 +80,8 @@ test('status posts enforce permission and token, report failures, and close only
 });
 
 test('status enhancement updates actions and only navigates after a successful close', async () => {
-  const buttons = ['new', 'contacted', 'in_conversation', 'partner_donor', 'closed'].map((value) => ({ value, hidden: value === 'new', disabled: false, dataset: { label: { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }[value] } }));
-  const status = { textContent: 'New' };
+  const buttons = ['new', 'contacted', 'call_scheduled', 'nurture', 'contract_signed', 'not_interested'].map((value) => ({ value, hidden: value === 'new', disabled: false, dataset: { label: { new: 'Uncontacted', contacted: 'Contacted', call_scheduled: 'Call scheduled', nurture: 'Nurture', contract_signed: 'Contract signed', not_interested: 'Not interested' }[value] } }));
+  const status = { textContent: 'Uncontacted' };
   const message = { textContent: '' };
   let handler, result = { ok: true, status: 'contacted' }, destination;
   const form = { action: '/admin/inquiries/1/status', querySelectorAll: () => buttons, addEventListener: (_, fn) => { handler = fn; } };
@@ -105,8 +103,8 @@ test('status enhancement updates actions and only navigates after a successful c
   assert.equal(status.textContent, 'Contacted');
   result = { ok: true, status: 'new' };
   await submit(buttons[0]);
-  assert.equal(status.textContent, 'New');
-  result = { ok: true, status: 'closed' };
+  assert.equal(status.textContent, 'Uncontacted');
+  result = { ok: true, status: 'not_interested' };
   await submit(buttons[2]);
   assert.equal(destination, '/admin/inquiries');
 });

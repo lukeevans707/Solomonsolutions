@@ -73,7 +73,7 @@ CREATE TABLE Inquiry (
     InquiryIsSpam BOOLEAN,
     InquiryTriagedBy INTEGER,  -- foreign key added at the end of this file (Staff is created later)
     InquiryTriagedAt TIMESTAMPTZ,
-    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'contacted', 'in_conversation', 'partner_donor', 'closed')),
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'contacted', 'call_scheduled', 'nurture', 'contract_signed', 'not_interested')),
     CONSTRAINT inquiry_triage_ck CHECK (
       (InquiryAiStatus IS NULL OR InquiryAiStatus IN ('pending', 'done', 'failed', 'skipped'))
       AND (InquiryAiType IS NULL OR InquiryAiType IN ('donate', 'volunteer', 'partner', 'other'))
@@ -401,3 +401,18 @@ CREATE TRIGGER crmnote_append_only_trg BEFORE UPDATE OR DELETE ON CrmNote
     FOR EACH ROW EXECUTE FUNCTION crm_extras_append_only();
 CREATE TRIGGER crmcontact_append_only_trg BEFORE UPDATE OR DELETE ON CrmContact
     FOR EACH ROW EXECUTE FUNCTION crm_extras_append_only();
+
+-- CRM page (migration 031): converting inquiries to donors, the inquiry
+-- contact log, and removing donors from the CRM list.
+ALTER TABLE Inquiry ADD COLUMN IF NOT EXISTS InquiryDonorID INTEGER REFERENCES Donor(DonorID);
+ALTER TABLE Inquiry ADD COLUMN IF NOT EXISTS InquiryConvertedAt TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS InquiryContactLog (
+    ContactLogID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    InquiryID INTEGER NOT NULL REFERENCES Inquiry(InquiryID),
+    ContactMethod TEXT NOT NULL CHECK (ContactMethod IN ('call', 'email', 'other')),
+    ContactNote TEXT NOT NULL CHECK (length(ContactNote) BETWEEN 1 AND 2000),
+    ContactStaffEmail TEXT,
+    ContactAt TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS inquirycontactlog_inquiry_idx ON InquiryContactLog (InquiryID, ContactAt DESC);
+ALTER TABLE Donor ADD COLUMN IF NOT EXISTS DonorRemovedAt TIMESTAMPTZ;
