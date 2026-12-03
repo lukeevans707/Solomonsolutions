@@ -1,0 +1,258 @@
+{
+  "brand": "Solomon Rise & Care Association",
+  "note": "CMYK values are a naive conversion for proofing; match to the printer's profile before press.",
+  "colors": [
+    {
+      "key": "flag-blue",
+      "name": "Flag Blue",
+      "cssToken": "--blue",
+      "hex": "#0051BA",
+      "rgb": [
+        0,
+        81,
+        186
+      ],
+      "cmyk_approx": [
+        100,
+        56,
+        0,
+        27
+      ],
+      "role": "Ring, primary buttons, links, header"
+    },
+    {
+      "key": "navy",
+      "name": "Navy",
+      "cssToken": "--navy",
+      "hex": "#0B2A5B",
+      "rgb": [
+        11,
+        42,
+        91
+      ],
+      "cmyk_approx": [
+        88,
+        54,
+        0,
+        64
+      ],
+      "role": "Headings, 'Solomon' wordmark, text on yellow"
+    },
+    {
+      "key": "leaf-green",
+      "name": "Leaf Green",
+      "cssToken": "--green",
+      "hex": "#215B33",
+      "rgb": [
+        33,
+        91,
+        51
+      ],
+      "cmyk_approx": [
+        64,
+        0,
+        44,
+        64
+      ],
+      "role": "Leaf, 'Rise & Care' wordmark, success"
+    },
+    {
+      "key": "sun",
+      "name": "Sun Yellow",
+      "cssToken": "--sun",
+      "hex": "#FCD116",
+      "rgb": [
+        252,
+        209,
+        22
+      ],
+      "cmyk_approx": [
+        0,
+        17,
+        91,
+        1
+      ],
+      "role": "Accent, focus ring, badges. Never text on white"
+    },
+    {
+      "key": "ink",
+      "name": "Ink",
+      "cssToken": "--ink",
+      "hex": "#18202F",
+      "rgb": [
+        24,
+        32,
+        47
+      ],
+      "cmyk_approx": [
+        49,
+        32,
+        0,
+        82
+      ],
+      "role": "Body text"
+    },
+    {
+      "key": "mute",
+      "name": "Slate",
+      "cssToken": "--mute",
+      "hex": "#4A5468",
+      "rgb": [
+        74,
+        84,
+        104
+      ],
+      "cmyk_approx": [
+        29,
+        19,
+        0,
+        59
+      ],
+      "role": "Secondary text"
+    },
+    {
+      "key": "line",
+      "name": "Line",
+      "cssToken": "--line",
+      "hex": "#D8DEE9",
+      "rgb": [
+        216,
+        222,
+        233
+      ],
+      "cmyk_approx": [
+        7,
+        5,
+        0,
+        9
+      ],
+      "role": "Borders, dividers"
+    },
+    {
+      "key": "mist",
+      "name": "Mist",
+      "cssToken": "--mist",
+      "hex": "#EEF2F8",
+      "rgb": [
+        238,
+        242,
+        248
+      ],
+      "cmyk_approx": [
+        4,
+        2,
+        0,
+        3
+      ],
+      "role": "Panels, table stripes"
+    },
+    {
+      "key": "page",
+      "name": "Page",
+      "cssToken": "--page",
+      "hex": "#F7F9FC",
+      "rgb": [
+        247,
+        249,
+        252
+      ],
+      "cmyk_approx": [
+        2,
+        1,
+        0,
+        1
+      ],
+      "role": "Page background tint"
+    },
+    {
+      "key": "white",
+      "name": "White",
+      "cssToken": "#fff",
+      "hex": "#FFFFFF",
+      "rgb": [
+        255,
+        255,
+        255
+      ],
+      "cmyk_approx": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "Background, text on blue"
+    },
+    {
+      "key": "warn",
+      "name": "Warning",
+      "cssToken": "--warn",
+      "hex": "#8A4B00",
+      "rgb": [
+        138,
+        75,
+        0
+      ],
+      "cmyk_approx": [
+        0,
+        46,
+        100,
+        46
+      ],
+      "role": "Warning text"
+    },
+    {
+      "key": "warnbg",
+      "name": "Warning Tint",
+      "cssToken": "--warnbg",
+      "hex": "#FDF0D5",
+      "rgb": [
+        253,
+        240,
+        213
+      ],
+      "cmyk_approx": [
+        0,
+        5,
+        16,
+        1
+      ],
+      "role": "Warning background"
+    },
+    {
+      "key": "error",
+      "name": "Error",
+      "cssToken": "--error",
+      "hex": "#A3261B",
+      "rgb": [
+        163,
+        38,
+        27
+      ],
+      "cmyk_approx": [
+        0,
+        77,
+        83,
+        36
+      ],
+      "role": "Error text"
+    },
+    {
+      "key": "errorbg",
+      "name": "Error Tint",
+      "cssToken": "--errorbg",
+      "hex": "#FBE9E7",
+      "rgb": [
+        251,
+        233,
+        231
+      ],
+      "cmyk_approx": [
+        0,
+        7,
+        8,
+        2
+      ],
+      "role": "Error background"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "srca": {
+    "flag-blue": {
+      "value": "#0051BA",
+      "type": "color",
+      "description": "Ring, primary buttons, links, header"
+    },
+    "navy": {
+      "value": "#0B2A5B",
+      "type": "color",
+      "description": "Headings, 'Solomon' wordmark, text on yellow"
+    },
+    "leaf-green": {
+      "value": "#215B33",
+      "type": "color",
+      "description": "Leaf, 'Rise & Care' wordmark, success"
+    },
+    "sun": {
+      "value": "#FCD116",
+      "type": "color",
+      "description": "Accent, focus ring, badges. Never text on white"
+    },
+    "ink": {
+      "value": "#18202F",
+      "type": "color",
+      "description": "Body text"
+    },
+    "mute": {
+      "value": "#4A5468",
+      "type": "color",
+      "description": "Secondary text"
+    },
+    "line": {
+      "value": "#D8DEE9",
+      "type": "color",
+      "description": "Borders, dividers"
+    },
+    "mist": {
+      "value": "#EEF2F8",
+      "type": "color",
+      "description": "Panels, table stripes"
+    },
+    "page": {
+      "value": "#F7F9FC",
+      "type": "color",
+      "description": "Page background tint"
+    },
+    "white": {
+      "value": "#FFFFFF",
+      "type": "color",
+      "description": "Background, text on blue"
+    },
+    "warn": {
+      "value": "#8A4B00",
+      "type": "color",
+      "description": "Warning text"
+    },
+    "warnbg": {
+      "value": "#FDF0D5",
+      "type": "color",
+      "description": "Warning background"
+    },
+    "error": {
+      "value": "#A3261B",
+      "type": "color",
+      "description": "Error text"
+    },
+    "errorbg": {
+      "value": "#FBE9E7",
+      "type": "color",
+      "description": "Error background"
+    }
+  }
+}

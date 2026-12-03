@@ -1,0 +1,16 @@
+:root {
+  /* SRCA brand tokens: same names and values as public/css/site.css */
+  --blue: #0051ba;
+  --navy: #0b2a5b;
+  --green: #215b33;
+  --sun: #fcd116;
+  --ink: #18202f;
+  --mute: #4a5468;
+  --line: #d8dee9;
+  --mist: #eef2f8;
+  --page: #f7f9fc;
+  --warn: #8a4b00;
+  --warnbg: #fdf0d5;
+  --error: #a3261b;
+  --errorbg: #fbe9e7;
+}
