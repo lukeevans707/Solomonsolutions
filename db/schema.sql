@@ -128,6 +128,8 @@ CREATE TABLE FieldEntry (
     FieldEntryNotes TEXT,
     FieldEntryPhotoConsent BOOLEAN NOT NULL DEFAULT FALSE,
     FieldEntryPhotoConsentSignature TEXT,
+    FieldEntryConsentDate DATE,
+    FieldEntryIncludesChild BOOLEAN,
     FieldEntryReviewStatus TEXT,
     FieldEntryReceiptPath TEXT,
     FieldEntrySpendAmount NUMERIC(12, 2),
@@ -150,7 +152,9 @@ CREATE TABLE field_event (
     event_id UUID PRIMARY KEY,
     revision INTEGER NOT NULL CHECK (revision > 0),
     head_entry_id INTEGER REFERENCES FieldEntry(FieldEntryID),
-    conflicted BOOLEAN NOT NULL DEFAULT FALSE
+    conflicted BOOLEAN NOT NULL DEFAULT FALSE,
+    duplicate_review BOOLEAN NOT NULL DEFAULT FALSE,
+    duplicate_of UUID REFERENCES field_event(event_id)
 );
 ALTER TABLE FieldEntry ADD CONSTRAINT fieldentry_event_fk FOREIGN KEY (event_id) REFERENCES field_event(event_id);
 CREATE INDEX fieldentry_event_idx ON FieldEntry (event_id);
@@ -161,6 +165,17 @@ CREATE TABLE field_event_revision (
     fieldentryid INTEGER NOT NULL REFERENCES FieldEntry(FieldEntryID),
     PRIMARY KEY (event_id, revision)
 );
+CREATE TABLE field_event_duplicate (
+    duplicate_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    event_a UUID NOT NULL REFERENCES field_event(event_id),
+    event_b UUID NOT NULL REFERENCES field_event(event_id),
+    decision TEXT CHECK (decision IN ('duplicate', 'distinct')),
+    CHECK (event_a < event_b),
+    UNIQUE (event_a, event_b)
+);
+CREATE INDEX field_event_duplicate_pending_a_idx ON field_event_duplicate (event_a) WHERE decision IS NULL;
+CREATE INDEX field_event_duplicate_pending_b_idx ON field_event_duplicate (event_b) WHERE decision IS NULL;
+CREATE INDEX fieldentry_duplicate_match_idx ON fieldentry (fieldentrydate, fieldentrytype, lower(trim(fieldentrylocation)));
 CREATE UNIQUE INDEX fieldentry_clientid_uq ON FieldEntry (FieldEntryClientID);
 
 CREATE TABLE FieldEntryBeneficiary (

@@ -140,6 +140,8 @@ function validateEvent(raw) {
     storyConsent: bool(input.storyConsent),
     guardianConsent: bool(input.guardianConsent),
     consentBy: str(input.consentBy, 300),
+    consentDate: typeof input.consentDate === 'string' ? input.consentDate.trim() : '',
+    includesChild: input.includesChild == null ? null : (input.includesChild === 'yes' || bool(input.includesChild)),
     recordedAt: str(input.recordedAt, 40),
   };
 
@@ -190,6 +192,24 @@ function validateEvent(raw) {
     errors.push('Write the names of the people who gave consent.');
   }
 
+  const hasPhotoDetails = input.consentDate !== undefined || input.includesChild !== undefined;
+  if (input.photoCount !== undefined && (!Number.isInteger(input.photoCount) || input.photoCount < 0 || input.photoCount > MAX_PHOTOS)) {
+    errors.push(`Add at most ${MAX_PHOTOS} photos to one event.`);
+  }
+  if (hasPhotoDetails && input.includesChild != null && ![true, false, 'true', 'false', 'yes', 'no', '', 'on', '1'].includes(input.includesChild)) {
+    errors.push('Choose whether a child is shown.');
+  }
+  if (values.consentDate && (!DATE_RE.test(values.consentDate) || Number.isNaN(Date.parse(values.consentDate)) ||
+      new Date(values.consentDate).toISOString().slice(0, 10) !== values.consentDate ||
+      values.consentDate < '1900-01-01' || values.consentDate > new Intl.DateTimeFormat('en-CA', { timeZone: 'Pacific/Guadalcanal', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))) {
+    errors.push('Enter a valid date for photo consent.');
+  }
+  if (hasPhotoDetails && input.photoCount > 0) {
+    if (input.includesChild == null || input.includesChild === '') errors.push('Choose whether a child is shown.');
+    if (!values.photoConsent || !values.consentBy || !values.consentDate) errors.push('Record photo consent, who gave it and its date.');
+    if (values.includesChild && !values.guardianConsent) errors.push('Record a parent or guardian’s consent for a child.');
+  }
+
   if (values.recordedAt && Number.isNaN(Date.parse(values.recordedAt))) values.recordedAt = '';
 
   return { values, errors };
@@ -203,10 +223,36 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
     const existing = await trx('fieldentry').where('fieldentryclientid', v.clientId)
       .first('fieldentryid', 'event_id', 'submitted_conflict');
     if (existing) {
-      return { fieldEntryId: existing.fieldentryid, eventId: existing.event_id, duplicate: true, conflict: existing.submitted_conflict };
+      const group = await trx('field_event').where('event_id', existing.event_id).first('duplicate_review');
+      return { fieldEntryId: existing.fieldentryid, eventId: existing.event_id, duplicate: true, conflict: existing.submitted_conflict, duplicateReview: !!group?.duplicate_review };
     }
 
     const eventId = v.eventId || v.clientId;
+    let candidates = [];
+    if (!v.eventId && staffId && (v.site || v.contactIds.length)) {
+      await trx.raw("SELECT pg_advisory_xact_lock(hashtextextended(? || '|' || ?, 1))", [v.date, v.eventType]);
+      const matchesEvent = (query) => {
+        if (v.site) query.whereRaw('lower(trim(e.fieldentrylocation)) = lower(trim(?))', [v.site]);
+        if (v.contactIds.length) {
+          const participant = trx('fieldentrybeneficiary as eb').select(trx.raw('1'))
+            .whereColumn('eb.fieldentryid', 'e.fieldentryid')
+            .whereIn('eb.beneficiaryid', v.contactIds.map(Number));
+          if (v.site) query.orWhereExists(participant);
+          else query.whereExists(participant);
+        }
+      };
+      candidates = await trx('field_event as g').join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
+        .join('fieldentry as original', 'original.event_id', 'g.event_id').whereNull('original.base_revision')
+        .where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
+        .whereNot('original.staffid', staffId).whereNotNull('original.staffid').whereNull('g.duplicate_of')
+        .orderBy('g.event_id').forUpdate('g').select('g.event_id', 'g.head_entry_id');
+      if (candidates.length) {
+        candidates = await trx('field_event as g').join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
+          .whereIn('g.event_id', candidates.map((candidate) => candidate.event_id))
+          .where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
+          .whereNull('g.duplicate_of').select('g.event_id', 'g.head_entry_id');
+      }
+    }
     if (!v.eventId) {
       await trx('field_event').insert({ event_id: eventId, revision: 1 }).onConflict('event_id').ignore();
     }
@@ -245,7 +291,9 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       fieldentrystoryconsent: v.storyConsent,
       fieldentryguardianconsent: v.guardianConsent,
       fieldentryphotoconsentsignature: v.consentBy || null,
-      fieldentryreviewstatus: conflict ? 'conflict' : 'approved',
+      fieldentryconsentdate: v.consentDate || null,
+      fieldentryincludeschild: v.includesChild,
+      fieldentryreviewstatus: conflict ? 'conflict' : group.duplicate_of ? 'duplicate' : (group.duplicate_review || candidates.length) ? 'duplicate_review' : 'approved',
       fieldentryrecordedat: v.recordedAt || null,
     }).returning('fieldentryid');
     const fieldEntryId = inserted.fieldentryid;
@@ -282,99 +330,50 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       await trx('field_event').where('event_id', eventId).update({ head_entry_id: fieldEntryId, revision });
       await trx('field_event_revision').insert({ event_id: eventId, revision, fieldentryid: fieldEntryId });
     }
+    if (candidates.length) {
+      await trx('field_event').where('event_id', eventId).update({ duplicate_review: true });
+      for (const candidate of candidates) {
+        const [event_a, event_b] = [eventId, candidate.event_id].sort();
+        await trx('field_event_duplicate').insert({ event_a, event_b });
+        await trx('field_event').where('event_id', candidate.event_id).update({ duplicate_review: true });
+        await trx('fieldentry').where({ fieldentryid: candidate.head_entry_id, fieldentryreviewstatus: 'approved' }).update({ fieldentryreviewstatus: 'duplicate_review' });
+        await audit.record(trx, req, { action: 'field.duplicate.detected', targetType: 'fieldentry', targetId: fieldEntryId, message: `Possible duplicate of field entry ${candidate.head_entry_id}` });
+      }
+    }
     await audit.record(trx, req, {
-      action: conflict ? 'field.event_conflict' : 'field.event_approved',
+      action: conflict ? 'field.event_conflict' : (group.duplicate_review || candidates.length) ? 'field.event_review' : group.duplicate_of ? 'field.event_duplicate' : 'field.event_approved',
       targetType: 'fieldentry', targetId: fieldEntryId,
-      message: conflict ? 'Field event conflict stored' : 'Field event automatically approved',
+      message: conflict ? 'Field event conflict stored' : (group.duplicate_review || candidates.length) ? 'Field event awaiting duplicate review' : group.duplicate_of ? 'Field event marked duplicate' : 'Field event automatically approved',
     });
-    return { fieldEntryId, eventId, duplicate: false, conflict };
+    return { fieldEntryId, eventId, duplicate: false, conflict, duplicateReview: !!(group.duplicate_review || candidates.length) };
   });
 }
 
-/**
- * People for the phone to search offline. Only what the search needs: ID,
- * name and village (the address with any sample-data tag removed). Never
- * birthdates or phone numbers.
- */
+/** Names and IDs for offline search. */
 async function listContacts(db) {
   const rows = await db('beneficiary')
-    .select('beneficiaryid', 'beneficiaryfirstname', 'beneficiarylastname', 'beneficiaryaddress')
+    .select('beneficiaryid', 'beneficiaryfirstname', 'beneficiarylastname')
     .orderBy(['beneficiarylastname', 'beneficiaryfirstname']);
   return rows.map((r) => ({
     id: r.beneficiaryid,
     name: [r.beneficiaryfirstname, r.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed',
-    place: (r.beneficiaryaddress || '').replace(/\s*\[sample\]\s*$/, ''),
   }));
 }
 
-/** Download only the information needed to choose a shared event. */
-async function listEvents(db) {
-  return db.transaction(async (trx) => {
-    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const heads = await trx('field_event as g')
-      .join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
-      .where({ 'g.conflicted': false, 'e.fieldentryreviewstatus': 'approved' })
-      .select('g.event_id', 'g.revision', 'e.fieldentrytype', 'e.fieldentrylocation',
-        trx.raw("to_char(e.fieldentrydate, 'YYYY-MM-DD') as event_date"));
-    const conflicts = await trx('field_event').where('conflicted', true).pluck('event_id');
-    return {
-      events: heads.map((row) => ({
-        eventId: row.event_id, revision: row.revision,
-        summary: { eventType: row.fieldentrytype, date: row.event_date || '', site: row.fieldentrylocation || '' },
-      })),
-      conflictedEventIds: conflicts,
-    };
-  });
-}
-
-/** Download one selected head from a consistent snapshot. */
-async function getEvent(db, eventId) {
-  return db.transaction(async (trx) => {
-    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    const group = await trx('field_event').where('event_id', eventId).first();
-    if (!group) return null;
-    if (group.conflicted) {
-      const err = new Error('Event is conflicted');
-      err.status = 409;
-      throw err;
-    }
-    const entry = await trx('fieldentry').where({
-      fieldentryid: group.head_entry_id, fieldentryreviewstatus: 'approved',
-    }).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
-    if (!entry) return null;
-    const answers = await trx('fieldentrychecklistanswer').where('fieldentryid', entry.fieldentryid);
-    const people = await trx('fieldentrybeneficiary as eb')
-      .join('beneficiary as b', 'b.beneficiaryid', 'eb.beneficiaryid')
-      .where('eb.fieldentryid', entry.fieldentryid)
-      .select('b.beneficiaryid', 'b.beneficiaryfirstname', 'b.beneficiarylastname')
-      .orderBy('b.beneficiaryid');
-    const data = {
-      eventType: entry.fieldentrytype,
-      date: entry.event_date || '',
-      site: entry.fieldentrylocation || '',
-      contactIds: people.map((p) => String(p.beneficiaryid)),
-      contactNames: people.map((p) => [p.beneficiaryfirstname, p.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed'),
-      answers: Object.fromEntries(answers.map((a) => [a.checklistitemcode, a.checklistanswer])),
-      note: entry.fieldentrynotes || '',
-      lat: entry.fieldentrylatitude == null ? '' : String(entry.fieldentrylatitude),
-      lng: entry.fieldentrylongitude == null ? '' : String(entry.fieldentrylongitude),
-      photoConsent: entry.fieldentryphotoconsent,
-      storyConsent: entry.fieldentrystoryconsent,
-      guardianConsent: entry.fieldentryguardianconsent,
-      consentBy: entry.fieldentryphotoconsentsignature || '',
-      recordedAt: entry.fieldentryrecordedat ? new Date(entry.fieldentryrecordedat).toISOString() : '',
-    };
-    if (data.eventType === 'visit') {
-      data.checks = CHECKLISTS.filter((c) => c.items.some((item) => data.answers[item.code])).map((c) => c.key);
-    }
-    return { eventId: group.event_id, revision: group.revision, data };
-  });
-}
 
 /** Delayed photos may target any saved version. */
 async function findEntryByClientId(db, clientId) {
   if (!UUID_RE.test(clientId)) return null;
   return db('fieldentry').where('fieldentryclientid', clientId.toLowerCase()).first('fieldentryid');
+}
+
+/** Return only requested client IDs whose event still needs review. */
+async function unresolvedClientIds(db, clientIds) {
+  const rows = await db('fieldentry as e').join('field_event as g', 'g.event_id', 'e.event_id')
+    .whereIn('e.fieldentryclientid', clientIds)
+    .where((query) => query.where('g.conflicted', true).orWhere('g.duplicate_review', true))
+    .select('e.fieldentryclientid');
+  return rows.map((row) => row.fieldentryclientid);
 }
 
 /**
@@ -421,9 +420,8 @@ module.exports = {
   validateEvent,
   saveEvent,
   listContacts,
-  listEvents,
-  getEvent,
   findEntryByClientId,
+  unresolvedClientIds,
   sniffImage,
   savePhotoRecord,
 };

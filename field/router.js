@@ -66,6 +66,13 @@ router.get('/login', (req, res) => {
 // install and show the sign-in screen.
 router.use(auth.requireArea('field'));
 
+router.use((req, res, next) => {
+  if (req.method === 'GET' && ['/home', '/events/new', '/sync'].includes(req.path) && req.session.user.email) {
+    res.set('X-SRCA-Field-Account', String(req.session.user.email).trim().toLowerCase());
+  }
+  next();
+});
+
 // Old screens from before events and visits were merged. Bookmarks and
 // installed apps that still open them land on the new ones.
 router.get(['/contacts', '/contacts/:id'], (req, res) => res.redirect(301, '/field/home'));
@@ -167,32 +174,22 @@ api.post(['/events', '/visits'], async (req, res) => {
   }
 });
 
-api.get('/events', async (req, res) => {
+api.post('/conflicts/status', async (req, res) => {
+  const ids = req.body && req.body.clientIds;
+  if (!Array.isArray(ids) || ids.length > 100 || ids.some((id) => typeof id !== 'string' || !events.UUID_RE.test(id))) {
+    return res.status(400).json({ error: 'Invalid event IDs' });
+  }
   const dbp = getDb();
   if (!dbp) return res.status(503).json({ error: 'Database not connected' });
   try {
     res.set('Cache-Control', 'no-store');
-    res.json(await events.listEvents(await dbp));
+    res.json({ unresolved: await events.unresolvedClientIds(await dbp, ids) });
   } catch (err) {
-    console.error('Loading events for the phone failed:', err);
-    res.status(500).json({ error: 'Could not load events' });
+    console.error('Loading field review status failed:', err.message);
+    res.status(500).json({ error: 'Could not load review status' });
   }
 });
 
-api.get('/events/:eventId', async (req, res) => {
-  res.set('Cache-Control', 'no-store');
-  if (!events.UUID_RE.test(req.params.eventId)) return res.status(400).json({ error: 'Bad event ID' });
-  const dbp = getDb();
-  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
-  try {
-    const event = await events.getEvent(await dbp, req.params.eventId.toLowerCase());
-    if (!event) return res.status(404).json({ error: 'Event not found' });
-    res.json({ event });
-  } catch (err) {
-    if (!err.status) console.error('Loading a field event failed:', err);
-    res.status(err.status || 500).json({ error: err.status ? err.message : 'Could not load event' });
-  }
-});
 
 // People for the phone's offline search. Downloaded on Sync and kept on the
 // phone, so agents can find and add people with no signal.

@@ -136,7 +136,7 @@
   var results = document.getElementById('people-results');
   var chosenList = document.getElementById('people-chosen');
   var hint = document.getElementById('people-hint');
-  var chosen = []; // [{ id, name, place }] for people already in the database
+  var chosen = []; // [{ id, name }] for people already in the database
   var added = []; // [{ first, last }] for new people
 
   function peopleCount() { return chosen.length + added.length; }
@@ -157,7 +157,7 @@
       li.append(span, x);
       chosenList.appendChild(li);
     }
-    chosen.forEach(function (p, i) { chipFor(p.name, p.place, function () { chosen.splice(i, 1); }); });
+    chosen.forEach(function (p, i) { chipFor(p.name, '', function () { chosen.splice(i, 1); }); });
     added.forEach(function (p, i) { chipFor((p.first + ' ' + p.last).trim(), 'New', function () { added.splice(i, 1); }); });
   }
 
@@ -194,7 +194,6 @@
         var name = document.createElement('b');
         name.textContent = r.name;
         b.appendChild(name);
-        if (r.place) { var pl = document.createElement('span'); pl.textContent = r.place; b.appendChild(pl); }
         b.addEventListener('click', function () { pick(r); });
         li.appendChild(b);
         results.appendChild(li);
@@ -296,6 +295,7 @@
       li.append(img, size, btn);
       thumbs.appendChild(li);
     });
+    document.getElementById('photo-consent').hidden = photos.length === 0;
     photoInput.disabled = photos.length >= MAX_PHOTOS;
   }
 
@@ -346,9 +346,12 @@
       lat: fd.get('lat') || '',
       lng: fd.get('lng') || '',
       photoConsent: fd.get('photoConsent') === 'true',
-      storyConsent: fd.get('storyConsent') === 'true',
+      storyConsent: !!(base && base.storyConsent),
       guardianConsent: fd.get('guardianConsent') === 'true',
       consentBy: (fd.get('consentBy') || '').trim(),
+      consentDate: fd.get('consentDate') || '',
+      includesChild: fd.get('includesChild') || '',
+      photoCount: photos.length,
       recordedAt: base && base.recordedAt || new Date().toISOString(),
     };
     if (base && base.eventId) { data.eventId = base.eventId; data.baseRevision = base.baseRevision; }
@@ -369,6 +372,10 @@
     });
     if (left) errors.push('Answer every checklist question (' + left + ' left). Use "Not checked" if you couldn\'t see it.');
     if ((v.photoConsent || v.storyConsent || v.guardianConsent) && !v.consentBy) errors.push('Write the names of the people who gave consent.');
+    if (photos.length && (!v.photoConsent || !v.consentDate)) errors.push('Record photo consent and its date.');
+    if (photos.length && v.consentDate && (v.consentDate < '1900-01-01' || v.consentDate > today())) errors.push('Enter a valid photo consent date through today.');
+    if (photos.length && v.includesChild !== 'yes' && v.includesChild !== 'no') errors.push('Say whether a photo shows a child.');
+    if (photos.length && v.includesChild === 'yes' && !v.guardianConsent) errors.push('Record a parent or guardian’s consent for a child.');
     return errors;
   }
 
@@ -411,16 +418,18 @@
       });
   });
 
-  // Keep the original queue item or shared copy until a replacement is saved.
-  if (fixId || editId) {
+  // Keep the original queue item until a replacement is saved.
+  if (editId && !fixId) {
+    document.getElementById('save-btn').disabled = true;
+    showErrors(['Shared events cannot be edited on this phone.']);
+  } else if (fixId) {
     var saveButton = document.getElementById('save-btn');
     photoInput.disabled = true;
     saveButton.disabled = true;
-    (fixId ? SRCAOutbox.take(fixId) : SRCAOutbox.getEvent(editId)).then(function (item) {
-      if (!item || (fixId && item.sent)) throw new Error('missing');
+    SRCAOutbox.take(fixId).then(function (item) {
+      if (!item || item.sent || item.data.eventId) throw new Error('missing');
       var d = item.data;
       base = Object.assign({}, d);
-      if (editId) { base.eventId = item.eventId; base.baseRevision = item.revision; }
       if (fixId) clientIdInput.value = d.clientId;
       legacyChecks = d.checks || [];
       var eventType = d.eventType || (legacyChecks.length ? 'visit' : '');
@@ -438,16 +447,17 @@
         form.querySelector('.type-grid').appendChild(label);
         types = form.querySelectorAll('input[name="eventType"]');
       }
-      ['date', 'site', 'note', 'lat', 'lng', 'consentBy'].forEach(function (k) {
+      ['date', 'site', 'note', 'lat', 'lng', 'consentBy', 'consentDate'].forEach(function (k) {
         if (form.elements[k]) form.elements[k].value = d[k] == null ? '' : d[k];
       });
-      ['photoConsent', 'storyConsent', 'guardianConsent'].forEach(function (k) { form.elements[k].checked = !!d[k]; });
+      ['photoConsent', 'guardianConsent'].forEach(function (k) { form.elements[k].checked = !!d[k]; });
+      if (d.includesChild === 'yes' || d.includesChild === 'no') form.querySelector('input[name="includesChild"][value="' + d.includesChild + '"]').checked = true;
       types.forEach(function (t) { t.checked = t.value === eventType; });
       form.querySelectorAll('[data-checklist-for] input').forEach(function (r) {
         r.checked = d.answers && d.answers[r.name.slice(2)] === r.value;
       });
       (d.contactIds || []).forEach(function (id, i) {
-        chosen.push({ id: id, name: (d.contactNames && d.contactNames[i]) || 'Person #' + id, place: '' });
+        chosen.push({ id: id, name: (d.contactNames && d.contactNames[i]) || 'Person #' + id });
       });
       added = (d.newContacts || []).map(function (p) { return typeof p === 'string' ? { first: p, last: '' } : p; });
       (item.photos || []).forEach(function (p) { if (p.blob) addPhoto(p.blob, p.id); });
@@ -456,9 +466,9 @@
       renderChosen();
       showChecklist();
       if (fixId) showErrors(item.errors || []);
-      document.getElementById('event-heading').textContent = editId ? 'Edit shared event' : 'Fix event';
+      document.getElementById('event-heading').textContent = 'Fix event';
       var info = document.getElementById('edit-info');
-      info.textContent = editId ? 'Editing the copy saved on this phone. Another update may need staff review.' : 'The original stays on this phone until you save your changes.';
+      info.textContent = 'The original stays on this phone until you save your changes.';
       info.hidden = false;
       saveButton.disabled = false;
     }).catch(function () {

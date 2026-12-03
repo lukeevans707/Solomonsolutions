@@ -37,7 +37,7 @@
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise(function (resolve, reject) {
-        var req = indexedDB.open(DB_NAME, 4);
+        var req = indexedDB.open(DB_NAME, 5);
         req.onupgradeneeded = function (event) {
           if (event.oldVersion < 1) req.result.createObjectStore(STORE, { keyPath: 'clientId' });
           // Existing queues keep all of their unsent events through every upgrade.
@@ -47,6 +47,16 @@
             req.result.createObjectStore(META, { keyPath: 'key' });
           }
           if (event.oldVersion < 4) req.result.createObjectStore(EVENTS, { keyPath: 'eventId' });
+          if (event.oldVersion < 5) {
+            req.transaction.objectStore(EVENTS).clear();
+            var contacts = req.transaction.objectStore(CONTACTS).openCursor();
+            contacts.onsuccess = function () {
+              var cursor = contacts.result;
+              if (!cursor) return;
+              cursor.update({ id: cursor.value.id, name: cursor.value.name });
+              cursor.continue();
+            };
+          }
         };
         req.onsuccess = function () {
           var db = req.result;
@@ -176,7 +186,7 @@
         if (!res.ok) throw new Error('Server ' + res.status);
         return res.json().then(function (body) {
           entry.sent = true;
-          entry.conflict = !!body.conflict;
+          entry.conflict = !!(body.conflict || body.duplicateReview);
           if (body.eventId) entry.eventId = body.eventId;
           return saveProgress(entry);
         });
@@ -262,7 +272,7 @@
     return withTransaction([CONTACTS, META], 'readwrite', function (tx) {
       var store = tx.objectStore(CONTACTS);
       store.clear();
-      (list || []).forEach(function (c) { store.put(c); });
+      (list || []).forEach(function (c) { store.put({ id: c.id, name: c.name }); });
       tx.objectStore(META).put({ key: 'contactsAt', value: at || new Date().toISOString() });
     });
   }
@@ -270,13 +280,13 @@
     return withTransaction([CONTACTS], 'readonly', function (tx) { return tx.objectStore(CONTACTS).getAll(); })
       .then(function (rows) { return rows || []; });
   }
-  /** Search by any part of the name or village. Works with no signal. */
+  /** Search by any part of the name. Works with no signal. */
   function searchContacts(q, limit) {
     var words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
     return allContacts().then(function (rows) {
       if (!words.length) return [];
       return rows.filter(function (c) {
-        var hay = (c.name + ' ' + (c.place || '')).toLowerCase();
+        var hay = c.name.toLowerCase();
         return words.every(function (w) { return hay.indexOf(w) !== -1; });
       }).slice(0, limit || 8);
     });
@@ -290,53 +300,41 @@
       return saveContacts(body.contacts, body.at).then(function () { return body.contacts.length; });
     });
   }
-
-  function allEvents() {
-    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).getAll(); });
-  }
-  function getEvent(eventId) {
-    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).get(eventId); });
-  }
-  function downloadEvents() {
-    return fetch('/field/api/events', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
-      if (res.status === 401) throw { signin: true };
-      if (!res.ok) throw new Error('Events ' + res.status);
-      return res.json();
-    }).then(function (body) {
-      if (!Array.isArray(body.events)) throw new Error('Invalid events');
-      if (!Array.isArray(body.conflictedEventIds)) throw new Error('Invalid conflicts');
-      if (body.events.some(function (event) {
-        return !event || typeof event.eventId !== 'string' || !Number.isSafeInteger(event.revision) ||
-          event.revision < 1 || !event.summary || typeof event.summary !== 'object';
-      })) throw new Error('Invalid event');
-      return withTransaction([RECEIPTS], 'readwrite', function (tx) {
-        var receipts = tx.objectStore(RECEIPTS);
-        var resolved = new Set(body.events.map(function (event) { return event.eventId; }));
-        var allReceipts = receipts.getAll();
-        allReceipts.onsuccess = function () {
-          allReceipts.result.forEach(function (receipt) {
-            if (receipt.conflict && resolved.has(receipt.eventId)) receipts.delete(receipt.clientId);
+  function clearResolvedConflicts() {
+    return conflicts().then(function (rows) {
+      var ids = rows.map(function (row) { return row.clientId; }).filter(function (id) {
+        return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+      });
+      function next() {
+        var batch = ids.splice(0, 100);
+        if (!batch.length) return Promise.resolve();
+        return fetch('/field/api/conflicts/status', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientIds: batch }),
+        }).then(function (res) {
+          if (res.status === 401) throw { signin: true };
+          if (!res.ok) throw new Error('Conflict status ' + res.status);
+          return res.json();
+        }).then(function (body) {
+          if (!body || !Array.isArray(body.unresolved) || body.unresolved.some(function (id) { return batch.indexOf(id) === -1; })) {
+            throw new Error('Invalid conflict status');
+          }
+          var unresolved = new Set(body.unresolved);
+          return withTransaction([RECEIPTS], 'readwrite', function (tx) {
+            var store = tx.objectStore(RECEIPTS);
+            batch.forEach(function (id) {
+              if (unresolved.has(id)) return;
+              var current = store.get(id);
+              current.onsuccess = function () { if (current.result && current.result.conflict) store.delete(id); };
+            });
           });
-        };
-      }).then(function () { return body.events; });
+        }).then(next);
+      }
+      return next();
     });
   }
 
-  function downloadEvent(eventId) {
-    return fetch('/field/api/events/' + encodeURIComponent(eventId), { credentials: 'same-origin', cache: 'no-store' })
-      .then(function (res) {
-        if (res.status === 401) throw { signin: true };
-        if (!res.ok) throw new Error('Event ' + res.status);
-        return res.json();
-      }).then(function (body) {
-        var event = body.event;
-        if (!event || event.eventId !== eventId || !Number.isSafeInteger(event.revision) ||
-            event.revision < 1 || !event.data || typeof event.data !== 'object') throw new Error('Invalid event');
-        return withTransaction([EVENTS], 'readwrite', function (tx) {
-          tx.objectStore(EVENTS).put(event);
-        }).then(function () { return event; });
-      });
-  }
+
 
   /**
    * The Sync button: upload everything waiting, then download people for
@@ -352,13 +350,10 @@
           if (err && err.signin) up.signin = true;
           up.contactsFailed = true;
         }),
-        downloadEvents().then(function (events) { up.events = events; }, function (err) {
-          if (err && err.signin) up.signin = true;
-          up.eventsFailed = true;
-        }),
+        clearResolvedConflicts().catch(function (err) { if (err && err.signin) up.signin = true; }),
       ]).then(function () { return up; });
     }).then(function (r) {
-      if (r.ok && !r.signin && !r.contactsFailed && !r.eventsFailed) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
+      if (r.ok && !r.signin && !r.contactsFailed) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
       return r;
     });
   }
@@ -366,7 +361,6 @@
   root.SRCAOutbox = {
     newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, conflicts: conflicts, notify: notify,
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
-    allEvents: allEvents, getEvent: getEvent, downloadEvent: downloadEvent,
     getMeta: getMeta, setMeta: setMeta,
   };
 })(self);

@@ -5,6 +5,8 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const knex = require('knex');
 const photos = require('../lib/photos');
+const ejs = require('ejs');
+const display = require('../lib/display');
 const { multipart } = require('../routes/photos');
 
 const valid = { alt_text: 'A water tank', consent_name: 'Person', consent_date: '2025-01-02', includes_child: 'no', confirm: 'yes' };
@@ -14,6 +16,20 @@ test('photo consent requires a real date, named consent, explicit child answer a
     assert.ok(photos.reviewValues({ ...valid, ...change }).errors.length);
   }
   assert.deepEqual(photos.reviewValues({ ...valid, includes_child: 'yes', guardian_name: 'Guardian', guardian_consent_date: '2025-01-03' }).errors, []);
+});
+
+test('photo review shows recorded field consent date and child status', async () => {
+  const render = (field) => ejs.renderFile(join(__dirname, '../views/admin/photo-detail.ejs'), {
+    title: 'Review photo', assetVersion: 'test', picker: true, usable: false, errors: [], values: {},
+    photo: { id: randomUUID(), status: 'pending' }, field, display, csrfToken: 'test',
+    today: '2025-01-02', dateValue: photos.dateValue,
+  });
+  const recorded = await render({ fieldentryconsentdate: '2025-01-02', fieldentryincludeschild: true });
+  assert.match(recorded, /<dt>Consent date<\/dt><dd>2 Jan 2025<\/dd>/);
+  assert.match(recorded, /<dt>Child shown<\/dt><dd>Yes<\/dd>/);
+  const legacy = await render({ fieldentryconsentdate: null, fieldentryincludeschild: null });
+  assert.match(legacy, /<dt>Consent date<\/dt><dd>Not recorded<\/dd>/);
+  assert.match(legacy, /<dt>Child shown<\/dt><dd>Not recorded<\/dd>/);
 });
 
 test('photo consent dates use Honiara today and reject dates before 1900', (t) => {

@@ -10,7 +10,11 @@ button, input, select, textarea { font: inherit; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wrap { padding-left: 16px; padding-right: 16px; max-width: 960px; margin: 0 auto; }
-.stripe { height: 6px; background: linear-gradient(100deg, var(--blue) 0 46%, var(--sun) 46% 48.5%, var(--green) 48.5% 100%); }
+.stripe { display: none; }
+
+.pin-lock { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--mist); }
+.pin-card { width: min(100%, 420px); display: grid; gap: 18px; padding: 24px; border-radius: 14px; background: #fff; }
+.pin-card input { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid #8a94a8; border-radius: 10px; }
 
 .top { background: var(--navy); color: #fff; }
 .top .wrap { display: flex; align-items: center; gap: 16px; min-height: 60px; }

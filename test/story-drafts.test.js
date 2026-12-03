@@ -6,6 +6,7 @@ const stories = require('../lib/stories');
 const photos = require('../lib/photos');
 const audit = require('../lib/audit');
 const ai = require('../lib/ai');
+const storyAssist = require('../lib/story-assist');
 
 function appFor(t) {
   const routePath = require.resolve('../routes/admin');
@@ -50,16 +51,22 @@ test('manual drafts save incomplete input privately, preserve photos, and cannot
   assert.equal((await request('/editor', { action: 'draft' }, 'viewer')).status, 403);
   assert.equal((await request('/editor', { action: 'draft' })).status, 302);
   assert.equal(rows.get(1).status, 'draft');
+  Object.assign(rows.get(1), { consentName: 'Earlier contributor', consentDate: '2020-01-01', child: 'yes', guardianName: 'Parent', guardianDate: '2020-01-02', consentConfirmed: 'yes' });
   assert.equal((await request('/editor/1', { action: 'draft', title: 'Part', child: 'yes', photoId })).status, 302);
   const edit = await (await request('/editor/1/edit')).json();
   assert.equal(edit.post.title, 'Part');
   assert.equal(edit.post.photoId, photoId);
   assert.equal(edit.post.child, 'yes');
+  assert.equal(edit.post.consentName, 'Earlier contributor');
+  assert.equal(edit.post.guardianName, 'Parent');
   assert.equal((await request('/editor/1', { action: 'publish', title: 'Part' })).status, 400);
   assert.equal(rows.get(1).status, 'draft');
-  const valid = { action: 'publish', title: 'Story', pillar: 'Education', summary: 'Summary', body: 'Body', consentName: 'Person', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes' };
+  const valid = { action: 'confirm', title: 'Story', pillar: 'Education', summary: 'Summary', body: 'Body', consentName: 'Person', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes' };
+  assert.equal((await request('/editor/1', { ...valid, action: 'publish' })).status, 200);
+  assert.equal(rows.get(1).status, 'draft');
   assert.equal((await request('/editor/1', { ...valid, photoId })).status, 400);
   assert.equal((await request('/editor/1', { ...valid, consentConfirmed: '' })).status, 400);
+  assert.equal((await request('/editor/1', { ...valid, child: 'yes' })).status, 400);
   assert.equal((await request('/editor/1', valid)).status, 302);
   assert.equal(rows.get(1).status, 'published');
   assert.equal((await request('/editor/1', { action: 'draft', title: 'Oops' })).status, 409);
@@ -67,6 +74,26 @@ test('manual drafts save incomplete input privately, preserve photos, and cannot
   assert.equal((await request('/editor/1', { ...valid, title: 'Edited' })).status, 302);
   assert.equal(rows.get(1).title, 'Edited');
   assert.deepEqual(events, ['story.save_draft', 'story.save_draft', 'story.publish', 'story.publish']);
+});
+
+test('AI publication requires human review on both steps', async (t) => {
+  const db = { transaction: (fn) => fn(db) };
+  let published = false;
+  t.mock.method(database, 'getDb', async () => db);
+  t.mock.method(storyAssist, 'getDraft', async () => ({ id: 7, status: 'draft' }));
+  t.mock.method(storyAssist, 'warningsFor', () => ({ numbers: [], names: [] }));
+  t.mock.method(storyAssist, 'markPublished', async () => true);
+  t.mock.method(stories, 'publish', async () => { published = true; return 1; });
+  t.mock.method(audit, 'record', async () => {});
+  const request = appFor(t);
+  const form = { draftId: '7', title: 'Story', pillar: 'Education', summary: 'Summary', body: 'Body', consentName: 'Person', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes' };
+  assert.equal((await request('/editor', { ...form, action: 'publish' })).status, 400);
+  assert.equal((await request('/editor', { ...form, action: 'confirm' })).status, 400);
+  assert.equal(published, false);
+  const confirmation = await request('/editor', { ...form, action: 'publish', aiChecked: 'yes' });
+  assert.equal((await confirmation.json()).view, 'admin/editor-story-publish');
+  assert.equal((await request('/editor', { ...form, action: 'confirm', aiChecked: 'yes' })).status, 302);
+  assert.equal(published, true);
 });
 
 test('unavailable AI cannot be opened or used to generate', async (t) => {

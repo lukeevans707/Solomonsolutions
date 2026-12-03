@@ -21,7 +21,14 @@ test('sample cleanup removes isolated graphs but preserves graphs linked to real
     const photoGroup = sampleId(5);
     const peopleGroup = sampleId(6);
     const realGroup = randomUUID();
-    await db('field_event').insert([protectedGroup, removedGroup, revisionGroup, realGroup, photoGroup, peopleGroup].map((event_id) => ({ event_id, revision: 1 })));
+    const pairProtected = sampleId(7);
+    const pointerProtected = sampleId(8);
+    const pairRemovedA = sampleId(9);
+    const pairRemovedB = sampleId(10);
+    await db('field_event').insert([protectedGroup, removedGroup, revisionGroup, realGroup, photoGroup, peopleGroup, pairProtected, pointerProtected, pairRemovedA, pairRemovedB].map((event_id) => ({ event_id, revision: 1 })));
+    await db('field_event').where('event_id', pointerProtected).update({ duplicate_of: realGroup });
+    const pair = (a, b) => { const [event_a, event_b] = [a, b].sort(); return { event_a, event_b }; };
+    await db('field_event_duplicate').insert([pair(pairProtected, realGroup), pair(pairRemovedA, pairRemovedB)]);
     async function entry(clientId, eventId, baseEntryId = null) {
       const [row] = await db('fieldentry').insert({
         fieldentryclientid: clientId, event_id: eventId, base_entry_id: baseEntryId,
@@ -64,7 +71,9 @@ test('sample cleanup removes isolated graphs but preserves graphs linked to real
     await db.transaction((trx) => trx.raw(cleanup));
     await db.transaction((trx) => trx.raw(cleanup));
     assert.deepEqual((await db('fieldentry').select('fieldentryid').orderBy('fieldentryid')).map((r) => r.fieldentryid), [sample, realDescendant, referenced, real, photographed, withRealPerson]);
-    assert.deepEqual(new Set(await db('field_event').pluck('event_id')), new Set([protectedGroup, revisionGroup, realGroup, photoGroup, peopleGroup]));
+    assert.deepEqual(new Set(await db('field_event').pluck('event_id')), new Set([protectedGroup, revisionGroup, realGroup, photoGroup, peopleGroup, pairProtected, pointerProtected]));
+    assert.equal((await db('field_event_duplicate').select()).length, 1);
+    assert.equal((await db('field_event').where('event_id', pointerProtected).first()).duplicate_of, realGroup);
     assert.deepEqual(new Set(await db('photo').pluck('fieldentryphotospath')), new Set(['protected-photo', 'late-photo']));
     assert.equal(await db('fieldentrybeneficiary').count('* as n').first().then((r) => Number(r.n)), 3);
     assert.ok(await db('beneficiary').where('beneficiaryid', person.beneficiaryid).first());

@@ -92,7 +92,7 @@ Try each one out loud first, then check the answer. Questions are mixed across f
 *A: `stories` holds only published stories and every row needs consent details. A draft has none yet and must never be public. A draft becomes a story only when a person publishes.*
 
 **Q11 (timed, 45 seconds).** Walk through what happens from "Draft with AI" to a story on the public site.
-*A: Editor enters notes and ticks the private-details box, checks run, Claude returns headline/summary/body/missing, a draft is saved (not public), the review page shows warnings, the editor opens it in the story editor, edits, records consent, ticks "I checked every fact", publishes, the draft is linked to the story, and the audit log records it.*
+*A: Editor enters notes and ticks the private-details box, checks run, Claude returns headline/summary/body/missing, a draft is saved (not public), the review page shows warnings, and the editor opens and edits it. The editor confirms they checked every fact and records consent at the publish step. The draft is linked to the story, and the audit log records publication.*
 
 **Q12.** Why does `lib/ai.js` return `{ ok: false, reason }` instead of throwing?
 *A: So no AI problem can crash a page or block a visitor. Each feature decides what to do (fall back to manual), and the reason is a short code that never contains message content.*

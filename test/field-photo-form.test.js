@@ -18,6 +18,9 @@ test('event cannot save while selected photos are being processed', async () => 
   let image;
   let encode;
   let saved = false;
+  const values = { date: '2025-01-02', photoConsent: 'true', consentBy: 'Person', consentDate: '2025-01-02', includesChild: 'yes' };
+  const type = { value: 'home_checkin', getAttribute: () => '', parentNode: { textContent: 'Home check-in' } };
+  form.querySelector = (selector) => selector === 'input[name="eventType"]:checked' ? type : null;
   const outbox = { newId: () => 'id', allContacts: async () => [], add: () => { saved = true; return Promise.resolve(); } };
   const document = {
     getElementById: get,
@@ -30,6 +33,7 @@ test('event cannot save while selected photos are being processed', async () => 
   const context = {
     window, document, navigator: { onLine: false }, SRCAOutbox: outbox,
     location: { search: '', assign() {} }, URLSearchParams, Date, Promise, Blob,
+    FormData: function () { this.get = (key) => values[key] || null; },
     URL: { createObjectURL: () => 'blob:photo', revokeObjectURL() {} },
     Image: function () { image = this; this.naturalWidth = 100; this.naturalHeight = 100; },
     setTimeout, clearTimeout,
@@ -46,4 +50,13 @@ test('event cannot save while selected photos are being processed', async () => 
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(get('save-btn').disabled, false);
   assert.equal(get('photos').disabled, false);
+  form.listeners.submit({ preventDefault() {} });
+  assert.equal(saved, false, 'child photo requires guardian consent');
+  values.guardianConsent = 'true';
+  values.consentDate = '';
+  form.listeners.submit({ preventDefault() {} });
+  assert.equal(saved, false, 'photo consent requires a date');
+  values.consentDate = '2025-01-02';
+  form.listeners.submit({ preventDefault() {} });
+  assert.equal(saved, true);
 });

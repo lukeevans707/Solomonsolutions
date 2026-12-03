@@ -27,7 +27,7 @@ test('story publication rejects unusable photos and retains entered values', asy
   const server = app.listen(0);
   t.after(() => server.close());
   const url = `http://127.0.0.1:${server.address().port}/admin/editor`;
-  const form = { title: 'A story', pillar: 'Education', summary: 'A summary', body: 'The story', consentName: 'Contributor', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes', photoId: 'unapproved' };
+  const form = { action: 'confirm', title: 'A story', pillar: 'Education', summary: 'A summary', body: 'The story', consentName: 'Contributor', consentDate: '2020-01-01', child: 'no', consentConfirmed: 'yes', photoId: 'unapproved' };
   const submit = (data) => fetch(url, { method: 'POST', body: new URLSearchParams(data), redirect: 'manual' });
   let response = await submit(form);
   assert.equal(response.status, 400);
