@@ -203,3 +203,14 @@ test('shared event downloads keep the previous copy when fetch fails', async () 
   assert.equal(event.revision, 2);
   assert.equal((await api.getEvent(old.eventId)).data.note, 'Updated');
 });
+
+test('sync metadata remains readable after saving', async () => {
+  const { api } = offlineClient(async (url) => {
+    if (url === '/field/api/contacts') return response({ contacts: [], at: '2025-12-03T00:00:00.000Z' });
+    throw new Error('Unexpected request: ' + url);
+  });
+  await api.setMeta('lastSync', '2025-12-03T01:00:00.000Z');
+  await api.downloadContacts();
+  assert.equal(await api.getMeta('lastSync'), '2025-12-03T01:00:00.000Z');
+  assert.equal(await api.getMeta('contactsAt'), '2025-12-03T00:00:00.000Z');
+});

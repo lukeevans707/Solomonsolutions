@@ -402,5 +402,6 @@
     newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, conflicts: conflicts, notify: notify,
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
     allEvents: allEvents, getEvent: getEvent, downloadEvent: downloadEvent,
+    getMeta: getMeta, setMeta: setMeta,
   };
 })(self);
