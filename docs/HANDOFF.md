@@ -1,0 +1,227 @@
+# SRCA system handoff
+
+**For:** Solomon Rise & Care Association (SRCA), Honiara, Solomon Islands
+**From:** INTEX Fall 2026, team 02-03 (Jeremy, Daniel, Luke, Marshall)
+**Date:** 3 December 2026
+**Live site:** <https://solomonrise.2-03.is404.net/>
+**Code:** <https://github.com/lukeevans707/Solomonsolutions>
+
+This document explains what we built for SRCA, how it runs, how to keep it running, and what is still unfinished. Where we could not confirm something, it says **Unverified** or **Decision needed**.
+
+---
+
+## 1. What the system is
+
+One web application with three parts:
+
+| Part | Who uses it | Address | What it does |
+|---|---|---|---|
+| Public website | Donors, funders, partners, the public | `/`, `/about/<pillar>`, `/stories`, `/impact`, `/impact-map`, `/get-involved`, `/privacy`, `/cookies` | Explains SRCA's mission and three pillars (education, basic needs, job creation), shows results and stories, and takes inquiries through a contact form. |
+| Staff portal | SRCA office staff | `/admin` (sign in from the "Staff login" link in the footer) | Contacts (beneficiaries), donors and gifts, inquiries inbox, stories, website text and photo editing, photo library with consent, staff access, audit log. |
+| Field app | SRCA field officers | `/field` | An installable phone app (PWA) for recording visits and events with checklists, GPS, notes and photos. It works with no signal and uploads when the phone is back online. |
+
+Design limits we built for: pages under 1 MB on first load, usable on a low-cost Android phone on slow 3G, and WCAG 2.2 AA accessibility.
+
+---
+
+## 2. Architecture
+
+```
+ Visitors / staff / field phones
+            │ HTTPS
+            ▼
+ Application Load Balancer (2 availability zones, HTTPS certificate from ACM)
+            │
+            ▼
+ Elastic Beanstalk: Node.js app (Express + EJS), 1–2 EC2 servers in public subnets
+     │                 │                      │
+     ▼                 ▼                      ▼
+ RDS PostgreSQL 17   S3 bucket (photos)    Secrets Manager (DB password, API keys)
+ (private subnets,
+  no internet route)
+```
+
+All AWS resources are defined in one CloudFormation template, [`infra/srca-stack.yaml`](../infra/srca-stack.yaml), stack name `srca`, in **Asia Pacific (Sydney), `ap-southeast-2`**, the AWS region closest to Honiara. See [`infra/README.md`](../infra/README.md) for every resource and why it is set up that way.
+
+| Piece | Technology | Notes |
+|---|---|---|
+| Web server | Node.js (22 on AWS, 20+ locally), Express 4, EJS templates | One app, `server.js`, serves all three parts. |
+| Database access | Knex + `pg` | Shared connection in `lib/db.js`. |
+| Database | Amazon RDS PostgreSQL 17, `db.t4g.micro`, encrypted | Single availability zone. Daily backups kept 7 days. |
+| Hosting | AWS Elastic Beanstalk, `t3.micro`, 1 server, scales to 2 above 70% CPU | Rolling deploys start the new server before stopping the old one. |
+| Network | VPC `10.20.0.0/16` (the brief forbids `10.10.0.0/16`) | Public subnets `10.20.0.0/24`, `10.20.1.0/24`; private DB subnets `10.20.10.0/24`, `10.20.11.0/24`. No NAT gateway. No SSH; use Session Manager. |
+| Photo storage | Amazon S3 | Private, encrypted, versioned. Kept even if the stack is deleted. |
+| Secrets | AWS Secrets Manager: `srca-0203/app` (API keys, session secret) and the generated DB secret | The app receives only the secret ARNs. |
+| Domain and HTTPS | `solomonrise.2-03.is404.net` with an ACM certificate | This domain belongs to the BYU course. See section 8. |
+| Sign-in | Google OAuth (`google-auth-library`) | The `StaffAccount` table decides who gets in and with which role. |
+| AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
+| Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
+| Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |
+| Email | Amazon SES (`lib/notify.js`) | **Not turned on.** No email is sent until `SES_FROM_EMAIL` is set and SES is enabled. |
+| Monitoring | CloudWatch logs (14 days), enhanced health, two RDS alarms (CPU, storage) | Alerts go to the `AlertEmail` stack parameter. |
+
+---
+
+## 3. Running it on a computer
+
+Requirements: Node.js 20 or newer, npm, and (optional) PostgreSQL.
+
+```bash
+git clone https://github.com/lukeevans707/Solomonsolutions
+cd Solomonsolutions
+npm install
+cp .env.example .env        # then fill in values; .env is never committed
+npm run db:migrate          # only if DATABASE_URL is set
+npm run dev                 # http://localhost:3000
+```
+
+- Without a database the site still runs; pages that need data show a development note.
+- `bash scripts/set-google-env.sh` saves Google sign-in keys to `.env` without showing the secret on screen.
+- Put your own email in `ADMIN_EMAILS` to sign in as the first admin locally.
+- Leave `ANTHROPIC_API_KEY` empty and the AI features switch themselves off.
+- **Sample data:** `npm run sample:load` fills the database with made-up, tagged rows for demos; `npm run sample:remove` deletes exactly those rows. **Run `sample:remove` on production before SRCA enters real data.**
+- **Tests:** there is no `npm test` script. Run `node --test` from the repo root. Tests named `*-postgres.test.js` skip unless `TEST_DATABASE_URL` points at a throwaway database.
+
+---
+
+## 4. Deploying changes
+
+1. Make changes on a branch (`feature/...`, `fix/...`), never directly on `main`.
+2. Open a pull request on GitHub and merge it.
+3. Merging to `main` runs [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml). It builds a zip and deploys it to the Beanstalk environment `srca-0203` (application `srca-0203-app`). It signs in to AWS with a role (`AWS_DEPLOY_ROLE_ARN` repository secret), so no AWS keys are stored in GitHub.
+4. Check the site, and `/healthz` should return `ok`.
+
+Manual fallback: `git archive -o srca-app.zip HEAD`, then **Elastic Beanstalk > srca-0203 > Upload and deploy**.
+
+### Database changes (migrations)
+
+- Each schema change is a numbered SQL file in `db/migrations/`.
+- After every deploy, `.platform/hooks/postdeploy/01_migrate.sh` runs `db/migrate.js` on the server. It applies any file not yet recorded in the `schema_migrations` table, each in its own transaction, with a lock so two servers never migrate at once.
+- If a migration fails, it is rolled back and logged (`eb-hooks.log`, streamed to CloudWatch), but the site stays up. Fix the SQL and deploy again.
+- The database password is never handled by a person; the migration connects the same way the app does.
+
+---
+
+## 5. Secrets and configuration
+
+- **Nothing secret is in the repository.** `.env` is git-ignored; `.env.example` lists the variable names only.
+- On AWS, the app reads at startup (`lib/secrets.js`):
+  - **DB secret** (generated by AWS): `username`, `password`, `host`, `port`, `dbname`.
+  - **`srca-0203/app`**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET` (generated), `ANTHROPIC_API_KEY`, `ADMIN_EMAILS` (optional), `TURNSTILE_SECRET_KEY` (unused).
+- To change a key: **Secrets Manager > `srca-0203/app` > Retrieve secret value > Edit**, then restart the Beanstalk environment.
+- The app servers' IAM role can read only these two secrets, use only the uploads bucket, and send email through SES (least privilege).
+- Other environment properties set by the template: `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_SECRET_ARN`, `APP_SECRET_ARN`, `S3_BUCKET`, `AWS_REGION`, `FORCE_HTTPS`, `MAIL_FROM_DOMAIN`.
+
+---
+
+## 6. Users and roles
+
+Everyone signs in with a Google account. Google proves who the person is; SRCA's `StaffAccount` table decides whether they get in.
+
+| Role | Can use |
+|---|---|
+| `admin` | Everything, including Staff access, the audit log and CSV export |
+| `editor` | Staff portal; can create, edit and publish stories; can view contacts, donors and inquiries |
+| `viewer` | Staff portal, read only (all form posts are blocked) |
+| `field` | Field app only, with a 30-day session for offline work |
+
+- **Add or change a person:** an admin opens **Staff access** (`/admin/staff`), enters email, name and role. Access can be turned off but is never deleted.
+- **Safeguards:** at least one active admin must always exist; admins can't change their own access; a role change signs that person out immediately.
+- **First admin on a new install:** put the email in `ADMIN_EMAILS`, sign in once, then remove it.
+- **Field PIN:** each field phone sets a PIN after Google sign-in. It is a screen lock, not encryption, so phones should not be shared between officers.
+
+---
+
+## 7. Keeping it running (maintenance)
+
+| Task | How often | How |
+|---|---|---|
+| Check the site is up | Weekly | Open the site and `/healthz`; check alert emails. |
+| Review who has access | Monthly, and when staff leave | `/admin/staff`; turn off anyone who has left. |
+| Review the audit log | Monthly | `/admin/audit` shows sign-ins, access changes, approvals, exports and publications. It cannot be edited or deleted. |
+| Withdraw consent | When asked | Withdraw the photo or story in the staff portal; it comes off the public site. Photos of children need guardian consent. |
+| Backups | Automatic, daily, kept 7 days | Restore steps and a tested restore (2 Dec 2026) are in [`infra/RESTORE.md`](../infra/RESTORE.md). A restore always creates a new database. |
+| Update the Node.js platform | When AWS releases a patch | Update `SolutionStackName` in the stack. |
+| Update npm packages | Every few months | `npm outdated`, update on a branch, test, merge. |
+| AI usage | Monthly | Check the Anthropic bill. Triage stops after `AI_DAILY_TRIAGE_LIMIT` attempts a day (default 150). The model is set by `ANTHROPIC_MODEL`. |
+
+Rules the code follows, which future developers should keep (full list in [`AGENTS.md`](../AGENTS.md)):
+
+- CRM records are never deleted; they are retired with a status.
+- A person approves every AI output before anyone outside SRCA sees it. Beneficiary personal information is never sent to the AI.
+- Hard-coded text uses only real SRCA facts; everything else comes from the database.
+- Bump `VERSION` in `field/public/sw.js` whenever a field app file changes, so phones pick it up.
+
+---
+
+## 8. Known gaps and future work
+
+From the README's requirements table and the code's `TODO(database)` / `TODO(auth)` tags. "Built" means the code exists; "needs checking" means it hasn't been tested end to end on production.
+
+| Area | Status |
+|---|---|
+| Email (SES) | **Not enabled.** Inquiry notifications and AI reply drafts work, but replies are copied and sent by hand. To turn on: set `EnableSes` to `true` with SRCA's domain, add the DKIM records, request SES production access, set `SES_FROM_EMAIL`. |
+| Role permissions | Built; each role still needs checking with a real account. |
+| Field app on real phones | Offline save, sync, photo upload with consent and GPS were tested in a desktop browser at phone width; they need a test on a signed-in Android phone in the field. |
+| Field record approval | Synced events are approved automatically; possible duplicates are flagged for review. A full manual approval screen is future work. |
+| Story version history | Drafts and publishing work; full version history needs checking. |
+| Staff notifications and overdue flags | Overdue flag (2 days) built; notifications wait on SES. |
+| Accessibility | All public pages scored 100 on Lighthouse; signed-in staff and field pages still need an audit. |
+| Online donations | Not built. The gift picker says online payments are unavailable. |
+| Privacy promise | The privacy page proposes a 30-day reply to privacy requests. **Decision needed:** SRCA must confirm it can meet that. |
+| Spam / duplicate inquiries | ALTCHA challenge is in place; matching inquiries to existing donors is partly built. |
+| Database availability | Single-AZ RDS to save cost. For higher availability, set `MultiAZ: true` in the template (roughly doubles database cost). |
+| Deletion protection | **Turn on `DeletionProtection` for the database before real data goes in.** |
+
+---
+
+## 9. Moving it to SRCA's own AWS account and domain
+
+The system currently runs in the team's BYU course AWS account under a course domain. Neither belongs to SRCA, so both must move.
+
+1. SRCA creates its own AWS account (and turns on MFA for the root user).
+2. In the Sydney region, deploy `infra/srca-stack.yaml` as a new stack (about 15 minutes; steps in `infra/README.md`).
+3. Copy the data: `pg_dump` the current database into the new RDS instance, and `aws s3 sync` the photo bucket.
+4. Register SRCA's own domain, request an ACM certificate, point DNS at the new load balancer, and update the stack with `CertificateArn` and `DomainName`.
+5. Create SRCA's own Google OAuth client and Anthropic API key, and put them in the new `srca-0203/app` secret. Add the new address as an allowed Google redirect.
+6. Point the GitHub deploy workflow at the new account (new `AWS_DEPLOY_ROLE_ARN`), or move the repository to an SRCA GitHub account.
+7. Run `npm run sample:remove`, add real admins, then remove `ADMIN_EMAILS`.
+
+---
+
+## 10. Cost and teardown
+
+**Estimated monthly cost** (Sydney, running all month, before free tier; from `infra/README.md`):
+
+| Item | About |
+|---|---|
+| Load balancer | $20 |
+| EC2 `t3.micro` × 1 | $10 |
+| RDS `db.t4g.micro` + 20 GB | $16 |
+| Public IPv4 addresses | $11 |
+| Secrets Manager (2 secrets) | $1 |
+| S3, SES, CloudWatch | under $2 |
+| **Total** | **about $60 a month**, plus Claude API usage |
+
+These are estimates. **Unverified:** actual billed cost to date; check **Billing > Cost Explorer** in the AWS account. Budget alerts are set at $20 a month.
+
+**Teardown of the class deployment** (planned after presentations on Fri 4 Dec 2026):
+
+1. Copy anything SRCA wants to keep (`pg_dump`, `aws s3 sync`).
+2. Delete the `srca` CloudFormation stack. RDS leaves a final snapshot, and the S3 bucket is kept on purpose.
+3. Delete the final snapshot and empty and delete the bucket once the data is safe elsewhere; otherwise they keep costing a little each month.
+4. Delete the ACM certificate and the DNS record for `solomonrise.2-03.is404.net`.
+
+---
+
+## 11. Where to find more
+
+| Topic | File |
+|---|---|
+| Project overview and requirement status | [`README.md`](../README.md) |
+| Coding conventions, data and consent rules | [`AGENTS.md`](../AGENTS.md) |
+| AWS resources, deploy steps, cost | [`infra/README.md`](../infra/README.md) |
+| Backup and restore | [`infra/RESTORE.md`](../infra/RESTORE.md) |
+| AI features and safeguards | [`docs/ai-features.md`](ai-features.md) |
+| Brand (logo, colours, type) | [`design/brand/README.md`](../design/brand/README.md) |
+| Database schema | [`db/schema.sql`](../db/schema.sql), [`db/migrations/`](../db/migrations/) |
