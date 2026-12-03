@@ -49,6 +49,7 @@ router.use('/staff', require('./staff-access'));
 // Admins read the audit log; the mounted route checks that role.
 router.use('/audit', require('./audit'));
 router.use('/field-conflicts', require('./field-conflicts'));
+router.use('/field-events', require('./field-events'));
 router.use('/field-approval', require('./field-approval'));
 
 // Site Dev > Website: the public site in edit mode, framed inside the staff
@@ -417,7 +418,7 @@ async function renderInquiry(req, res, status, extra = {}) {
     if (inquiry && !req.session.inquiryStatusToken) req.session.inquiryStatusToken = crypto.randomBytes(32).toString('hex');
     const extrasData = inquiry ? await withDb((db) => extras.list(db, 'inquiries', inquiry.id), { notes: [], contacts: [] }) : { notes: [], contacts: [] };
     res.status(inquiry ? status : 404).render('admin/inquiry', {
-      extras: extrasData, extraErrors: [], extraValues: {}, ...extra,
+      extras: extrasData, extraErrors: [], extraValues: {}, replyFormErrors: [], replyFormValues: null, ...extra,
       title: 'Inquiry', active: 'inquiries', inquiry, history, replyData, contactEmail: srcaFacts.CONTACT_EMAIL, statuses: inquiries.STATUSES,
       overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: availability.ok, aiReason: availability.reason, statusToken: req.session.inquiryStatusToken, explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
     });
@@ -472,6 +473,12 @@ function replyRoute(handler) {
       const id = req.params.id;
       if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
       const message = await handler(await dbp, Number(id), req);
+      if (message && message.validation) {
+        return renderInquiry(req, res, 400, {
+          replyFormErrors: message.validation.errors,
+          replyFormValues: message.validation.values,
+        });
+      }
       if (message) flash(req, message);
       res.redirect(303, `/admin/inquiries/${id}#reply-h`);
     } catch (err) { next(err); }
@@ -488,14 +495,15 @@ router.post('/inquiries/:id/reply/draft', requirePermission('inquiries:write'), 
 }));
 
 router.post('/inquiries/:id/reply/save', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
-  const { values, errors } = replies.validateText(req.body);
-  if (errors.length) return errors[0];
-  return (await replies.saveDraft(db, req, id, values)) ? 'Draft saved.' : 'There is no draft to save.';
+  const validation = replies.validateText(req.body);
+  if (validation.errors.length) return { validation };
+  return (await replies.saveDraft(db, req, id, validation.values)) ? 'Draft saved.' : 'There is no draft to save.';
 }));
 
 router.post('/inquiries/:id/reply/approve', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
-  const { values, errors } = replies.validateText(req.body);
-  if (errors.length) return errors[0];
+  const validation = replies.validateText(req.body);
+  if (validation.errors.length) return { validation };
+  const { values } = validation;
   // Keep the person's edits even if approval is refused, so nothing they typed is lost.
   await replies.saveDraft(db, req, id, values);
   const r = await replies.approveDraft(db, req, id, values);
@@ -513,7 +521,7 @@ router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async
   };
   try {
     const id = req.params.id;
-    const status = String(req.body.status || '');
+    const status = typeof req.body.status === 'string' ? req.body.status : '';
     if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return fail(403, 'Your session has expired. Reload this page and try again.');
     if (!/^\d{1,9}$/.test(id) || !inquiries.STATUSES.some((s) => s.value === status)) return fail(400, 'Invalid inquiry or status.');
     const dbp = getDb();
@@ -639,16 +647,22 @@ router.post('/editor/:id/:action(unpublish|delete)', requirePermission('stories:
 // A story that started as an AI draft also needs the editor to tick that they
 // checked every fact (lib/story-assist.js), because a person approves all AI text.
 router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
-  const post = stories.values(req.body);
+  const body = req.body || {};
+  const post = stories.values(body);
   post.id = req.params.id;
-  if (req.body.removePhoto === 'yes') post.photoId = '';
-  post.aiChecked = req.body.aiChecked;
-  const draft = req.body.action === 'draft';
-  const confirming = req.body.action === 'confirm';
-  const editing = req.body.action === 'edit';
+  if (body.removePhoto === 'yes') post.photoId = '';
+  post.aiChecked = body.aiChecked;
+  const draft = body.action === 'draft';
+  const confirming = body.action === 'confirm';
+  const editing = body.action === 'edit';
   const consentKeys = ['consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed'];
   const errors = [];
-  const draftId = /^\d{1,9}$/.test(String(req.body.draftId || '')) ? Number(req.body.draftId) : null;
+  const formFields = ['title', 'pillar', 'summary', 'body', 'consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed', 'photoId', 'draftId', 'aiChecked', 'removePhoto', 'action'];
+  if (formFields.some((key) => body[key] !== undefined && typeof body[key] !== 'string')) errors.push('Check the story fields and try again.');
+  if (body.action !== undefined && !['draft', 'publish', 'confirm', 'edit'].includes(body.action)) errors.push('Choose a valid story action.');
+  if (body.draftId !== undefined && !/^\d{1,9}$/.test(body.draftId)) errors.push('This AI draft is invalid. Start again from "Draft with AI".');
+  if (['removePhoto', 'aiChecked', 'consentConfirmed'].some((key) => body[key] !== undefined && !['', 'yes'].includes(body[key]))) errors.push('Check the story confirmation fields and try again.');
+  const draftId = typeof body.draftId === 'string' && /^\d{1,9}$/.test(body.draftId) ? Number(body.draftId) : null;
   let aiDraft = null;
   const renderEditor = (status) => res.status(status).render('admin/editor-story', {
     title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors, aiDraft,
@@ -668,7 +682,7 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
       else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
       if (draft) errors.push('Publish this AI draft from the review screen.');
-      else if (!editing && req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
+      else if (!editing && body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
     }
     if (post.id) {
       const existing = await stories.find(db, post.id);

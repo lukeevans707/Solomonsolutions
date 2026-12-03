@@ -75,6 +75,12 @@ test('manual drafts save incomplete input privately, preserve photos, and cannot
   assert.equal(rows.get(1).title, 'Edited');
   assert.deepEqual(events, ['story.save_draft', 'story.save_draft', 'story.publish', 'story.publish']);
 });
+test('story notes reject non-text input without coercion', () => {
+  const result = storyAssist.checkNotes({ notes: ['private data'], pillar: 'Education', noPrivate: 'yes' });
+  assert.ok(result.errors.some((error) => /as text/.test(error)));
+  assert.equal(result.values.notes, '');
+});
+
 
 test('AI publication requires human review on both steps', async (t) => {
   const db = { transaction: (fn) => fn(db) };

@@ -1,9 +1,9 @@
 <%# Reply drafts. The AI writes a suggestion; a person edits and approves it; the
     approved text is shown ready to copy. NOTHING is sent from this site. %>
-<% const rd = replyData, draft = rd.draft, approved = rd.approved; %>
+<% const rd = replyData, draft = rd.draft, approved = rd.approved, replyErrors = typeof replyFormErrors === 'undefined' ? [] : replyFormErrors, formValues = typeof replyFormValues === 'undefined' ? draft : replyFormValues || draft; %>
 <section class="formbox" style="max-width:none;margin-top:20px" aria-labelledby="reply-h">
   <h2 id="reply-h" class="section-title">Reply</h2>
-  <p class="hint" style="margin-bottom:12px">This site does not send email yet. Approve a reply here, then copy it into your own email. Mark the inquiry as contacted once you have sent it.</p>
+  <%- include('_form-errors', { errors: replyErrors }) %>
   <p id="copy-status" class="sr-only" role="status" aria-live="polite"></p>
 
   <% approved.forEach((a, i) => { %>
@@ -39,9 +39,9 @@
       <% } %>
 
       <% if (canManageInquiries) { %>
-        <form method="post" action="/admin/inquiries/<%= inquiry.id %>/reply/save" class="form" novalidate>
-          <div class="field"><label for="reply-subject">Subject</label><input id="reply-subject" name="subject" type="text" maxlength="150" value="<%= draft.subject %>"></div>
-          <div class="field"><label for="reply-body">Message</label><textarea id="reply-body" name="body" rows="12" maxlength="3000"><%= draft.body %></textarea></div>
+        <form method="post" action="/admin/inquiries/<%= inquiry.id %>/reply/save" class="form">
+          <div class="field"><label for="reply-subject">Subject</label><input id="reply-subject" name="subject" type="text" maxlength="150" required value="<%= formValues.subject %>"></div>
+          <div class="field"><label for="reply-body">Message</label><textarea id="reply-body" name="body" rows="12" minlength="20" maxlength="3000" required><%= formValues.body %></textarea></div>
           <% if (draft.unsupported.length) { %>
             <label class="check"><input type="checkbox" name="ack" value="yes"><span>I checked the details listed above</span></label>
           <% } %>

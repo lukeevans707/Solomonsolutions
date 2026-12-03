@@ -68,6 +68,14 @@ test('resolution preserves snapshots and photos while recording head, revision a
   assert.equal(db.state.auditlog[0].targetid, '2');
   assert.equal(db.state.auditlog[0].auditmessage, null);
 });
+test('deleted conflicted event cannot be restored', async () => {
+  const db = memoryDb();
+  db.state.field_event[0].deleted_at = new Date();
+  assert.equal(await resolveConflict(db, req, eventId, 2, ['1', '2'], '2'), false);
+  assert.equal(db.state.field_event[0].head_entry_id, 1);
+  assert.equal(db.state.field_event[0].revision, 2);
+  assert.equal(db.state.field_event_revision.length, 1);
+});
 
 test('unseen conflicts, stale revisions and unrelated choices cannot resolve', async () => {
   for (const [revision, visible, chosen] of [[2, ['1'], '1'], [1, ['1', '2'], '1'], [2, ['1', '2'], '3']]) {

@@ -1,0 +1,36 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<% const answerValue = (code) => data[`answer_${code}`] ?? (data.answers && data.answers[code]) ?? ''; %>
+<div class="ahead"><div><h1>Edit field event</h1></div></div>
+<%- include('_form-errors', { errors }) %>
+<form method="post" action="/admin/field-events/<%= data.eventId %>/edit" class="form-stack">
+  <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+  <input type="hidden" name="eventId" value="<%= data.eventId %>">
+  <input type="hidden" name="baseRevision" value="<%= data.baseRevision %>">
+  <input type="hidden" name="clientId" value="<%= data.clientId %>">
+  <% (data.checks || []).forEach(check => { %><input type="hidden" name="checks" value="<%= check %>"><% }) %>
+  <% (data.contactIds || []).forEach(id => { %><input type="hidden" name="contactIds" value="<%= id %>"><% }) %>
+  <input type="hidden" name="lat" value="<%= data.lat || '' %>">
+  <input type="hidden" name="lng" value="<%= data.lng || '' %>">
+  <input type="hidden" name="recordedAt" value="<%= data.recordedAt || '' %>">
+  <label for="eventType">Event type</label>
+  <select id="eventType" name="eventType" required><% if (data.eventType === 'visit') { %><option value="visit" selected>Legacy visit</option><% } %><% eventTypes.forEach(type => { %><option value="<%= type.value %>" <%= data.eventType === type.value ? 'selected' : '' %>><%= type.label %></option><% }) %></select>
+  <label for="date">Date</label><input id="date" name="date" type="date" min="1900-01-01" max="<%= today %>" required value="<%= data.date %>">
+  <label for="site">Site</label><input id="site" name="site" maxlength="200" value="<%= data.site || '' %>">
+  <label for="note">Notes</label><textarea id="note" name="note" maxlength="2000"><%= data.note || '' %></textarea>
+  <% checklists.forEach(checklist => { %>
+    <fieldset><legend><%= checklist.title %></legend>
+      <% checklist.items.forEach(item => { %><label for="answer_<%= item.code %>"><%= item.prompt %></label><select id="answer_<%= item.code %>" name="answer_<%= item.code %>"><option value="">Not answered</option><% answers.forEach(answer => { %><option value="<%= answer.value %>" <%= answerValue(item.code) === answer.value ? 'selected' : '' %>><%= answer.label %></option><% }) %></select><% }) %>
+    </fieldset>
+  <% }) %>
+  <fieldset><legend>Consent</legend>
+    <label><input type="checkbox" name="photoConsent" value="true" <%= data.photoConsent ? 'checked' : '' %>> Photo consent recorded</label>
+    <label><input type="checkbox" name="storyConsent" value="true" <%= data.storyConsent ? 'checked' : '' %>> Story consent recorded</label>
+    <label><input type="checkbox" name="guardianConsent" value="true" <%= data.guardianConsent ? 'checked' : '' %>> Guardian consent recorded</label>
+    <label for="consentBy">Consent given by</label><input id="consentBy" name="consentBy" maxlength="300" value="<%= data.consentBy || '' %>">
+    <label for="consentDate">Consent date</label><input id="consentDate" name="consentDate" type="date" min="1900-01-01" max="<%= today %>" value="<%= data.consentDate || '' %>">
+    <label for="includesChild">Child shown</label><select id="includesChild" name="includesChild"><option value="">Not recorded</option><option value="yes" <%= data.includesChild === true || data.includesChild === 'yes' ? 'selected' : '' %>>Yes</option><option value="no" <%= data.includesChild === false || data.includesChild === 'no' ? 'selected' : '' %>>No</option></select>
+  </fieldset>
+  <div class="form-actions"><button class="btn solid" type="submit">Save changes</button><a class="btn" href="/admin/field-events">Cancel</a></div>
+</form>
+<%- include('../partials/admin-footer') %>

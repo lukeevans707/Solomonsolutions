@@ -154,7 +154,8 @@ CREATE TABLE field_event (
     head_entry_id INTEGER REFERENCES FieldEntry(FieldEntryID),
     conflicted BOOLEAN NOT NULL DEFAULT FALSE,
     duplicate_review BOOLEAN NOT NULL DEFAULT FALSE,
-    duplicate_of UUID REFERENCES field_event(event_id)
+    duplicate_of UUID REFERENCES field_event(event_id),
+    deleted_at TIMESTAMPTZ
 );
 ALTER TABLE FieldEntry ADD CONSTRAINT fieldentry_event_fk FOREIGN KEY (event_id) REFERENCES field_event(event_id);
 CREATE INDEX fieldentry_event_idx ON FieldEntry (event_id);

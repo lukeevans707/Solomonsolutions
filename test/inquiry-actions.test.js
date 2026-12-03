@@ -78,6 +78,38 @@ test('status posts enforce permission and token, report failures, and close only
   assert.equal(sort.mock.callCount(), 1);
   assert.equal(draft.mock.callCount(), 1);
 });
+test('invalid reply text re-renders form with entered values', async (t) => {
+  const database = require('../lib/db');
+  const extras = require('../lib/crm-extras');
+  const routePath = require.resolve('../routes/admin');
+  delete require.cache[routePath];
+  t.after(() => { delete require.cache[routePath]; });
+  t.mock.method(database, 'getDb', () => ({}));
+  t.mock.method(inquiries, 'getInquiry', async () => ({ id: 1, name: 'Visitor', message: 'Hello', email: null }));
+  t.mock.method(replies, 'getReplies', async () => ({ draft: { subject: 'Earlier subject', body: 'Earlier body', needsStaff: [], unsupported: [] }, approved: [] }));
+  t.mock.method(ai, 'availability', async () => ({ ok: false, reason: 'disabled' }));
+  t.mock.method(extras, 'list', async () => ({ notes: [], contacts: [] }));
+  const app = express();
+  app.use(express.urlencoded({ extended: false }));
+  app.use((req, res, next) => {
+    req.session = { user: { role: 'editor' } };
+    res.render = (view, locals) => res.status(res.statusCode).json({ view, ...locals });
+    next();
+  });
+  app.use('/admin', require('../routes/admin'));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(() => server.close());
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/admin/inquiries/1/reply/save`, {
+    method: 'POST',
+    body: new URLSearchParams({ subject: 'Keep this subject', body: 'Too short' }),
+  });
+  assert.equal(response.status, 400);
+  const result = await response.json();
+  assert.equal(result.view, 'admin/inquiry');
+  assert.deepEqual(result.replyFormValues, { subject: 'Keep this subject', body: 'Too short', ack: false });
+  assert.ok(result.replyFormErrors.length);
+});
 
 test('status enhancement updates actions and only navigates after a successful close', async () => {
   const buttons = ['new', 'contacted', 'call_scheduled', 'nurture', 'contract_signed', 'not_interested'].map((value) => ({ value, hidden: value === 'new', disabled: false, dataset: { label: { new: 'Uncontacted', contacted: 'Contacted', call_scheduled: 'Call scheduled', nurture: 'Nurture', contract_signed: 'Contract signed', not_interested: 'Not interested' }[value] } }));

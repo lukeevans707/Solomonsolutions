@@ -116,12 +116,15 @@ router.post('/new/:donorId/:giftId', async (req, res, next) => {
     if (!validToken(req)) return res.status(403).send('Your session expired. Reload and try again.');
     if (!idValid(req.params.donorId) || !idValid(req.params.giftId)) return res.sendStatus(404);
     const db = await dbOrUnavailable(res); if (!db) return;
-    const { values, errors } = crm.validateGift(req.body);
-    values.reason = String(req.body.reason || '').trim().slice(0, 500);
+    const body = req.body || {};
+    const { values, errors } = crm.validateGift(body);
+    values.reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (body.reason !== undefined && typeof body.reason !== 'string') errors.push('Explain the correction reason using text.');
     if (!values.reason) errors.push('Explain why this gift needs a correction.');
+    if (values.reason.length > 500) errors.push('The correction reason must be 500 characters or fewer.');
     const gift = await giftQuery(db, req.params.donorId, req.params.giftId).first();
     if (!gift) return res.sendStatus(404);
-    const original = typeof req.body.original === 'string' ? req.body.original : '';
+    const original = typeof body.original === 'string' ? body.original : '';
     if (snapshot(gift) !== original) errors.push('This gift changed while you were editing. Go back and start a new request.');
     if (errors.length) return res.status(400).render('admin/donor-correction-form', { title: 'Request gift correction', active: 'donors', gift, original, values, errors, csrfToken: token(req), today: crm.honiaraToday() });
     const result = await requestCorrection(db, req, Number(req.params.donorId), Number(req.params.giftId), original, values, values.reason);
