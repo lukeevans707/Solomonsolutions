@@ -1,5 +1,5 @@
 <body>
-<section id="pin-lock" class="pin-lock" aria-labelledby="pin-title" data-account="<%= agent && agent.email ? agent.email.toLowerCase() : '' %>">
+<main id="pin-lock" class="pin-lock" aria-labelledby="pin-title" data-account="<%= agent && agent.email ? agent.email.toLowerCase() : '' %>">
   <div class="pin-card">
     <h1 id="pin-title">Set up your PIN</h1>
     <p id="pin-help">Choose a 6 to 12 digit PIN for this account on this device.</p>
@@ -19,7 +19,7 @@
     <p><a href="/auth/google?app=field&amp;pin_reset=1">Forgot PIN? Sign in with Google to reset it.</a></p>
     <p class="hint">This PIN does not encrypt data stored on this device.</p>
   </div>
-</section>
+</main>
 <div id="field-content" hidden inert>
 <%- include('icons') %>
 <header class="top">
