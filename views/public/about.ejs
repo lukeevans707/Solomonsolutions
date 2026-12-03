@@ -4,13 +4,11 @@
 
 <div class="home-layout">
 
-<% const hero = siteImage('home.hero', { src: '/static/img/hero.webp', alt: 'SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach' }); %>
-<div class="hero about-hero"><img data-site-image="home.hero" data-original-src="/static/img/hero.webp" data-original-alt="SRCA staff, volunteers and children from a coastal village gathered under a large tree on the beach" src="<%= hero.src %>" alt="<%= hero.alt %>" width="1440" height="605"></div>
 <div class="stripe"></div>
 <section class="band wrap">
   <h1 data-site-text="about.heading"><%= siteText('about.heading') %></h1>
   <div>
-    <div class="acts"><a class="btn sun" href="<%= siteTextLink('/get-involved') %>">Get involved</a><a class="btn ghost" href="/impact">See our impact</a></div>
+    <div class="acts"><a class="btn sun" href="<%= siteTextLink('/get-involved') %>">Get involved</a><a class="btn ghost" href="#projects">Explore our projects</a></div>
   </div>
 </section>
 
@@ -38,11 +36,11 @@
         <div class="media"><img data-site-image="<%= p.slug %>.image" data-original-src="<%= p.image.src %>" data-original-alt="<%= p.image.alt %>" src="<%= picture.src %>" alt="<%= picture.alt %>" loading="lazy"></div>
       <% } %>
       <div class="ptext">
-        <h3><%= p.name %></h3>
-        <p class="fact"><%= display.number(p.fact.value) %> <%= p.fact.label %></p>
-        <p><%= p.summary %></p>
-        <ul><% p.points.forEach(pt => { %><li><%= pt %></li><% }) %></ul>
-        <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= p.name.toLowerCase() %> in action</a>
+        <h3 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h3>
+        <p class="fact"><%= display.number(p.fact.value) %> <span data-site-text="<%= `about.pillar.${p.slug}.fact` %>"><%= siteText(`about.pillar.${p.slug}.fact`) %></span></p>
+        <p data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
+        <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
+        <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
         <dialog class="pillar-dialog" id="story-<%= p.slug %>" aria-labelledby="story-title-<%= p.slug %>">
           <div class="pillar-dialog-header">
             <h2 id="story-title-<%= p.slug %>"><%= p.example.title %></h2>

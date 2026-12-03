@@ -23,14 +23,14 @@
   </section>
   <section class="story-photo">
     <h2>Story photo</h2>
-    <p>Choose an approved photo or upload one for review.</p>
+    <p>Browse approved photos here. Upload a new photo from the photo library.</p>
     <input type="hidden" name="photoId" id="photoId" value="<%= post.photoId || '' %>">
     <div id="story-photo-preview" <%= post.photoId ? '' : 'hidden' %>>
       <p id="story-photo-unavailable" <%= post.photoUsable === false ? '' : 'hidden' %>>This photo is no longer approved for publication. Choose another photo or remove it.</p>
       <img id="story-photo-image" <%= post.photoUsable === false ? 'hidden' : '' %> <% if (post.photoId && post.photoUsable !== false) { %>src="/media/<%= encodeURIComponent(post.photoId) %>"<% } %> alt="<%= post.photoAlt || '' %>">
       <label><input type="checkbox" name="removePhoto" value="yes" id="removePhoto"> Remove photo</label>
     </div>
-    <button class="btn" type="button" id="choose-story-photo">Choose or upload photo</button>
+    <button class="btn" type="button" id="choose-story-photo">Browse existing photos</button>
     <noscript><p>Turn on JavaScript to choose a photo. You can publish a story without one.</p></noscript>
   </section>
   <dialog class="story-photo-dialog" id="story-photo-dialog" aria-labelledby="story-photo-dialog-title">

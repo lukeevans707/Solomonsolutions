@@ -10,7 +10,7 @@
     <p><%= display.dateTime(entry.changedat) %> · <%= display.text(entry.actoremail, 'Unknown editor') %></p>
     <p><strong>Previous text</strong><br><%= entry.previousvalue %></p>
     <p><strong>New text</strong><br><%= entry.textvalue %></p>
-    <form method="post" action="/site-history/<%= entry.revisionid %>/restore">
+    <form method="post" action="/site-history/<%= entry.revisionid %>/restore" onsubmit="return confirm('Replace current website text with previous text?')">
       <input type="hidden" name="token" value="<%= token %>">
       <button class="btn" type="submit">Replace current website text with previous text</button>
     </form>

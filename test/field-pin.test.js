@@ -4,6 +4,16 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
 const { create, verify } = require('../field/public/pin');
+const ejs = require('ejs');
+const display = require('../lib/display');
+
+test('field home renders the local PIN data warning', async () => {
+  const html = await ejs.renderFile('field/views/home.ejs', {
+    title: 'Field home', agent: { email: 'agent@example.test', name: 'Field Agent', role: 'field' },
+    display, tab: 'home', savedOk: false,
+  });
+  assert.match(html, /This PIN does not encrypt data stored on this device\./);
+});
 
 function page(storage, options = {}) {
   const elements = {};

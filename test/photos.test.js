@@ -19,11 +19,16 @@ test('photo consent requires a real date, named consent, explicit child answer a
 });
 
 test('photo review shows recorded field consent date and child status', async () => {
-  const render = (field) => ejs.renderFile(join(__dirname, '../views/admin/photo-detail.ejs'), {
+  const render = (field, status = 'pending') => ejs.renderFile(join(__dirname, '../views/admin/photo-detail.ejs'), {
     title: 'Review photo', assetVersion: 'test', picker: true, usable: false, errors: [], values: {},
-    photo: { id: randomUUID(), status: 'pending' }, field, display, csrfToken: 'test',
+    photo: { id: randomUUID(), status }, field, display, csrfToken: 'test',
     today: '2025-01-02', dateValue: photos.dateValue,
   });
+  const detail = await render(null);
+  assert.match(detail, /Remove from library/);
+  assert.match(detail, /confirmArchive/);
+  assert.match(detail, /stops public use.*file, consent evidence, and field record remain stored/);
+  assert.doesNotMatch(await render(null, 'archived'), /Remove from library/);
   const recorded = await render({ fieldentryconsentdate: '2025-01-02', fieldentryincludeschild: true });
   assert.match(recorded, /<dt>Consent date<\/dt><dd>2 Jan 2025<\/dd>/);
   assert.match(recorded, /<dt>Child shown<\/dt><dd>Yes<\/dd>/);

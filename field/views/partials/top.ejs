@@ -1,8 +1,8 @@
 <body>
 <section id="pin-lock" class="pin-lock" aria-labelledby="pin-title" data-account="<%= agent && agent.email ? agent.email.toLowerCase() : '' %>">
   <div class="pin-card">
-    <h1 id="pin-title">Unlock SRCA Field</h1>
-    <p id="pin-help">Enter your PIN to use this app on this device.</p>
+    <h1 id="pin-title">Set up your PIN</h1>
+    <p id="pin-help">Choose a 6 to 12 digit PIN for this account on this device.</p>
     <form id="pin-form" class="form">
       <div class="field">
         <label for="pin-input">PIN</label>
@@ -13,7 +13,7 @@
         <input id="pin-confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6,12}" minlength="6" maxlength="12">
       </div>
       <p id="pin-error" class="errors" role="alert" hidden></p>
-      <button id="pin-submit" class="btn solid block" type="submit" disabled>Unlock</button>
+      <button id="pin-submit" class="btn solid block" type="submit" disabled>Set PIN</button>
     </form>
     <noscript>JavaScript is required to unlock the field app.</noscript>
     <p><a href="/auth/google?app=field&amp;pin_reset=1">Forgot PIN? Sign in with Google to reset it.</a></p>

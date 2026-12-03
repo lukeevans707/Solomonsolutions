@@ -68,18 +68,17 @@ router.get('/', async (req, res) => {
   let total = 0;
   delete req.session.staffForm;
 
-  const conn = await db();
+  let conn;
   let accounts = [];
-  if (conn) {
-    try {
-      ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, page }));
-    } catch (err) {
-      console.error('Staff access: could not load accounts:', err.message);
-      return res.status(500).render('admin/staff', {
-        title: 'Staff access', active: 'staff', forbidden: false, accounts: [], roles: access.ROLES, roleLabels: access.ROLE_LABELS,
-        notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: true, search, page, pages, total,
-      });
-    }
+  try {
+    conn = await db();
+    if (conn) ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, page }));
+  } catch (err) {
+    console.error('Staff access: could not load accounts:', err.message);
+    return res.status(500).render('admin/staff', {
+      title: 'Staff access', active: 'staff', forbidden: false, accounts: [], roles: access.ROLES, roleLabels: access.ROLE_LABELS,
+      notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: false, search, page, pages, total,
+    });
   }
   res.render('admin/staff', {
     title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, page, pages, total,
@@ -88,8 +87,6 @@ router.get('/', async (req, res) => {
 
 // Add a person; existing accounts are managed in the list.
 router.post('/', async (req, res) => {
-  const conn = await db();
-  if (!conn) { notice(req, 'error', 'No database is connected, so access can\'t be changed here.'); return res.redirect('/admin/staff'); }
   const form = {
     email: (req.body.email || '').trim(),
     firstName: (req.body.firstName || '').trim(),
@@ -97,6 +94,8 @@ router.post('/', async (req, res) => {
     role: req.body.role || '',
   };
   try {
+    const conn = await db();
+    if (!conn) throw new access.AccessError('No database is connected.');
     await access.grantAccess(conn, form, req);
   } catch (err) {
     auditRefusal(req, err);
@@ -118,9 +117,9 @@ function targetId(req) {
 }
 
 router.post('/:id/role', async (req, res) => {
-  const conn = await db();
   const wantsJson = req.get('X-Requested-With') === 'XMLHttpRequest';
   try {
+    const conn = await db();
     if (!conn) throw new access.AccessError('No database is connected.');
     await access.setRole(conn, targetId(req), req.body.role, req);
     if (wantsJson) return res.json({ ok: true });
@@ -128,16 +127,16 @@ router.post('/:id/role', async (req, res) => {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: role change failed:', err.message);
     const message = err instanceof access.AccessError ? err.message : 'Could not save. Please try again.';
-    if (wantsJson) return res.status(400).json({ error: message });
+    if (wantsJson) return res.status(err instanceof access.AccessError ? 400 : 500).json({ error: message });
     notice(req, 'error', message);
   }
   res.redirect(listUrl(req.query));
 });
 
 router.post('/:id/access', async (req, res) => {
-  const conn = await db();
   const turnOn = req.body.active === 'on';
   try {
+    const conn = await db();
     if (!conn) throw new access.AccessError('No database is connected.');
     const id = targetId(req);
     if (req.body.active !== 'on' && req.body.active !== 'off') throw new access.AccessError('Choose whether to turn access on or off.');
@@ -153,8 +152,8 @@ router.post('/:id/access', async (req, res) => {
 });
 
 router.post('/:id/remove', async (req, res) => {
-  const conn = await db();
   try {
+    const conn = await db();
     if (!conn) throw new access.AccessError('No database is connected.');
     const id = targetId(req);
     if (req.body.confirm !== 'yes') throw new access.AccessError('Confirm that you want to remove this account.');

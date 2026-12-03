@@ -78,7 +78,7 @@ async function listing(req, res, next) {
   try {
     const db = await database();
     await photos.importCandidates(db);
-    let rows = await db('photo_library').orderBy('created_at', 'desc').select('id', 'alt_text', 'status', 'field_entry_id');
+    let rows = await db('photo_library').whereNot({ status: 'archived' }).orderBy('created_at', 'desc').select('id', 'alt_text', 'status', 'field_entry_id');
     for (const row of rows) row.usable = await photos.isUsable(db, row.id);
     if (req.path === '/picker') rows = rows.filter((row) => row.usable);
     res.render('admin/photos', { title: 'Photo library', active: 'photos', rows, picker: req.path === '/picker' || req.query.picker === '1', csrfToken: token(req), unavailable: false });
@@ -150,6 +150,7 @@ admin.post('/:id/review', async (req, res, next) => {
     const result = await db.transaction(async (trx) => {
       const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
       if (!row) return 'missing';
+      if (row.status === 'archived') return 'archived';
       if (row.field_entry_id) {
         const entry = await trx('fieldentry').where({ fieldentryid: row.field_entry_id }).first();
         const event = entry && await trx('field_event').where({ event_id: entry.event_id }).forUpdate().first();
@@ -160,6 +161,7 @@ admin.post('/:id/review', async (req, res, next) => {
       return 'ok';
     });
     if (result === 'missing') return res.sendStatus(404);
+    if (result === 'archived') return detail(req, res, next, ['Archived photos cannot be approved again.'], req.body, 409);
     if (result === 'field') return detail(req, res, next, ['The current field record must be conflict-free and record photo consent and, for children, guardian consent.'], req.body, 409);
     return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
@@ -173,12 +175,34 @@ admin.post('/:id/withdraw', async (req, res, next) => {
     const found = await db.transaction(async (trx) => {
       const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
       if (!row) return false;
+      if (row.status === 'archived') return 'archived';
       await trx('photo_library').where({ object_key: row.object_key }).update({ status: 'withdrawn' });
       await audit.record(trx, req, { action: 'photo.withdrawn', targetType: 'photo', targetId: row.id });
       return true;
     });
+    if (found === 'archived') return res.status(409).send('Archived photos cannot be withdrawn or restored.');
     if (!found) return res.sendStatus(404);
     return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
+  } catch (err) { next(err); }
+});
+// Archive a photo without deleting its stored file or field-event evidence.
+admin.post('/:id/archive', async (req, res, next) => {
+  try {
+    if (!csrf(req, req.body.csrfToken)) return res.status(403).send('Your session expired. Reload and try again.');
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    if (req.body.confirmArchive !== 'yes') return detail(req, res, next, ['Confirm that public use will stop and the photo file, consent evidence, and field record will remain stored.'], req.body, 400);
+    const db = await database();
+    const result = await db.transaction(async (trx) => {
+      const row = await trx('photo_library').where({ id: req.params.id }).forUpdate().first();
+      if (!row) return 'missing';
+      if (row.status === 'archived') return 'archived';
+      await trx('photo_library').where({ object_key: row.object_key }).update({ status: 'archived' });
+      await audit.record(trx, req, { action: 'photo.archived', targetType: 'photo', targetId: row.id });
+      return 'ok';
+    });
+    if (result === 'missing') return res.sendStatus(404);
+    if (result === 'archived') return res.status(409).send('This photo is already archived.');
+    return res.redirect(`/admin/photos${req.body.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
 });
 // Error handler: friendly messages instead of a stack trace.

@@ -43,13 +43,14 @@ test('website selections use shared permission and disappear on withdrawal', asy
     body: JSON.stringify({ changes: {}, selections }),
   });
   assert.equal((await fetch(`${origin}/site-image/home.hero`)).status, 404);
-  assert.equal((await send({ 'home.hero': id }, 'viewer')).status, 403);
-  assert.equal((await send({ 'home.hero': randomUUID() })).status, 400);
-  assert.equal((await send({ 'home.hero': id })).status, 200);
-  assert.equal((await fetch(`${origin}/site-image/home.hero`)).status, 200);
+  assert.equal((await send({ 'education.image': id }, 'viewer')).status, 403);
+  assert.equal((await send({ 'education.image': randomUUID() })).status, 400);
+  assert.equal((await send({ 'home.hero': id })).status, 400);
+  assert.equal((await send({ 'education.image': id })).status, 200);
+  assert.equal((await fetch(`${origin}/site-image/education.image`)).status, 200);
   assert.equal((await fetch(`${origin}/media/${id}`)).status, 200);
   records.get(id).status = 'withdrawn';
-  assert.equal((await fetch(`${origin}/site-image/home.hero`)).status, 404);
+  assert.equal((await fetch(`${origin}/site-image/education.image`)).status, 404);
   assert.equal((await fetch(`${origin}/media/${id}`)).status, 404);
-  assert.equal((await send({ 'home.hero': id })).status, 400);
+  assert.equal((await send({ 'education.image': id })).status, 400);
 });

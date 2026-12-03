@@ -133,6 +133,12 @@ Field events and photo blobs stay in the browser's offline queue until sync is c
 
 Beneficiary birth dates use MUI X with the native date input as a no-JavaScript fallback. Build the committed bundle with `npm run build:beneficiary-date-picker`.
 
+In the staff portal, beneficiary, donor, inquiry, audit and staff searches share `public/js/beneficiary-search.js`: typed search waits 300 ms; filter changes submit automatically. The admin navigation stays on one row and scrolls horizontally on narrow screens.
+
+Admins can open **Edit website** and edit homepage pillar names, fact labels, summaries and bullet points, as well as approved copy and image slots. **Save changes** clears saved edits before reload; genuine unsaved changes still trigger a leave warning. `/site-history` lists text revisions and asks for confirmation before replacing current text with an older value.
+
+Use **Sign out** in the staff account menu to return to `/`. Field sign-out remains `/field/login`. The logout route is `POST /auth/logout` in `lib/auth.js`.
+
 ---
 
 ## 7. Keeping it running (maintenance)
@@ -142,7 +148,7 @@ Beneficiary birth dates use MUI X with the native date input as a no-JavaScript 
 | Check the site is up | Weekly | Open the site and `/healthz`; check alert emails. |
 | Review who has access | Monthly, and when staff leave | `/admin/staff`; turn off anyone who has left. |
 | Review the audit log | Monthly | `/admin/audit` shows sign-ins, access changes, approvals, exports and publications. It cannot be edited or deleted. |
-| Withdraw consent | When asked | Withdraw the photo or story in the staff portal; it comes off the public site. Photos of children need guardian consent. |
+| Withdraw consent | When asked | Withdraw a photo or story in the staff portal to stop public use. Withdrawing a photo does not delete its stored file or field-record evidence. Photos of children need guardian consent. Separately, confirmed `/admin/photos/:id/archive` removes a photo from the library, picker, and public use while retaining files, consent, and field evidence. |
 | Backups | Automatic, daily, kept 7 days | Restore steps and a tested restore (2 Dec 2026) are in [`infra/RESTORE.md`](../infra/RESTORE.md). A restore always creates a new database. |
 | Update the Node.js platform | When AWS releases a patch | Update `SolutionStackName` in the stack. |
 | Update npm packages | Every few months | `npm outdated`, update on a branch, test, merge. |

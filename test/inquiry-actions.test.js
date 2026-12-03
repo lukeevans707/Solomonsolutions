@@ -64,6 +64,7 @@ test('status posts enforce permission and token, report failures, and close only
   assert.equal(closed.status, 303);
   assert.equal(closed.headers.get('location'), '/admin/inquiries');
   const list = await (await fetch(base + '/admin/inquiries')).json();
+  assert.deepEqual(list.statuses, inquiries.STATUSES);
   assert.equal(list.aiTriageAvailable, false);
   for (const endpoint of ['triage', 'reply/draft']) {
     const response = await fetch(base + '/admin/inquiries/1/' + endpoint, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ mode: 'ai' }) });

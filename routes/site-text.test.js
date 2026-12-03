@@ -40,6 +40,7 @@ test('site text writes require an admin, same origin, token, and a known nonempt
   assert.equal((await batch('admin', 'test-token', { ...emptyDraft, selections: { 'not-a-slot': 'photo.webp' } })).status, 400);
   assert.equal((await batch('admin', 'test-token', { ...emptyDraft, selections: { 'home.hero': 'photo.webp' } })).status, 400);
   assert.equal((await batch('admin', 'test-token', { ...emptyDraft, changes: { 'home.heading': 'Updated' } })).status, 503);
+  assert.equal((await batch('admin', 'test-token', { ...emptyDraft, changes: { 'about.pillar.education.name': 'Updated name' } })).status, 503);
   assert.equal((await fetch(`${origin}/site-images/selections`, { headers: { 'x-test-role': 'viewer' } })).status, 403);
   assert.equal((await fetch(`${origin}/site-image/not-a-slot`)).status, 404);
   assert.equal((await fetch(`${origin}/site-history`, { headers: { 'x-test-role': 'editor' } })).status, 403);
