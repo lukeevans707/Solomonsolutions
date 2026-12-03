@@ -57,7 +57,7 @@ All AWS resources are defined in one CloudFormation template, [`infra/srca-stack
 | AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
 | Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
 | Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |
-| Email | Amazon SES (`lib/notify.js`) | **On for staff alerts.** Admins are emailed about each new inquiry from `srcaadmin@gmail.com`. The account is in the SES sandbox, so only verified addresses receive mail. |
+| Email | Amazon SES (`lib/notify.js`, `lib/outreach.js`) | **On.** From `srcaadmin@gmail.com`: admins are emailed about each new inquiry and again if it is still New after 7 days; the visitor gets a confirmation; a weekly newsletter goes out Mondays 9 AM Utah time (admin page `/admin/newsletter`, unsubscribe link in each issue). The account is in the SES sandbox, so only verified addresses receive mail. |
 | Monitoring | CloudWatch logs (14 days), enhanced health, two RDS alarms (CPU, storage) | Alerts go to the `AlertEmail` stack parameter. |
 
 ---
@@ -174,7 +174,7 @@ From the README's requirements table and the code's `TODO(database)` / `TODO(aut
 | Field app on real phones | Offline save, sync, photo upload with consent and GPS were tested in a desktop browser at phone width; they need a test on a signed-in Android phone in the field. |
 | Field record review | Ordinary synced events are auto-approved; stale edits and candidate duplicates are preserved for admin review at `/admin/field-conflicts`. Verify sync and review on a signed-in phone before operational use. |
 | Story version history | Drafts and publishing work; full version history needs checking. |
-| Staff notifications and overdue flags | Overdue flag (2 days) and new-inquiry emails to admins are built and on. |
+| Staff notifications and overdue flags | Overdue flag, new-inquiry emails and a one-time 7-day reminder to admins are built and on. |
 | Accessibility | All public pages scored 100 on Lighthouse; signed-in staff and field pages still need an audit. |
 | Online donations | Not built. The gift picker says online payments are unavailable. |
 | Privacy promise | The privacy page proposes a 30-day reply to privacy requests. **Decision needed:** SRCA must confirm it can meet that. |
