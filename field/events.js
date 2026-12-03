@@ -359,6 +359,72 @@ async function listContacts(db) {
     name: [r.beneficiaryfirstname, r.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed',
   }));
 }
+/** Download only event summaries needed to choose a shared event. */
+async function listEvents(db) {
+  return db.transaction(async (trx) => {
+    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    const rows = await trx('field_event as g')
+      .join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
+      .where({ 'g.conflicted': false, 'e.fieldentryreviewstatus': 'approved' })
+      .select('g.event_id', 'g.revision', 'e.fieldentrytype', trx.raw("to_char(e.fieldentrydate, 'YYYY-MM-DD') as event_date"));
+    const conflictedEventIds = await trx('field_event').where('conflicted', true).pluck('event_id');
+    return {
+      events: rows.map((row) => ({
+        eventId: row.event_id,
+        revision: row.revision,
+        summary: { eventType: row.fieldentrytype, date: row.event_date || '' },
+      })),
+      conflictedEventIds,
+    };
+  });
+}
+
+/** Download one approved current head, never a stale or conflicted snapshot. */
+async function getEvent(db, eventId) {
+  return db.transaction(async (trx) => {
+    await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    const group = await trx('field_event').where('event_id', eventId).first();
+    if (!group) return null;
+    if (group.conflicted) {
+      const err = new Error('Event is conflicted');
+      err.status = 409;
+      throw err;
+    }
+    const entry = await trx('fieldentry').where({
+      fieldentryid: group.head_entry_id,
+      fieldentryreviewstatus: 'approved',
+    }).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
+    if (!entry) return null;
+    const answers = await trx('fieldentrychecklistanswer').where('fieldentryid', entry.fieldentryid);
+    const people = await trx('fieldentrybeneficiary as eb')
+      .join('beneficiary as b', 'b.beneficiaryid', 'eb.beneficiaryid')
+      .where('eb.fieldentryid', entry.fieldentryid)
+      .select('b.beneficiaryid', 'b.beneficiaryfirstname', 'b.beneficiarylastname')
+      .orderBy('b.beneficiaryid');
+    const data = {
+      eventType: entry.fieldentrytype,
+      date: entry.event_date || '',
+      site: entry.fieldentrylocation || '',
+      contactIds: people.map((person) => String(person.beneficiaryid)),
+      contactNames: people.map((person) => [person.beneficiaryfirstname, person.beneficiarylastname].filter(Boolean).join(' ') || 'Unnamed'),
+      answers: Object.fromEntries(answers.map((answer) => [answer.checklistitemcode, answer.checklistanswer])),
+      note: entry.fieldentrynotes || '',
+      lat: entry.fieldentrylatitude == null ? '' : String(entry.fieldentrylatitude),
+      lng: entry.fieldentrylongitude == null ? '' : String(entry.fieldentrylongitude),
+      photoConsent: entry.fieldentryphotoconsent,
+      storyConsent: entry.fieldentrystoryconsent,
+      guardianConsent: entry.fieldentryguardianconsent,
+      consentBy: entry.fieldentryphotoconsentsignature || '',
+      consentDate: entry.fieldentryconsentdate || '',
+      includesChild: entry.fieldentryincludeschild == null ? '' : entry.fieldentryincludeschild ? 'yes' : 'no',
+      recordedAt: entry.fieldentryrecordedat ? new Date(entry.fieldentryrecordedat).toISOString() : '',
+    };
+    if (data.eventType === 'visit') {
+      data.checks = CHECKLISTS.filter((checklist) => checklist.items.some((item) => data.answers[item.code])).map((checklist) => checklist.key);
+    }
+    return { eventId: group.event_id, revision: group.revision, data };
+  });
+}
 
 
 /** Delayed photos may target any saved version. */
@@ -421,6 +487,8 @@ module.exports = {
   saveEvent,
   listContacts,
   findEntryByClientId,
+  listEvents,
+  getEvent,
   unresolvedClientIds,
   sniffImage,
   savePhotoRecord,

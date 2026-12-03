@@ -14,7 +14,7 @@
       <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="80" autocomplete="off" value="<%= record.lastName %>"></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label for="birthdate">Birth date</label><input id="birthdate" name="birthdate" type="date" min="1900-01-01" max="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Guadalcanal' }) %>" value="<%= record.birthdate %>"></div>
+      <div class="field" data-beneficiary-date-field><label for="birthdate" data-native-date-label>Birth date</label><input id="birthdate" name="birthdate" type="date" min="1900-01-01" max="<%= new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Guadalcanal' }) %>" value="<%= record.birthdate %>" data-native-date><div data-mui-date-picker hidden></div></div>
       <div class="field"><label for="address">Village or address</label><input id="address" name="address" type="text" maxlength="200" autocomplete="off" value="<%= record.address %>"></div>
     </div>
     <div class="grid-2">
@@ -51,6 +51,7 @@
     </section>
   <% } %>
 <% } %>
-<script src="/static/js/phone-input.js" defer></script>
+<script src="/static/js/phone-input.js?v=<%= assetVersion %>" defer></script>
+<script src="/static/js/beneficiary-date-picker.bundle.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/admin-footer') %>

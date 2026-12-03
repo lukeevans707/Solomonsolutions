@@ -19,6 +19,8 @@ test('field worker activation removes only old field caches', async () => {
   const worker = { self, caches, importScripts() {} };
   vm.runInNewContext(fs.readFileSync('field/public/sw.js', 'utf8'), worker);
   current = worker.VERSION;
+  const bottom = fs.readFileSync('field/views/partials/bottom.ejs', 'utf8');
+  assert.match(bottom, new RegExp(`fieldScriptVersion = "${worker.VERSION}"`));
   let activation;
   handlers.activate({ waitUntil: (promise) => { activation = promise; } });
   await activation;

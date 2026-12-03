@@ -1,0 +1,18 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<link rel="stylesheet" href="/static/css/stories.css">
+<h1><%= title %></h1>
+<% if (errors.length) { %><div class="story-errors" role="alert"><strong>Action not completed</strong><ul><% errors.forEach(error => { %><li><%= error %></li><% }) %></ul></div><% } %>
+<form class="formbox form story-form" method="post" action="/admin/editor<%= post.id ? '/' + post.id : '' %>">
+  <% ['title', 'pillar', 'summary', 'body', 'photoId'].forEach(key => { %><input type="hidden" name="<%= key %>" value="<%= post[key] || '' %>"><% }) %>
+  <% if (aiDraft) { %><input type="hidden" name="draftId" value="<%= aiDraft.id %>"><input type="hidden" name="aiChecked" value="<%= post.aiChecked || '' %>"><% } %>
+  <p>Publishing <strong><%= post.title %></strong> makes it visible on the public website immediately.</p>
+  <fieldset class="story-consent"><legend>Permission to publish</legend><p>Record permission from the person who shared this story. If it includes a child, also record their parent or guardian's permission.</p>
+    <div class="grid-2"><div class="field"><label for="consentName">Consent given by <span class="req">*</span></label><input id="consentName" name="consentName" type="text" required maxlength="200" value="<%= post.consentName || '' %>"></div><div class="field"><label for="consentDate">Date consent was given <span class="req">*</span></label><input id="consentDate" name="consentDate" type="date" min="1900-01-01" max="<%= today %>" required value="<%= post.consentDate || '' %>"></div></div>
+    <fieldset class="story-choice"><legend>Does this story include a child? <span class="req">*</span></legend><div class="story-options"><label><input type="radio" name="child" value="yes" required <%= post.child === 'yes' ? 'checked' : '' %>> Yes</label><label><input type="radio" name="child" value="no" required <%= post.child === 'no' ? 'checked' : '' %>> No</label></div></fieldset>
+    <div class="grid-2"><div class="field"><label for="guardianName">Parent or guardian's name</label><input id="guardianName" name="guardianName" type="text" maxlength="200" aria-describedby="guardian-hint" value="<%= post.guardianName || '' %>"><span class="hint" id="guardian-hint">Required when the story includes a child.</span></div><div class="field"><label for="guardianDate">Date guardian consent was given</label><input id="guardianDate" name="guardianDate" type="date" min="1900-01-01" max="<%= today %>" aria-describedby="guardian-hint" value="<%= post.guardianDate || '' %>"></div></div>
+    <label class="story-confirm"><input type="checkbox" name="consentConfirmed" value="yes" required <%= post.consentConfirmed === 'yes' ? 'checked' : '' %>><span>I confirm that permission to publish this story has been given, including by a parent or guardian if the story includes a child.</span></label>
+  </fieldset>
+  <div class="form-actions"><button class="btn" type="submit" name="action" value="edit" formnovalidate>Back to editing</button><button class="btn solid" type="submit" name="action" value="confirm">Publish story</button></div>
+</form>
+<%- include('../partials/admin-footer') %>
