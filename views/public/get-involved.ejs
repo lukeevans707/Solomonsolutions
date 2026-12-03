@@ -39,6 +39,10 @@
         <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required <%- firstInvalid === 'message' ? 'autofocus' : '' %>><%= values.message || '' %></textarea></div>
 
         <div class="field">
+          <label class="check" for="newsletter"><input id="newsletter" name="newsletter" type="checkbox" value="yes" <%- values.newsletter ? 'checked' : '' %>> <span>Send me SRCA's weekly newsletter (optional). You can unsubscribe at any time.</span></label>
+        </div>
+
+        <div class="field">
           <label class="check" for="privacyConsent"><input id="privacyConsent" name="privacyConsent" type="checkbox" value="yes" required <%- values.privacyConsent ? 'checked' : '' %> <%- firstInvalid === 'privacyConsent' ? 'autofocus' : '' %>> <span>I agree to the <a href="/privacy">privacy policy</a>. <span class="req">*</span></span></label>
         </div>
 
