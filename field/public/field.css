@@ -7,7 +7,11 @@ body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 system-ui,
 h1, h2, h3, p { margin: 0; }
 a { color: var(--blue); }
 button, input, select, textarea { font: inherit; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* Yellow rings only on the navy header and sign-in screen; on white they are
+   about 1.4:1, below the 3:1 WCAG 1.4.11 needs. */
+.top :focus-visible, .login :focus-visible { outline-color: var(--sun); }
+.top .drawer :focus-visible { outline-color: var(--blue); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .wrap { padding-left: 16px; padding-right: 16px; max-width: 960px; margin: 0 auto; }
 .stripe { display: none; }
@@ -97,7 +101,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .opt-yes input:checked + span { background: #e3f2e9; border-color: var(--green); color: var(--green); }
 .opt-no input:checked + span { background: #fbe9e7; border-color: #a3261b; color: #a3261b; }
 .opt-na input:checked + span { background: var(--mist); border-color: var(--navy); color: var(--navy); }
-.opt input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.opt input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
 .consent { display: grid; gap: 4px; }
 .thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .thumbs li { display: grid; gap: 4px; justify-items: start; }
@@ -156,7 +160,7 @@ input[type=file] { min-height: 48px; }
 .type-opt span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 56px; padding: 6px 8px; border: 1.5px solid #8a94a8; border-radius: 10px; font-weight: 700; line-height: 1.2; }
 .type-opt input:checked + span { border: 3px solid var(--blue); background: var(--mist); color: var(--blue); }
 .type-opt input:checked + span::before { content: "\2713\00a0"; }
-.type-opt input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.type-opt input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
 @media (min-width: 560px) { .type-grid { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---------- Add event: people search ---------- */

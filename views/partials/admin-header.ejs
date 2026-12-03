@@ -22,7 +22,7 @@
   <input type="checkbox" id="acct-toggle" class="drawer-toggle" aria-controls="acct-drawer" aria-expanded="false" aria-label="Account menu">
   <label for="acct-toggle" class="icon-btn icon-btn-light" title="Account"><svg width="24" height="24" aria-hidden="true"><use href="#i-person"/></svg></label>
   <label for="acct-toggle" class="drawer-scrim" aria-hidden="true"></label>
-  <aside id="acct-drawer" class="drawer drawer-right" aria-label="Account">
+  <aside id="acct-drawer" class="drawer drawer-right" aria-label="Account" data-modal-drawer>
     <div class="drawer-head drawer-profile">
       <span class="drawer-avatar" aria-hidden="true"><%= display.initials(u && u.name) %></span>
       <p class="acct-name"><%= display.text(u && u.name, 'Staff member') %></p>
