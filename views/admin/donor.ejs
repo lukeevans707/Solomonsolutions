@@ -66,6 +66,8 @@
           <% if (gifts.length >= 100) { %><p class="hint" style="margin-top:8px">Showing the latest 100 gifts.</p><% } %>
         <% } %>
       </section>
+
+      <%- include('_crm-extras', { base: '/admin/donors/' + record.id, canWrite: canManageDonors, idp: 'donor' }) %>
     </div>
 
     <aside>
