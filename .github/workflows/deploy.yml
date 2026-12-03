@@ -19,6 +19,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 40          # safety net; the wait loop below gives up after 25
     steps:
       - uses: actions/checkout@v4
 
@@ -48,4 +49,31 @@ jobs:
             --source-bundle S3Bucket="$BUCKET",S3Key="$EB_APP/$VERSION.zip"
           aws elasticbeanstalk update-environment \
             --environment-name "$EB_ENV" --version-label "$VERSION"
-          aws elasticbeanstalk wait environment-updated --environment-names "$EB_ENV"
+
+      # The built-in `aws elasticbeanstalk wait environment-updated` gives up after
+      # 20 checks x 20s (~6.5 min). Some of our deploys (multi-AZ rolling update +
+      # migrations in the postdeploy hook) take longer, so the job went red even though
+      # the deploy finished fine. Poll ourselves for up to 25 minutes instead.
+      - name: Wait for the environment to finish updating
+        run: |
+          for i in $(seq 1 100); do          # 100 x 15s = 25 min
+            read -r STATUS HEALTH LIVE <<<"$(aws elasticbeanstalk describe-environments \
+              --environment-names "$EB_ENV" \
+              --query 'Environments[0].[Status,Health,VersionLabel]' --output text)"
+            echo "$(date -u +%H:%M:%S)  status=$STATUS health=$HEALTH version=$LIVE"
+            if [ "$STATUS" = "Ready" ]; then
+              if [ "$LIVE" != "$VERSION" ]; then
+                echo "::error::Environment is Ready but running $LIVE, not $VERSION (deploy was rolled back)."
+                exit 1
+              fi
+              if [ "$HEALTH" = "Red" ]; then
+                echo "::error::$VERSION is live but environment health is Red."
+                exit 1
+              fi
+              echo "Deployed $VERSION (health $HEALTH)."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Environment still not Ready after 25 minutes."
+          exit 1
