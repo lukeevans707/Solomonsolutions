@@ -12,5 +12,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/css/site.css?v=<%= assetVersion %>">
 <% if (typeof siteTextEditing !== 'undefined' && siteTextEditing) { %><link rel="stylesheet" href="/static/css/site-text.css?v=<%= assetVersion %>"><% } %>
+<% if (typeof siteTextHistory !== 'undefined' && siteTextHistory) { %><link rel="stylesheet" href="/static/css/site-history-view.css?v=<%= assetVersion %>"><% } %>
 <% if (typeof extraHead !== 'undefined') { %><%- extraHead %><% } %>
 </head>

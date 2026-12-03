@@ -143,6 +143,7 @@ async function start() {
   app.use(auth.router());
   app.use('/field', fieldApp);
   app.use(photoRoutes.media);
+  app.use(require('./routes/businesses').media);
   app.use('/admin/photos', auth.requireArea('staff'), auth.blockViewerWrites, photoRoutes.admin);
   // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
   app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);
@@ -161,7 +162,7 @@ async function start() {
     console.log(`SRCA app running at http://localhost:${PORT}`);
   });
 
-  // Weekly newsletter and 7-day inquiry follow-ups (lib/outreach.js). Off until
+  // Weekly newsletter and overdue inquiry follow-ups (lib/outreach.js). Off until
   // SES_FROM_EMAIL is set; safe on several servers at once.
   require('./lib/outreach').startScheduler(require('./lib/db').getDb);
 }

@@ -69,6 +69,9 @@ DELETE FROM Beneficiary b WHERE BeneficiaryAddress LIKE '%[sample]'
 
 -- Money.
 DELETE FROM Donation WHERE DonationNote = 'Sample data';
+-- An inquiry converted into a sample donor (CRM board) keeps its history but loses the link.
+UPDATE Inquiry SET InquiryDonorID = NULL
+ WHERE InquiryDonorID IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test');
 DELETE FROM Donor d WHERE DonorEmail LIKE '%@sample.srca.test'
   AND NOT EXISTS (SELECT 1 FROM Donation donation WHERE donation.DonorID = d.DonorID);
 DELETE FROM BudgetCategory
@@ -76,7 +79,13 @@ DELETE FROM BudgetCategory
                      WHERE (BudgetFiscalYear, BudgetTotalAmount) IN ((2025, 52000.00), (2026, 85000.00)));
 DELETE FROM Budget WHERE (BudgetFiscalYear, BudgetTotalAmount) IN ((2025, 52000.00), (2026, 85000.00));
 
+-- Business labor days (the businesses themselves are real, migration 032).
+DELETE FROM BusinessExpense WHERE LaborDayID IN
+  (SELECT LaborDayID FROM BusinessLaborDay WHERE ClientID::text LIKE '5a3e0000-0000-4000-8000-2%');
+DELETE FROM BusinessLaborDay WHERE ClientID::text LIKE '5a3e0000-0000-4000-8000-2%';
+
 -- Everything else.
+DELETE FROM InquiryContactLog WHERE InquiryID IN (SELECT InquiryID FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test');
 DELETE FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test';
 DELETE FROM BlogPost WHERE BlogPostPicturePath LIKE '%#sample';
 DELETE FROM Project p
@@ -88,4 +97,5 @@ DELETE FROM Staff s
  WHERE s.StaffEmail LIKE '%@sample.srca.test'
    AND NOT EXISTS (SELECT 1 FROM StaffAccount a WHERE a.StaffID = s.StaffID)
    AND NOT EXISTS (SELECT 1 FROM FieldEntry f WHERE f.StaffID = s.StaffID)
+   AND NOT EXISTS (SELECT 1 FROM BusinessLaborDay l WHERE l.StaffID = s.StaffID OR l.ReviewedBy = s.StaffID)
    AND NOT EXISTS (SELECT 1 FROM AuditLog l WHERE l.ActorStaffID = s.StaffID);

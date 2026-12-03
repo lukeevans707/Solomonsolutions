@@ -57,7 +57,7 @@ All AWS resources are defined in one CloudFormation template, [`infra/srca-stack
 | AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
 | Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
 | Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |
-| Email | Amazon SES (`lib/notify.js`, `lib/outreach.js`) | **On.** From `srcaadmin@gmail.com`: admins are emailed about each new inquiry and again if it is still New after 7 days; the visitor gets a confirmation; a weekly newsletter goes out Mondays 9 AM Utah time (admin page `/admin/newsletter`, unsubscribe link in each issue). The account is in the SES sandbox, so only verified addresses receive mail. |
+| Email | Amazon SES (`lib/notify.js`, `lib/outreach.js`) | **On.** From `srcaadmin@gmail.com`: admins are emailed about each new inquiry and again if it is still New after 7 days; the visitor gets a confirmation; a weekly newsletter goes out Mondays 9 AM Utah time (sent automatically; unsubscribe link in each issue). The account is in the SES sandbox, so only verified addresses receive mail. |
 | Monitoring | CloudWatch logs (14 days), enhanced health, two RDS alarms (CPU, storage) | Alerts go to the `AlertEmail` stack parameter. |
 
 ---
@@ -135,7 +135,7 @@ Beneficiary birth dates use MUI X with the native date input as a no-JavaScript 
 
 In the staff portal, beneficiary, donor, inquiry, audit and staff searches share `public/js/beneficiary-search.js`: typed search waits 300 ms; filter changes submit automatically. The admin navigation stays on one row and scrolls horizontally on narrow screens.
 
-Admins can open **Edit website** and edit homepage pillar names, fact labels, summaries and bullet points, as well as approved copy and image slots. **Save changes** clears saved edits before reload; genuine unsaved changes still trigger a leave warning. `/site-history` lists text revisions and asks for confirmation before replacing current text with an older value.
+Admins can open **Edit website** and edit homepage pillar names, fact labels, summaries and bullet points, as well as approved copy and image slots. **Save changes** clears saved edits before reload; genuine unsaved changes still trigger a leave warning. `/site-history` works like a document's version history: pick a version on the right to see the site as it was then, with its changes highlighted, and restore it (saved as a new version).
 
 Use **Sign out** in the staff account menu to return to `/`. Field sign-out remains `/field/login`. The logout route is `POST /auth/logout` in `lib/auth.js`.
 

@@ -417,3 +417,43 @@ CREATE TABLE IF NOT EXISTS InquiryContactLog (
 );
 CREATE INDEX IF NOT EXISTS inquirycontactlog_inquiry_idx ON InquiryContactLog (InquiryID, ContactAt DESC);
 ALTER TABLE Donor ADD COLUMN IF NOT EXISTS DonorRemovedAt TIMESTAMPTZ;
+
+-- SRCA-owned businesses (migration 032). The first businesses are inserted by the migration.
+CREATE TABLE IF NOT EXISTS Business (
+    BusinessID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    BusinessName TEXT NOT NULL CHECK (length(trim(BusinessName)) BETWEEN 1 AND 120),
+    BusinessDescription TEXT NOT NULL DEFAULT '' CHECK (length(BusinessDescription) <= 600),
+    BusinessImageKey TEXT,
+    BusinessActive BOOLEAN NOT NULL DEFAULT TRUE,
+    BusinessSortOrder INTEGER NOT NULL DEFAULT 0,
+    BusinessCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    BusinessUpdatedAt TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS business_name_uq ON Business (lower(BusinessName));
+
+CREATE TABLE IF NOT EXISTS BusinessLaborDay (
+    LaborDayID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    BusinessID INTEGER NOT NULL REFERENCES Business(BusinessID),
+    StaffID INTEGER REFERENCES Staff(StaffID),
+    WorkDate DATE NOT NULL,
+    HoursWorked NUMERIC(7, 2) NOT NULL CHECK (HoursWorked >= 0 AND HoursWorked <= 5000),
+    Employees INTEGER NOT NULL CHECK (Employees >= 0 AND Employees <= 500),
+    HourlyWage NUMERIC(10, 2) NOT NULL CHECK (HourlyWage >= 0),
+    Revenue NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (Revenue >= 0),
+    ReviewStatus TEXT NOT NULL DEFAULT 'pending' CHECK (ReviewStatus IN ('pending', 'approved', 'rejected')),
+    ReviewedBy INTEGER REFERENCES Staff(StaffID),
+    ReviewedAt TIMESTAMPTZ,
+    ClientID UUID UNIQUE,  -- made on the phone, so a double tap saves once; also tags sample rows
+    ReceivedAt TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS businesslaborday_business_idx ON BusinessLaborDay (BusinessID, WorkDate DESC);
+CREATE INDEX IF NOT EXISTS businesslaborday_status_idx ON BusinessLaborDay (ReviewStatus, ReceivedAt DESC);
+
+CREATE TABLE IF NOT EXISTS BusinessExpense (
+    ExpenseID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    LaborDayID INTEGER NOT NULL REFERENCES BusinessLaborDay(LaborDayID),
+    ExpenseType TEXT NOT NULL CHECK (ExpenseType IN ('supplies', 'rent', 'transport', 'equipment', 'utilities', 'other')),
+    Amount NUMERIC(12, 2) NOT NULL CHECK (Amount > 0),
+    Note TEXT CHECK (Note IS NULL OR length(Note) <= 200)
+);
+CREATE INDEX IF NOT EXISTS businessexpense_day_idx ON BusinessExpense (LaborDayID);

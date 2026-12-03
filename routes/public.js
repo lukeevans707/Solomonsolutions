@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
 const { loadAccountability } = require('../lib/accountability');
 const { loadImpact } = require('../lib/impact');
+const businesses = require('../lib/businesses');
 const auth = require('../lib/auth');
 const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
@@ -85,8 +86,9 @@ const inquiryLimit = rateLimit({
 });
 
 // ---------- Pages ----------
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   res.render('public/about', {
+    businesses: await businesses.publicProfiles(),
     title: null,
     active: 'home',
     pillars: content.pillars,

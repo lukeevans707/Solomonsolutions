@@ -37,25 +37,6 @@ test('site history rejects invalid revision and token before database access', a
   assert.equal(dbCalls, 0);
 });
 
-test('newsletter rejects invalid token before database access or side effects', async (t) => {
-  let dbCalls = 0;
-  t.mock.method(database, 'getDb', () => { dbCalls++; return null; });
-  const app = express();
-  app.use(express.urlencoded({ extended: false }));
-  app.use((req, res, next) => { req.session = { user: { role: 'admin', email: 'admin@example.test' }, newsletterToken: 'a'.repeat(64) }; res.render = () => res.sendStatus(403); next(); });
-  app.use('/admin/newsletter', require('../routes/newsletter'));
-  const server = app.listen(0, '127.0.0.1');
-  await new Promise((resolve) => server.once('listening', resolve));
-  t.after(() => server.close());
-  const origin = `http://127.0.0.1:${server.address().port}`;
-  for (const action of ['test', 'send']) {
-    const response = await fetch(`${origin}/admin/newsletter/${action}`, {
-      method: 'POST', headers: { origin }, body: new URLSearchParams({ csrfToken: 'wrong' }),
-    });
-    assert.equal(response.status, 403);
-  }
-  assert.equal(dbCalls, 0);
-});
 test('field events are mounted under admin access and restricted to admins', async (t) => {
   const audit = require('../lib/audit');
   t.mock.method(database, 'getDb', () => null);

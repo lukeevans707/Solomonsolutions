@@ -43,7 +43,7 @@
           <tbody>
             <% latest.forEach(i => { %>
               <tr>
-                <td class="crm-main"><a href="/admin/inquiries/<%= i.id %>"><b><%= display.text(i.name || i.organization, 'Name not set') %></b></a></td>
+                <td class="crm-main"><a href="/admin/inquiries?open=<%= i.id %>"><b><%= display.text(i.name || i.organization, 'Name not set') %></b></a></td>
                 <td><span class="crm-label" aria-hidden="true">About</span><%= display.text(i.interestLabel, '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Status</span><%= i.overdue ? 'Overdue' : i.statusLabel %></td>
                 <td class="nw"><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.receivedAt || i.date, '—') %></td>
@@ -63,12 +63,13 @@
          const links = [
            ['/admin/contacts', 'Beneficiaries', 'People SRCA serves and their field reports'],
            ['/admin/donors', 'Donors', 'Donor records and giving history'],
-           ['/admin/inquiries', 'CRM', 'Inquiries board, newsletter and donors'],
+           ['/admin/inquiries', 'CRM', 'Inquiries board and donors'],
          ];
-         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Editor', 'Website, stories, version history and photos']);
+         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Editor', 'Website, stories, version history, photos and businesses']);
          else links.push(['/admin/editor', 'Stories', 'Read published stories']);
          if (role === 'admin') links.push(
            ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
+           ['/admin/business-reports', 'Business reports', 'Approve or reject labor days from the businesses'],
            ['/admin/staff', 'Staff access', 'Add people and approve sign-ups'],
            ['/admin/audit', 'Audit log', 'Who did what and when']
          ); %>

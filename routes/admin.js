@@ -11,17 +11,14 @@ const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
 const extras = require('../lib/crm-extras');
 const adminHome = require('../lib/admin-home');
-const triage = require('../lib/triage');
-const replies = require('../lib/replies');
 const storyAssist = require('../lib/story-assist');
-const srcaFacts = require('../data/srca-facts');
 const ai = require('../lib/ai');
-const triageCfg = require('../data/triage-config');
 const audit = require('../lib/audit');
 const list = require('../lib/list');
 const { toCsv } = require('../lib/csv');
 const stories = require('../lib/stories');
 const photos = require('../lib/photos');
+const { addEntryDetails, readPhoto, validPhotoParams } = require('./field-conflicts');
 
 const router = express.Router();
 
@@ -61,8 +58,9 @@ router.get('/site', (req, res) => {
   return res.render('admin/site', { title: 'Website', active: 'website', src: `${page}?edit=1` });
 });
 router.use('/donor-corrections', require('./donor-corrections'));
-// Admins manage the weekly newsletter; the mounted route checks that role.
-router.use('/newsletter', require('./newsletter'));
+// Site Editor > Businesses (admin and editor) and Admin > Business reports.
+router.use('/businesses', require('./businesses').admin);
+router.use('/business-reports', require('./business-reports'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.
@@ -127,9 +125,17 @@ router.get('/contacts/new', requirePermission('contacts:write'), (req, res) => {
   res.render('admin/contact-form', contactFormLocals('add', crm.contactForm(null), []));
 });
 
+// A beneficiary with each field event's people, checklist and photos, for the
+// event details windows.
+async function contactWithEvents(db, id) {
+  const record = await crm.getContact(db, id);
+  if (record) await addEntryDetails(db, record.events);
+  return record;
+}
+
 router.get('/contacts/:id', requirePermission('contacts:read'), async (req, res, next) => {
   try {
-    const record = await withDb((db) => crm.getContact(db, req.params.id), null);
+    const record = await withDb((db) => contactWithEvents(db, req.params.id), null);
     const history = record ? await withDb((db) => historyFor(req, db, 'beneficiary', record.id), null) : null;
     res.status(record ? 200 : 404).render('admin/contact', {
       title: record ? record.name || 'Beneficiary' : 'Beneficiary', active: 'contacts', record, history, eventTypeLabel: crm.eventTypeLabel, flash: takeFlash(req),
@@ -139,9 +145,28 @@ router.get('/contacts/:id', requirePermission('contacts:read'), async (req, res,
 
 router.get('/contacts/:id/edit', requirePermission('contacts:write'), async (req, res, next) => {
   try {
-    const record = await withDb((db) => crm.getContact(db, req.params.id), null);
+    const record = await withDb((db) => contactWithEvents(db, req.params.id), null);
     res.status(record ? 200 : 404).render('admin/contact-form', contactFormLocals('edit', record, []));
   } catch (err) { next(err); }
+});
+
+// A photo from one of this beneficiary's field events, in the event window.
+// Admins only, like Field approval: photos can show families and children.
+router.get('/contacts/:id/events/:entryId/photos/:photoKey', requirePermission('field-conflicts:review'), async (req, res, next) => {
+  try {
+    const key = validPhotoParams(req.params.entryId, req.params.photoKey);
+    if (!key || !/^\d{1,9}$/.test(req.params.id)) return res.sendStatus(404);
+    const dbp = getDb();
+    if (!dbp) return res.sendStatus(503);
+    const found = await (await dbp)('photo as p')
+      .join('fieldentrybeneficiary as fb', 'fb.fieldentryid', 'p.fieldentryid')
+      .where({ 'fb.beneficiaryid': Number(req.params.id), 'p.fieldentryid': Number(req.params.entryId), 'p.fieldentryphotospath': key })
+      .first('p.fieldentryphotospath');
+    if (!found) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.type(key.endsWith('.jpg') ? 'image/jpeg' : 'image/webp').send(await readPhoto(key));
+  } catch (err) { return next(err); }
 });
 
 // One handler for add (POST /contacts) and edit (POST /contacts/:id). Validate on
@@ -409,110 +434,15 @@ router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (
   } catch (err) { next(err); }
 });
 
-async function renderInquiry(req, res, status, extra = {}) {
-  {
-    const inquiry = await withDb((db) => inquiries.getInquiry(db, req.params.id), null);
-    const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
-    const replyData = inquiry ? await withDb((db) => replies.getReplies(db, inquiry.id, inquiry), { draft: null, approved: [] }) : { draft: null, approved: [] };
-    const availability = inquiry ? await ai.availability() : { ok: false, reason: 'disabled' };
-    if (inquiry && !req.session.inquiryStatusToken) req.session.inquiryStatusToken = crypto.randomBytes(32).toString('hex');
-    const extrasData = inquiry ? await withDb((db) => extras.list(db, 'inquiries', inquiry.id), { notes: [], contacts: [] }) : { notes: [], contacts: [] };
-    res.status(inquiry ? status : 404).render('admin/inquiry', {
-      extras: extrasData, extraErrors: [], extraValues: {}, replyFormErrors: [], replyFormValues: null, ...extra,
-      title: 'Inquiry', active: 'inquiries', inquiry, history, replyData, contactEmail: srcaFacts.CONTACT_EMAIL, statuses: inquiries.STATUSES,
-      overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: availability.ok, aiReason: availability.reason, statusToken: req.session.inquiryStatusToken, explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
-    });
-  }
-}
-router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, res, next) => {
-  try { await renderInquiry(req, res, 200); } catch (err) { next(err); }
-});
-extrasRoutes('inquiries', 'inquiries:write', (req, res, status, extra) => renderInquiry(req, res, status, extra));
-
-// Ask the AI to sort this inquiry again (after a failure, or if staff want a
-// fresh look). It only ever suggests: nothing changes until staff confirm.
-router.post('/inquiries/:id/triage', requirePermission('inquiries:write'), async (req, res, next) => {
-  try {
-    const dbp = getDb();
-    const id = req.params.id;
-    if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
-    const availability = await ai.availability();
-    if (!availability.ok) {
-      flash(req, availability.reason === 'disabled' ? 'AI is unavailable. Choose the details by hand.' : triage.explain(availability.reason));
-      return res.redirect(303, `/admin/inquiries/${id}`);
-    }
-    const result = await triage.runTriage(await dbp, Number(id), { force: true });
-    flash(req, result.ok ? 'The AI has made a new suggestion. Check it before you confirm.' : triage.explain(result.reason));
-    res.redirect(303, `/admin/inquiries/${id}`);
-  } catch (err) { next(err); }
+// Old inquiry page address (still used in staff notification emails): opens
+// that inquiry's card on the board.
+router.get('/inquiries/:id', requirePermission('inquiries:read'), (req, res) => {
+  if (!/^\d{1,9}$/.test(req.params.id)) return res.redirect(303, '/admin/inquiries');
+  return res.redirect(303, `/admin/inquiries?open=${req.params.id}`);
 });
 
-// Staff confirm or change the AI's suggestion (this is the human approval).
-router.post('/inquiries/:id/triage/confirm', requirePermission('inquiries:write'), async (req, res, next) => {
-  try {
-    const dbp = getDb();
-    const id = req.params.id;
-    if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
-    const { values, errors } = triage.validateConfirm(req.body);
-    if (errors.length) {
-      flash(req, errors[0]);
-      return res.redirect(303, `/admin/inquiries/${id}`);
-    }
-    if (!(await triage.confirmTriage(await dbp, req, Number(id), values))) return res.redirect(303, '/admin/inquiries');
-    flash(req, values.isSpam ? 'Marked as spam and closed.' : 'Message details saved.');
-    res.redirect(303, values.isSpam ? '/admin/inquiries' : `/admin/inquiries/${id}`);
-  } catch (err) { next(err); }
-});
-
-// ---- Reply drafts (nothing is sent; see lib/replies.js) ----
-// Each step is a plain form post, so it all works without JavaScript.
-function replyRoute(handler) {
-  return async (req, res, next) => {
-    try {
-      const dbp = getDb();
-      const id = req.params.id;
-      if (!dbp || !/^\d{1,9}$/.test(id)) return res.redirect(303, '/admin/inquiries');
-      const message = await handler(await dbp, Number(id), req);
-      if (message && message.validation) {
-        return renderInquiry(req, res, 400, {
-          replyFormErrors: message.validation.errors,
-          replyFormValues: message.validation.values,
-        });
-      }
-      if (message) flash(req, message);
-      res.redirect(303, `/admin/inquiries/${id}#reply-h`);
-    } catch (err) { next(err); }
-  };
-}
-
-router.post('/inquiries/:id/reply/draft', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
-  if (req.body.mode === 'blank') return (await replies.startBlank(db, req, id)) ? 'Started a reply. Write it, then approve it.' : 'That inquiry no longer exists.';
-  const availability = await ai.availability();
-  if (!availability.ok) return replies.explain(availability.reason);
-  const r = await replies.draftWithAi(db, req, id);
-  if (!r.ok) return replies.explain(r.reason);
-  return r.needsStaff.length ? 'The AI drafted a reply. Check it carefully: it flagged questions it could not answer.' : 'The AI drafted a reply. Read it and edit it before you approve.';
-}));
-
-router.post('/inquiries/:id/reply/save', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
-  const validation = replies.validateText(req.body);
-  if (validation.errors.length) return { validation };
-  return (await replies.saveDraft(db, req, id, validation.values)) ? 'Draft saved.' : 'There is no draft to save.';
-}));
-
-router.post('/inquiries/:id/reply/approve', requirePermission('inquiries:write'), replyRoute(async (db, id, req) => {
-  const validation = replies.validateText(req.body);
-  if (validation.errors.length) return { validation };
-  const { values } = validation;
-  // Keep the person's edits even if approval is refused, so nothing they typed is lost.
-  await replies.saveDraft(db, req, id, values);
-  const r = await replies.approveDraft(db, req, id, values);
-  return r.ok ? 'Reply approved. It has not been sent: copy it into your email.' : r.error;
-}));
-
-// Change an inquiry's pipeline status. Works as a normal form post or, with
-// JavaScript, as a JSON request from the inquiry page (public/js/inquiry-status.js).
-// The session token is the CSRF check.
+// Change an inquiry's pipeline status: JSON from the board (public/js/crm-board.js),
+// or a plain form post. The session token is the CSRF check.
 router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async (req, res, next) => {
   const wantsJson = req.get('Accept') === 'application/json';
   const fail = (code, message) => {
@@ -528,7 +458,7 @@ router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async
     if (!dbp) return fail(503, 'The database is unavailable. Try again.');
     if (!(await inquiries.setStatus(await dbp, req, Number(id), status))) return fail(404, 'This inquiry no longer exists.');
     if (wantsJson) return res.json({ status });
-    res.redirect(303, status === 'not_interested' ? '/admin/inquiries' : `/admin/inquiries/${id}`);
+    res.redirect(303, '/admin/inquiries');
   } catch (err) {
     if (wantsJson) return fail(500, 'Status could not be saved. Try again.');
     next(err);

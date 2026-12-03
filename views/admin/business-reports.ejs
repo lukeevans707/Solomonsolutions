@@ -1,0 +1,55 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<% const who = (r) => [r.stafffirstname, r.stafflastname].filter(Boolean).join(' ') || r.staffemail || 'Unknown'; %>
+<div class="ahead"><div><h1>Business reports</h1></div></div>
+<% if (done) { %><p class="devnote" role="status">Report <%= done %>.</p><% } %>
+<% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>
+
+<div class="tablebox">
+  <table class="fa-table">
+    <thead><tr><th scope="col">Date submitted</th><th scope="col">Submitted by</th><th scope="col">Business</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+    <tbody>
+      <% if (!reports.length) { %>
+        <tr><td class="empty-row" colspan="4"><strong>No business reports to review</strong></td></tr>
+      <% } %>
+      <% reports.forEach(r => { %>
+        <tr class="fa-row" data-dialog="br-<%= r.id %>">
+          <td><%= display.dateTime(r.receivedAt) %></td>
+          <td><%= who(r) %></td>
+          <td><%= r.businessName %></td>
+          <td class="fa-open"><button class="btn" type="button" data-open="br-<%= r.id %>">Open</button></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<% reports.forEach(r => { %>
+<dialog class="fa-dialog" id="br-<%= r.id %>" aria-labelledby="br-<%= r.id %>-h">
+  <div class="fa-head">
+    <h2 id="br-<%= r.id %>-h"><%= r.businessName %> — <%= display.date(r.workDate) %></h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <dl class="dl-grid">
+    <dt>Submitted by</dt><dd><%= who(r) %></dd>
+    <dt>Received</dt><dd><%= display.dateTime(r.receivedAt) %></dd>
+    <dt>Date worked</dt><dd><%= display.date(r.workDate) %></dd>
+    <dt>Employees</dt><dd><%= r.employees %></dd>
+    <dt>Hours worked</dt><dd><%= Number(r.hours) %></dd>
+    <dt>Hourly wage</dt><dd><%= money(r.wage, 2) %></dd>
+    <dt>Revenue received</dt><dd><%= money(r.revenue, 2) %></dd>
+  </dl>
+  <h3 class="section-title">Expenses</h3>
+  <ul class="fa-answers">
+    <li><span>Wages (<%= Number(r.hours) %> hours × <%= money(r.wage, 2) %>)</span><b><%= money(r.wages, 2) %></b></li>
+    <% r.items.forEach(i => { %><li><span><%= i.label %><%= i.note ? ' — ' + i.note : '' %></span><b><%= money(i.amount, 2) %></b></li><% }) %>
+    <li><span><b>Net for the day</b></span><b><%= money(Number(r.revenue) - r.wages - r.items.reduce((s, i) => s + i.amount, 0), 2) %></b></li>
+  </ul>
+  <div class="fa-actions">
+    <form method="post" action="/admin/business-reports/<%= r.id %>/reject"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn" type="submit">Reject</button></form>
+    <form method="post" action="/admin/business-reports/<%= r.id %>/approve"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn solid" type="submit">Approve</button></form>
+  </div>
+</dialog>
+<% }) %>
+<script src="/static/js/field-approval.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/admin-footer') %>
