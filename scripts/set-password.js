@@ -1,5 +1,6 @@
-// Gives a reviewer account (for example a TA) a password for the "Reviewer sign
-// in" box on /staff/login, or takes it away. Run on the server or against a
+// Gives an account a password for the username/password sign-in on /staff/login
+// (for example the first admin, a TA, or a staff member who forgot theirs), or
+// takes it away. Run on the server or against a
 // development database. The password is printed once and never stored; only a
 // salted hash goes in the database (lib/password.js).
 //
@@ -65,7 +66,7 @@ async function main() {
       await trx('staffaccount').where({ staffid: account.staffid }).update({ passwordhash: hashed, passwordsetat: trx.fn.now(), failedlogins: 0, lockeduntil: null });
       await audit.record(trx, null, { action: 'staff.password_set', targetType: 'staffaccount', targetId: account.staffid, message: `Set a password for ${email} (${account.accessrole})`, actor: ACTOR });
     });
-    console.log(`Password sign-in is ready for ${email} (${account.accessrole}).\n\n  Username: ${email}\n  Password: ${secret}\n\nThis is the only time the password is shown. Sign in at /staff/login under "Reviewer sign in".`);
+    console.log(`Password sign-in is ready for ${email} (${account.accessrole}).\n\n  Username: ${email}\n  Password: ${secret}\n\nThis is the only time the password is shown. Sign in at /staff/login.`);
   } catch (err) {
     console.error('Could not set the password:', err.message);
     process.exitCode = 1;

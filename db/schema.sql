@@ -238,7 +238,9 @@ CREATE TABLE StaffAccount (
     PasswordHash TEXT,
     PasswordSetAt TIMESTAMPTZ,
     FailedLogins INTEGER NOT NULL DEFAULT 0,
-    LockedUntil TIMESTAMPTZ
+    LockedUntil TIMESTAMPTZ,
+    -- Added by migration 029 (sign-ups wait here until an admin approves them).
+    PendingApproval BOOLEAN NOT NULL DEFAULT FALSE
 );
 -- Case-insensitive, so Jane@x.org and jane@x.org can't be two accounts.
 CREATE UNIQUE INDEX staffaccount_loginemail_uq ON StaffAccount (lower(LoginEmail));

@@ -78,14 +78,25 @@
               </td>
               <td>
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
-                <% if (a.isactive) { %>
+                <% if (a.pendingapproval) { %>
+                  <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
+                  <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form" style="margin-top:8px;display:flex;gap:8px;align-items:center">
+                    <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= a.loginemail %></label>
+                    <select id="approve-role-<%= a.staffid %>" name="role">
+                      <% ['viewer', 'editor', 'admin'].forEach(r => { %><option value="<%= r %>"><%= r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
+                    </select>
+                    <button class="btn solid" type="submit" style="min-height:44px;padding:0 12px" aria-label="Approve <%= a.loginemail %>">Approve</button>
+                  </form>
+                <% } else if (a.isactive) { %>
                   <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Access on</span>
                 <% } else { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Access off</span>
                 <% } %>
                 <% if (!isMe) { %>
                   <div class="staff-access-actions">
-                    <% if (a.isactive) { %>
+                    <% if (a.pendingapproval) { %>
+                      <%# Declining is the same as removing: use the Remove button below. %>
+                    <% } else if (a.isactive) { %>
                       <details>
                         <summary class="btn" aria-label="Turn off access for <%= a.loginemail %>">Turn off</summary>
                         <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
@@ -127,7 +138,7 @@
 
     <aside class="aside-box staff-add" aria-labelledby="staff-add-heading">
       <h2 id="staff-add-heading">Add a person</h2>
-      <p>Use the Google email they will sign in with.</p>
+      <p>Use the email they will sign in with. They can sign in with Google, or create their own password account and you approve it here.</p>
       <form class="form staff-add-form" method="post" action="/admin/staff">
         <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
         <div class="grid-2" style="gap:12px">

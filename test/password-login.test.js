@@ -48,19 +48,22 @@ test('PASSWORD_LOGIN=off refuses before touching the database', async () => {
   }
 });
 
-test('the staff login page shows the reviewer form only when password sign-in is on', async () => {
+test('the staff login page shows the password form and sign-up link only when password sign-in is on', async () => {
   const display = require('../lib/display');
   const file = join(__dirname, '../views/public/staff-login.ejs');
   const base = { title: 'Staff login', message: null, next: '/admin', configured: true, assetVersion: 't', display };
-  const on = await ejs.renderFile(file, { ...base, passwordEnabled: true });
+  const on = await ejs.renderFile(file, { ...base, passwordEnabled: true, signupEnabled: true });
   assert.match(on, /action="\/auth\/password"/);
+  assert.match(on, /href="\/staff\/register"/);
   assert.match(on, /for="pw-user"/);
   assert.match(on, /for="pw-pass"/);
   assert.match(on, /autocomplete="current-password"/);
   const off = await ejs.renderFile(file, { ...base, passwordEnabled: false });
   assert.doesNotMatch(off, /auth\/password/);
-  const failed = await ejs.renderFile(file, { ...base, passwordEnabled: true, message: { code: 'bad-credentials', text: 'That username or password didn\'t work' } });
-  assert.match(failed, /<details[^>]* open/);
+  const noSignup = await ejs.renderFile(file, { ...base, passwordEnabled: true, signupEnabled: false });
+  assert.doesNotMatch(noSignup, /staff\/register/);
+  const failed = await ejs.renderFile(file, { ...base, passwordEnabled: true, signupEnabled: true, message: { code: 'bad-credentials', text: 'That username or password didn\'t work' } });
+  assert.match(failed, /role="alert"[^>]*>That username or password/);
 });
 
 const url = process.env.TEST_DATABASE_URL;
