@@ -112,7 +112,7 @@ async function detail(req, res, next, errors = [], values = null, status = 200) 
     const db = await database();
     const photo = await db('photo_library').where({ id: req.params.id }).first();
     if (!photo) return res.sendStatus(404);
-    const field = photo.field_entry_id ? await db('fieldentry').where({ fieldentryid: photo.field_entry_id }).first('fieldentrydate', 'fieldentrylocation', 'fieldentrytype', 'fieldentryphotoconsent', 'fieldentryphotoconsentsignature', 'fieldentryguardianconsent', 'fieldentryreviewstatus') : null;
+    const field = photo.field_entry_id ? await db('fieldentry').where({ fieldentryid: photo.field_entry_id }).first('fieldentrydate', 'fieldentrylocation', 'fieldentrytype', 'fieldentryphotoconsent', 'fieldentryphotoconsentsignature', 'fieldentryconsentdate', 'fieldentryincludeschild', 'fieldentryguardianconsent', 'fieldentryreviewstatus') : null;
     return res.status(status).render('admin/photo-detail', { title: 'Review photo', active: 'photos', photo, field, errors, values: values || photo, csrfToken: token(req), picker: req.query.picker === '1' || req.body && req.body.picker === '1', usable: await photos.isUsable(db, photo.id), today: photos.today(), dateValue: photos.dateValue });
   } catch (err) { return next(err); }
 }

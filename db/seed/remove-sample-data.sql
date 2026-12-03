@@ -13,7 +13,7 @@
 
 -- Protect the whole version graph whenever it contains real data. The locks
 -- prevent an upload or resolution from attaching a real version during cleanup.
-LOCK TABLE field_event, fieldentry, field_event_revision, photo, fieldentrybeneficiary, beneficiary
+LOCK TABLE field_event, fieldentry, field_event_revision, field_event_duplicate, photo, fieldentrybeneficiary, beneficiary
   IN SHARE ROW EXCLUSIVE MODE;
 CREATE TEMP TABLE sample_field_nodes_to_remove AS
 WITH RECURSIVE links(a, b) AS (
@@ -24,6 +24,10 @@ WITH RECURSIVE links(a, b) AS (
   SELECT 'g:' || event_id::text, 'e:' || fieldentryid::text FROM field_event_revision
   UNION
   SELECT 'e:' || base_entry_id::text, 'e:' || fieldentryid::text FROM fieldentry WHERE base_entry_id IS NOT NULL
+  UNION
+  SELECT 'g:' || event_a::text, 'g:' || event_b::text FROM field_event_duplicate
+  UNION
+  SELECT 'g:' || event_id::text, 'g:' || duplicate_of::text FROM field_event WHERE duplicate_of IS NOT NULL
 ), edges(a, b) AS (
   SELECT a, b FROM links UNION ALL SELECT b, a FROM links
 ), protected(node) AS (
@@ -52,8 +56,11 @@ SELECT 'g:' || event_id::text FROM field_event
 DELETE FROM FieldEntryChecklistAnswer WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DELETE FROM FieldEntryBeneficiary WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DELETE FROM Photo WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
+DELETE FROM field_event_duplicate
+ WHERE 'g:' || event_a::text IN (SELECT node FROM sample_field_nodes_to_remove)
+   AND 'g:' || event_b::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DELETE FROM field_event_revision WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
-UPDATE field_event SET head_entry_id = NULL WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
+UPDATE field_event SET head_entry_id = NULL, duplicate_of = NULL WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DELETE FROM FieldEntry WHERE 'e:' || FieldEntryID::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DELETE FROM field_event WHERE 'g:' || event_id::text IN (SELECT node FROM sample_field_nodes_to_remove);
 DROP TABLE sample_field_nodes_to_remove;

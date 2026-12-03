@@ -32,7 +32,7 @@
       <label class="sr-only" for="people-search">Search people</label>
       <div class="search">
         <svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg>
-        <input id="people-search" type="search" autocomplete="off" placeholder="Search by name or village" aria-describedby="people-hint" aria-controls="people-results">
+        <input id="people-search" type="search" autocomplete="off" placeholder="Search by name" aria-describedby="people-hint" aria-controls="people-results">
       </div>
       <ul class="people-results" id="people-results" role="listbox" aria-label="Matching people"></ul>
       <p class="hint" id="people-hint">Tap a name to add them. Not found? Add a new person below.</p>
@@ -88,21 +88,23 @@
     <input id="photos" type="file" accept="image/*" capture="environment" multiple aria-describedby="photo-hint">
     <span class="hint" id="photo-hint">Photos are shrunk on this phone to save data (about 100 to 200 KB each).</span>
     <ul class="thumbs" id="thumbs" aria-label="Photos added"></ul>
+    <fieldset class="field consent" id="photo-consent" hidden>
+      <legend class="step">Photo consent</legend>
+      <label class="check"><input type="checkbox" name="photoConsent" value="true" <%= values.photoConsent ? 'checked' : '' %>><span>People in the photos agreed to their use</span></label>
+      <label for="consentBy">Names of people who gave consent, including a parent or guardian for a child</label>
+      <input id="consentBy" name="consentBy" type="text" maxlength="300" value="<%= values.consentBy || '' %>">
+      <label for="consentDate">Date consent was given</label>
+      <input id="consentDate" name="consentDate" type="date" min="1900-01-01" value="<%= values.consentDate || '' %>">
+      <fieldset class="field">
+        <legend>Does a photo show a child?</legend>
+        <label class="check"><input type="radio" name="includesChild" value="yes"><span>Yes</span></label>
+        <label class="check"><input type="radio" name="includesChild" value="no"><span>No</span></label>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="guardianConsent" value="true" <%= values.guardianConsent ? 'checked' : '' %>><span>A parent or guardian agreed</span></label>
+    </fieldset>
   </div>
   <noscript><p class="hint">Photos need JavaScript turned on, so they can be shrunk before uploading.</p></noscript>
 
-  <%# 6. Consent. Ask before photos or stories; only items with consent can ever be public. %>
-  <fieldset class="field consent">
-    <legend class="step">Consent</legend>
-    <p class="hint" id="consent-hint">Ask before taking photos of people or writing down their story.</p>
-    <label class="check"><input type="checkbox" name="photoConsent" value="true" <%= values.photoConsent ? 'checked' : '' %>><span>People in the photos agreed to them being used</span></label>
-    <label class="check"><input type="checkbox" name="storyConsent" value="true" <%= values.storyConsent ? 'checked' : '' %>><span>They agreed to their story being shared</span></label>
-    <label class="check"><input type="checkbox" name="guardianConsent" value="true" <%= values.guardianConsent ? 'checked' : '' %>><span>A child is shown or named, and a parent or guardian agreed</span></label>
-    <div class="field">
-      <label for="consentBy">Names of the people who gave consent</label>
-      <input id="consentBy" name="consentBy" type="text" maxlength="300" value="<%= values.consentBy || '' %>" aria-describedby="consent-hint">
-    </div>
-  </fieldset>
 
   <%# 7. Notes %>
   <div class="field">

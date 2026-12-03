@@ -25,9 +25,10 @@ const auth = require('../lib/auth');
 const originalGetToken = OAuth2Client.prototype.getToken;
 const originalVerify = OAuth2Client.prototype.verifyIdToken;
 let nonce;
+let authTimeOffset = 0;
 OAuth2Client.prototype.getToken = async () => ({ tokens: { id_token: 'test-token' } });
 OAuth2Client.prototype.verifyIdToken = async () => ({
-  getPayload: () => ({ sub: 'google-id', email: account.loginemail, email_verified: true, nonce }),
+  getPayload: () => ({ sub: 'google-id', email: account.loginemail, email_verified: true, nonce, auth_time: Math.floor(Date.now() / 1000) + authTimeOffset }),
 });
 
 test('field agents can sign in from either entry without gaining staff access', async () => {
@@ -51,7 +52,7 @@ test('field agents can sign in from either entry without gaining staff access', 
   };
   try {
     let response = await login('staff', '/admin/staff');
-    assert.equal(response.headers.get('location'), '/field/home');
+    assert.equal(response.headers.get('location'), '/field/home?field_auth=1');
     const fieldCookie = cookie(response);
     assert.match(response.headers.get('set-cookie'), /Expires=/);
     assert.ok(new Date(/Expires=([^;]+)/.exec(response.headers.get('set-cookie'))[1]).getTime() - Date.now() > 29 * 86400000);
@@ -62,12 +63,59 @@ test('field agents can sign in from either entry without gaining staff access', 
     assert.equal(admin.status, 302);
     assert.equal(admin.headers.get('location'), '/staff/login');
 
+    const eventModule = require('../field/events');
+    const originalStatus = eventModule.unresolvedClientIds;
+    eventModule.unresolvedClientIds = async (db, ids) => ids.slice(0, 1);
+    try {
+      const id = '00000000-0000-4000-8000-000000000001';
+      const status = (ids, userCookie) => fetch(`${base}/field/api/conflicts/status`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(userCookie ? { cookie: userCookie } : {}) },
+        body: JSON.stringify({ clientIds: ids }),
+      });
+      assert.equal((await status([id])).status, 401);
+      assert.equal((await status(['bad-id'], fieldCookie)).status, 400);
+      assert.equal((await status(Array(101).fill(id), fieldCookie)).status, 400);
+      const valid = await status([id], fieldCookie);
+      assert.equal(valid.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(await valid.json(), { unresolved: [id] });
+    } finally { eventModule.unresolvedClientIds = originalStatus; }
+
     response = await login('field', '/field/events/new');
-    assert.equal(response.headers.get('location'), '/field/events/new');
+    assert.equal(response.headers.get('location'), '/field/events/new?field_auth=1');
     const event = await fetch(`${base}/field/events/new`, { headers: { cookie: cookie(response) } });
     assert.equal(event.status, 200);
     response = await login('staff', '/field/sync');
-    assert.equal(response.headers.get('location'), '/field/sync');
+    assert.equal(response.headers.get('location'), '/field/sync?field_auth=1');
+
+    response = await fetch(`${base}/auth/google?app=field&pin_reset=1`, { redirect: 'manual' });
+    assert.equal(response.headers.get('location'), '/field/login');
+    const reset = async (signedInCookie) => {
+      const start = await fetch(`${base}/auth/google?app=field&pin_reset=1`, { redirect: 'manual', headers: { cookie: signedInCookie } });
+      const google = new URL(start.headers.get('location'));
+      assert.equal(google.searchParams.get('prompt'), 'login');
+      assert.equal(google.searchParams.get('max_age'), '0');
+      nonce = google.searchParams.get('nonce');
+      return fetch(`${base}/auth/google/callback?state=${encodeURIComponent(google.searchParams.get('state'))}&code=test`, {
+        redirect: 'manual', headers: { cookie: cookie(start) || signedInCookie },
+      });
+    };
+    response = await reset(fieldCookie);
+    assert.equal(response.headers.get('location'), '/field/home?pin_reset=1&field_auth=1');
+    const resetCookie = cookie(response);
+    const consume = (origin) => fetch(`${base}/field/api/pin-reset`, {
+      method: 'POST', headers: { cookie: resetCookie, origin },
+    });
+    assert.equal((await consume('https://untrusted.example')).status, 403);
+    assert.equal((await consume(base)).status, 200);
+    assert.equal((await consume(base)).status, 403);
+    account = { ...account, staffid: 43, loginemail: 'different@example.test' };
+    response = await reset(resetCookie);
+    assert.equal(response.headers.get('location'), '/field/home?pin_reset_failed=1');
+    account = { ...account, staffid: 42, loginemail: 'agent@example.test' };
+    authTimeOffset = -3600;
+    response = await reset(resetCookie);
+    assert.equal(response.headers.get('location'), '/field/login');
+    authTimeOffset = 0;
 
     account = { ...account, isactive: false };
     response = await login('staff', '/admin');

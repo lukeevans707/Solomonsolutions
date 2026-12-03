@@ -9,13 +9,14 @@
 //     on a connection too slow to wait for) still get the form.
 //   * /field/api/*: never cached. Uploads go straight to the network.
 // Keep the version in sync with the scripts in views/partials/bottom.ejs.
-var VERSION = 'srca-field-v12';
+var VERSION = 'srca-field-v13';
 importScripts('/field/static/outbox.js?v=' + VERSION);
 // The whole app is these three screens, so all of them open with no signal.
 var PAGES = ['/field/home', '/field/events/new', '/field/sync'];
 var ASSETS = [
   '/field/static/field.css?v=' + VERSION,
   '/field/static/field.js?v=' + VERSION,
+  '/field/static/pin.js?v=' + VERSION,
   '/field/static/outbox.js?v=' + VERSION,
   '/field/static/event.js?v=' + VERSION,
   '/field/static/sync.js?v=' + VERSION,
@@ -26,6 +27,33 @@ var ASSETS = [
   '/field/manifest.webmanifest',
 ];
 var PAGE_TIMEOUT_MS = 4000;
+var ACCOUNT_KEY = '/field/__cache_account__';
+var accountGeneration = 0;
+var accountWork = Promise.resolve();
+
+function useAccount(account, observedGeneration, page, response) {
+  var work = accountWork.catch(function () {}).then(function () {
+    return caches.open(VERSION).then(function (cache) {
+      return cache.match(ACCOUNT_KEY).then(function (saved) {
+        return saved ? saved.text() : '';
+      }).then(function (previous) {
+        if (previous !== account) {
+          if (observedGeneration !== accountGeneration) return false;
+          accountGeneration += 1;
+          return Promise.all(PAGES.map(function (path) { return cache.delete(path); })).then(function () {
+            return account ? cache.put(ACCOUNT_KEY, new Response(account)) : cache.delete(ACCOUNT_KEY);
+          }).then(function () { return true; });
+        }
+        return true;
+      }).then(function (current) {
+        if (!current || !page) return current;
+        return cache.put(page, response).then(function () { return true; });
+      });
+    });
+  });
+  accountWork = work;
+  return work;
+}
 
 self.addEventListener('install', function (event) {
   event.waitUntil(
@@ -37,8 +65,11 @@ self.addEventListener('install', function (event) {
         // on the agent's first signed-in visit.
         return cache.addAll(ASSETS.map(function (asset) { return new Request(asset, { cache: 'reload' }); })).then(function () {
           return Promise.all(PAGES.map(function (page) {
+            var generation = accountGeneration;
             return fetch(page, { credentials: 'same-origin', redirect: 'manual' }).then(function (res) {
-              if (res.ok && !res.redirected && res.type === 'basic') return cache.put(page, res);
+              var account = res.headers.get('X-SRCA-Field-Account');
+              if (!res.ok || res.redirected || res.type !== 'basic' || !account) return;
+              return useAccount(account, generation, page, res);
             }).catch(function () {});
           }));
         });
@@ -63,22 +94,27 @@ function timeout(ms) {
 
 function pageFromNetwork(request) {
   var url = new URL(request.url);
+  var generation = accountGeneration;
   return fetch(request).then(function (res) {
-    // Only save clean URLs: "?saved=1" or a search result shouldn't become
-    // what the agent sees offline.
-    // A redirect (signed out → login page) must never be saved as this page.
-    if (res.ok && !res.redirected && !url.search) {
-      var copy = res.clone();
-      caches.open(VERSION).then(function (c) { c.put(url.pathname, copy); });
+    var finalPath = new URL(res.url || request.url).pathname;
+    if (finalPath === '/field/login') {
+      return useAccount('', generation).then(function () { return res; });
     }
-    return res;
+    var account = res.headers.get('X-SRCA-Field-Account');
+    if (!res.ok || res.redirected || !account || PAGES.indexOf(url.pathname) === -1) return res;
+    var safeQuery = Array.from(url.searchParams.keys()).every(function (key) {
+      return key === 'field_auth' || key === 'pin_reset';
+    });
+    return useAccount(account, generation, safeQuery ? url.pathname : null, safeQuery ? res.clone() : null).then(function () {
+      return res;
+    });
   });
 }
 
 function pageFromCache(request) {
-  return caches.match(request, { ignoreSearch: true }).then(function (hit) {
-    return hit || caches.match('/field/home');
-  });
+  var path = new URL(request.url).pathname;
+  if (PAGES.indexOf(path) === -1) return Promise.resolve(null);
+  return caches.open(VERSION).then(function (cache) { return cache.match(path); });
 }
 
 self.addEventListener('fetch', function (event) {
@@ -89,6 +125,10 @@ self.addEventListener('fetch', function (event) {
 
   if (request.mode === 'navigate') {
     var network = pageFromNetwork(request);
+    if (url.searchParams.has('field_auth') || url.searchParams.has('pin_reset') || url.searchParams.has('pin_reset_failed')) {
+      event.respondWith(network);
+      return;
+    }
     event.respondWith(
       Promise.race([network, timeout(PAGE_TIMEOUT_MS)]).catch(function () {
         return pageFromCache(request).then(function (cached) {

@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 function offlineClient(fetch) {
   const stores = new Map([
-    ['outbox', new Map()], ['receipts', new Map()], ['contacts', new Map()], ['meta', new Map()],
+    ['outbox', new Map()], ['receipts', new Map()], ['contacts', new Map()], ['meta', new Map()], ['events', new Map()],
   ]);
   const keys = { outbox: 'clientId', receipts: 'clientId', contacts: 'id', meta: 'key', events: 'eventId' };
   const db = {
@@ -30,6 +30,24 @@ function offlineClient(fetch) {
           getAll: () => request(() => [...store.values()].map((row) => structuredClone(row))),
           delete: (key) => request(() => store.delete(key)),
           clear: () => request(() => store.clear()),
+          openCursor: () => {
+            const rows = [...store.values()];
+            let index = 0;
+            const cursorRequest = {};
+            function advance() {
+              setImmediate(() => {
+                const value = rows[index++];
+                cursorRequest.result = value ? {
+                  value,
+                  update(row) { store.set(row[keys[name]], structuredClone(row)); },
+                  continue: advance,
+                } : null;
+                if (cursorRequest.onsuccess) cursorRequest.onsuccess();
+              });
+            }
+            advance();
+            return cursorRequest;
+          },
         };
       };
       setImmediate(() => { if (!tx.pending && tx.oncomplete) tx.oncomplete(); });
@@ -38,9 +56,9 @@ function offlineClient(fetch) {
     close() {},
   };
   const indexedDB = { open(name, version) {
-    assert.equal(version, 4);
-    const req = { result: db };
-    setImmediate(() => { req.onupgradeneeded({ oldVersion: 3 }); req.onsuccess(); });
+    assert.equal(version, 5);
+    const req = { result: db, transaction: db.transaction() };
+    setImmediate(() => { req.onupgradeneeded({ oldVersion: 4 }); setImmediate(() => req.onsuccess()); });
     return req;
   } };
   const self = { navigator: { onLine: true }, crypto: require('node:crypto').webcrypto };
@@ -52,16 +70,13 @@ function response(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 
-test('upgrade preserves queued photos; conflict survives retry and clears after resolution', async () => {
+test('upgrade preserves queued photos and conflict survives retries', async () => {
   let photoStatus = 503;
-  let resolved = false;
-  const event = { eventId: 'event-1', revision: 2, summary: { site: 'Village' } };
   const { api, stores } = offlineClient(async (url, opts) => {
     if (url === '/field/api/events' && opts.method === 'POST') return response({ eventId: 'event-1', conflict: true });
     if (url.includes('/photos/')) return response({}, photoStatus);
     if (url === '/field/api/contacts') return response({ contacts: [] });
-    if (url === '/field/api/events') return response({ events: resolved ? [event] : [], conflictedEventIds: resolved ? [] : ['event-1'] });
-    throw new Error(url);
+    throw new Error('Unexpected request: ' + url);
   });
   stores.get('outbox').set('legacy', { clientId: 'legacy', data: { clientId: 'legacy', eventId: 'event-1' }, photos: [{ id: 'photo', blob: new Blob(['photo'], { type: 'image/jpeg' }), uploaded: false }], status: 'waiting', sent: false, createdAt: '2020' });
   await api.fullSync();
@@ -73,35 +88,61 @@ test('upgrade preserves queued photos; conflict survives retry and clears after 
   assert.equal((await api.all()).length, 0);
   assert.equal((await api.conflicts())[0].eventId, 'event-1');
   assert.equal((await api.takeReceipts()).length, 0);
+});
+
+test('upgrade removes shared copies and private contact fields without touching queue', async () => {
+  const requests = [];
+  const { api, stores } = offlineClient(async (url) => {
+    requests.push(url);
+    return response({ contacts: [{ id: 2, name: 'New Name', place: 'Private village', phone: '123' }] });
+  });
+  stores.get('events').set('shared', { eventId: 'shared', data: { note: 'Private' } });
+  stores.get('contacts').set(1, { id: 1, name: 'Old Name', place: 'Private village', notes: 'Private' });
+  stores.get('outbox').set('pending', { clientId: 'pending', data: { note: 'Keep' }, photos: [], status: 'error', createdAt: '2020' });
+  await api.all();
+  assert.equal(stores.get('events').size, 0);
+  assert.deepEqual(stores.get('contacts').get(1), { id: 1, name: 'Old Name' });
+  assert.equal(stores.get('outbox').get('pending').data.note, 'Keep');
+  await api.fullSync();
+  assert.deepEqual(requests, ['/field/api/contacts']);
+  assert.deepEqual(stores.get('contacts').get(2), { id: 2, name: 'New Name' });
+  assert.equal((await api.searchContacts('village')).length, 0);
+});
+
+
+test('possible duplicate remains visible until human review is resolved', async () => {
+  const clientId = '00000000-0000-4000-8000-000000000003';
+  let resolved = false;
+  const { api } = offlineClient(async (url) => {
+    if (url === '/field/api/events') return response({ eventId: clientId, duplicateReview: true });
+    if (url === '/field/api/contacts') return response({ contacts: [] });
+    if (url === '/field/api/conflicts/status') return response({ unresolved: resolved ? [] : [clientId] });
+    throw new Error(url);
+  });
+  await api.add({ clientId, date: '2025-01-01' }, []);
+  await api.fullSync();
+  assert.equal((await api.conflicts())[0].clientId, clientId);
   resolved = true;
   await api.fullSync();
   assert.equal((await api.conflicts()).length, 0);
 });
-
-test('only selected events are saved and failed downloads retain saved copies', async () => {
-  let fail = false;
-  const requests = [];
-  const { api } = offlineClient(async (url) => {
-    requests.push(url);
+test('conflict status retains unresolved and failed checks, and clears only resolved receipts', async () => {
+  const first = '00000000-0000-4000-8000-000000000001';
+  const second = '00000000-0000-4000-8000-000000000002';
+  let status = 503;
+  const { api, stores } = offlineClient(async (url, opts) => {
     if (url === '/field/api/contacts') return response({ contacts: [] });
-    if (fail) throw new Error('offline');
-    if (url === '/field/api/events/event-1') return response({ event: { eventId: 'event-1', revision: 1, data: { note: 'private' } } });
-    return response({ events: [
-      { eventId: 'event-1', revision: 1, summary: {} },
-      { eventId: 'event-2', revision: 1, summary: {} },
-    ], conflictedEventIds: [] });
+    assert.equal(url, '/field/api/conflicts/status');
+    assert.deepEqual(JSON.parse(opts.body).clientIds.sort(), [first, second]);
+    return response({ unresolved: [second] }, status);
   });
-  const result = await api.fullSync();
-  assert.equal(result.events.length, 2);
-  assert.equal((await api.allEvents()).length, 0);
-  assert.equal(requests.includes('/field/api/events/event-1'), false);
-  await api.downloadEvent('event-1');
-  assert.equal((await api.getEvent('event-1')).data.note, 'private');
-  assert.equal(await api.getEvent('event-2'), undefined);
-  fail = true;
-  await assert.rejects(api.downloadEvent('event-1'));
-  assert.equal((await api.fullSync()).eventsFailed, true);
-  assert.equal((await api.getEvent('event-1')).revision, 1);
+  stores.get('receipts').set(first, { clientId: first, conflict: true });
+  stores.get('receipts').set(second, { clientId: second, conflict: true });
+  await api.fullSync();
+  assert.equal((await api.conflicts()).length, 2);
+  status = 200;
+  await api.fullSync();
+  assert.deepEqual([...stores.get('receipts').keys()], [second]);
 });
 
 test('rejected photo stays on the phone for recovery', async () => {

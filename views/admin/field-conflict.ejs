@@ -1,26 +1,32 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
 <p><a class="back-link" href="/admin/field-conflicts">&larr; All records to review</a></p>
-<h1>Review different versions</h1>
-<p>These versions describe the same field event. Compare them, including their consent details, and choose one. The chosen version becomes the approved field record; this does not publish it on the public website. The other versions and photos remain stored.</p>
+<% const duplicateMatch = typeof match !== 'undefined' && match; const entries = duplicateMatch ? match.entries : conflict.entries; %>
+<h1><%= duplicateMatch ? 'Review possible duplicate events' : 'Review different versions' %></h1>
+<p><%= duplicateMatch ? 'These events may describe the same visit. Compare both records and their consent. Mark them distinct, or choose which event to count as the original. Both records and photos remain stored.' : 'These versions describe the same field event. Compare them, including their consent details, and choose one. The chosen version becomes the approved field record; this does not publish it on the public website. The other versions and photos remain stored.' %></p>
+<% if (duplicateMatch && match.groups.some(group => group.conflicted)) { %><p class="devnote">Resolve the version conflicts before deciding whether these events are duplicates.</p><% } %>
 <% if (error) { %><div class="devnote" role="alert"><%= error %></div><% } %>
-<% if (!conflict.entries.length) { %>
+<% if (!entries.length) { %>
   <div class="empty"><strong>No versions available</strong>Contact an administrator before resolving this conflict.</div>
 <% } else { %>
   <nav aria-label="Jump to a version">
     <p>Jump between versions to compare them:</p>
-    <ul><% conflict.entries.forEach(entry => { %><li><a href="#version-<%= entry.fieldentryid %>">Version <%= entry.fieldentryid %></a></li><% }) %></ul>
+    <ul><% entries.forEach(entry => { %><li><a href="#version-<%= entry.fieldentryid %>">Record <%= entry.fieldentryid %></a></li><% }) %></ul>
   </nav>
-  <form method="post" action="/admin/field-conflicts/<%= conflict.group.event_id %>/resolve">
+  <form method="post" action="<%= duplicateMatch ? '/admin/field-conflicts/duplicates/' + match.duplicate.duplicate_id + '/resolve' : '/admin/field-conflicts/' + conflict.group.event_id + '/resolve' %>">
     <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
-    <input type="hidden" name="revision" value="<%= conflict.group.revision %>">
-    <input type="hidden" name="visibleIds" value="<%= conflict.entries.map(entry => entry.fieldentryid).join(',') %>">
+    <% if (!duplicateMatch) { %><input type="hidden" name="revision" value="<%= conflict.group.revision %>"><% } %>
+    <input type="hidden" name="visibleIds" value="<%= entries.map(entry => entry.fieldentryid).join(',') %>">
     <fieldset style="border:0;padding:0;min-width:0">
-      <legend class="section-title">Choose the approved field record</legend>
-      <% conflict.entries.forEach(entry => { %>
+      <legend class="section-title"><%= duplicateMatch ? 'Choose the original if marking duplicate' : 'Choose the approved field record' %></legend>
+      <% entries.forEach(entry => { %>
         <section class="formbox" style="max-width:none;margin-bottom:16px;overflow-wrap:anywhere" aria-labelledby="version-<%= entry.fieldentryid %>">
-          <h2 id="version-<%= entry.fieldentryid %>" class="section-title">Version <%= entry.fieldentryid %><%= entry.fieldentryid === conflict.group.head_entry_id ? ' (current record)' : '' %></h2>
-          <label class="check"><input type="radio" name="entryId" value="<%= entry.fieldentryid %>" required> Choose this version</label>
+          <h2 id="version-<%= entry.fieldentryid %>" class="section-title">Record <%= entry.fieldentryid %><%= !duplicateMatch && entry.fieldentryid === conflict.group.head_entry_id ? ' (current record)' : '' %></h2>
+          <% if (duplicateMatch) { %>
+            <label class="check"><input type="radio" name="keepId" value="<%= entry.event_id %>"> Count this event as the original</label>
+          <% } else { %>
+            <label class="check"><input type="radio" name="entryId" value="<%= entry.fieldentryid %>" required> Choose this version</label>
+          <% } %>
           <dl class="dl-grid">
             <dt>Based on revision</dt><dd><%= entry.base_revision == null ? 'Original' : entry.base_revision %></dd>
             <dt>Event type</dt><dd><%= display.text(eventTypeLabel(entry.fieldentrytype), 'Not recorded') %></dd>
@@ -33,11 +39,13 @@
             <dt>Story consent</dt><dd><%= entry.fieldentrystoryconsent ? 'Yes' : 'No' %></dd>
             <dt>Guardian consent</dt><dd><%= entry.fieldentryguardianconsent ? 'Yes' : 'No' %></dd>
             <dt>Consent given by</dt><dd><%= display.text(entry.fieldentryphotoconsentsignature, 'Not recorded') %></dd>
+            <dt>Consent date</dt><dd><%= entry.fieldentryconsentdate ? display.date(entry.fieldentryconsentdate) : 'Not recorded' %></dd>
+            <dt>Child shown</dt><dd><%= entry.fieldentryincludeschild == null ? 'Not recorded' : entry.fieldentryincludeschild ? 'Yes' : 'No' %></dd>
             <dt>Photos</dt><dd><%= entry.photos.length %></dd>
           </dl>
           <% if (entry.photos.length) { %>
             <h3>Photos</h3>
-            <% entry.photos.forEach((photo, index) => { const url = '/admin/field-conflicts/' + conflict.group.event_id + '/photos/' + entry.fieldentryid + '/' + photo.key; %>
+            <% entry.photos.forEach((photo, index) => { const url = duplicateMatch ? '/admin/field-conflicts/duplicates/' + match.duplicate.duplicate_id + '/photos/' + entry.fieldentryid + '/' + photo.key : '/admin/field-conflicts/' + conflict.group.event_id + '/photos/' + entry.fieldentryid + '/' + photo.key; %>
               <a href="<%= url %>"><img src="<%= url %>" alt="Version <%= entry.fieldentryid %> photo <%= index + 1 %>" loading="lazy" style="max-width:100%;max-height:240px"></a>
             <% }) %>
           <% } %>
@@ -49,7 +57,12 @@
         </section>
       <% }) %>
     </fieldset>
-    <button class="btn solid" type="submit">Approve selected version</button>
+    <% if (duplicateMatch) { %>
+      <button class="btn solid" type="submit" name="decision" value="duplicate">Mark duplicate</button>
+      <button class="btn" type="submit" name="decision" value="distinct">Mark distinct</button>
+    <% } else { %>
+      <button class="btn solid" type="submit">Approve selected version</button>
+    <% } %>
   </form>
 <% } %>
 <%- include('../partials/admin-footer') %>

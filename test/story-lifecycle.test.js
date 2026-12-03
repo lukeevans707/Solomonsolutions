@@ -46,18 +46,20 @@ test('editor and admin can unpublish or delete only confirmed drafts; viewers ca
   assert.deepEqual(events.map((event) => event.action), ['story.unpublish', 'story.delete_draft']);
 });
 
-test('edit form renders both persisted consent dates as date inputs', async () => {
+test('publish confirmation renders persisted consent dates and edit form keeps unpublish', async () => {
   const row = { storyid: 1, title: 'Story', pillar: 'Education', consentdate: new Date(2020, 0, 2), includeschild: true, guardiandate: new Date(2020, 1, 3), published: true };
   const db = () => ({ where() { return this; }, async first() { return row; } });
   const post = await stories.find(db, 1);
   const html = await ejs.renderFile(path.join(__dirname, '../views/admin/editor-story.ejs'), {
     title: 'Edit story', active: 'editor', post, pillars: stories.PILLARS, errors: [], currentUser: { role: 'editor' }, display, assetVersion: 'test',
   });
-  assert.match(html, /name="consentDate"[^>]*value="2020-01-02"/);
-  assert.match(html, /name="guardianDate"[^>]*value="2020-02-03"/);
-  assert.match(html, /name="consentDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"/);
-  assert.match(html, /name="guardianDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"/);
+  assert.doesNotMatch(html, /<label for="consentDate">/);
   assert.doesNotMatch(html, /value="draft" formnovalidate/);
-  assert.match(html, /name="consentConfirmed"[^>]*required/);
   assert.match(html, /action="\/admin\/editor\/1\/unpublish"/);
+  const confirmation = await ejs.renderFile(path.join(__dirname, '../views/admin/editor-story-publish.ejs'), {
+    title: 'Confirm publication', active: 'editor', post, errors: [], aiDraft: null, today: stories.today(), currentUser: { role: 'editor' }, display, assetVersion: 'test',
+  });
+  assert.match(confirmation, /name="consentDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"[^>]*value="2020-01-02"/);
+  assert.match(confirmation, /name="guardianDate"[^>]*min="1900-01-01"[^>]*max="\d{4}-\d{2}-\d{2}"[^>]*value="2020-02-03"/);
+  assert.match(confirmation, /name="consentConfirmed"[^>]*required/);
 });

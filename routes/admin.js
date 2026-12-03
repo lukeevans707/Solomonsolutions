@@ -547,39 +547,51 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
   const post = stories.values(req.body);
   post.id = req.params.id;
   if (req.body.removePhoto === 'yes') post.photoId = '';
+  post.aiChecked = req.body.aiChecked;
   const draft = req.body.action === 'draft';
-  const errors = stories.validate(post, draft);
-  // A story that started as an AI draft also needs the editor's confirmation
-  // that they checked every fact (on top of the consent confirmation above).
+  const confirming = req.body.action === 'confirm';
+  const editing = req.body.action === 'edit';
+  const consentKeys = ['consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed'];
+  const errors = [];
   const draftId = /^\d{1,9}$/.test(String(req.body.draftId || '')) ? Number(req.body.draftId) : null;
   let aiDraft = null;
-  if (draftId) {
-    const dbForDraft = await getDb();
-    const d = dbForDraft ? await storyAssist.getDraft(dbForDraft, draftId) : null;
-    if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
-    else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
-    if (draft) errors.push('Publish this AI draft from the review screen.');
-    else if (req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
-  }
-  const render = (status) => res.status(status).render('admin/editor-story', {
+  const renderEditor = (status) => res.status(status).render('admin/editor-story', {
     title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors, aiDraft,
   });
-  if (errors.length) return render(400);
+  const renderConfirmation = (status) => res.status(status).render('admin/editor-story-publish', {
+    title: 'Confirm publication', active: 'editor', post, errors, aiDraft, today: stories.today(),
+  });
+  const render = (status) => confirming ? renderConfirmation(status) : renderEditor(status);
   try {
     const db = await getDb();
     if (!db) {
       errors.push('Stories are unavailable because the database is not configured. Your story has not been published.');
       return render(503);
     }
+    if (draftId) {
+      const d = await storyAssist.getDraft(db, draftId);
+      if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
+      else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
+      if (draft) errors.push('Publish this AI draft from the review screen.');
+      else if (!editing && req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
+    }
     if (post.id) {
       const existing = await stories.find(db, post.id);
       if (!existing) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'editor' });
       post.status = existing.status;
+      if (draft) consentKeys.forEach((key) => { post[key] = existing[key] || ''; });
       if (existing.status === 'withdrawn' || (draft && existing.status !== 'draft')) {
         errors.push('This story cannot be saved as a draft. Reload the page and try again.');
         return render(409);
       }
+    } else if (draft) {
+      consentKeys.forEach((key) => { post[key] = ''; });
     }
+    if (editing) return renderEditor(200);
+    const validationPost = confirming ? post : { ...post, consentName: ' ', consentDate: '', child: '', guardianName: '', guardianDate: '', consentConfirmed: '' };
+    if (!draft && !confirming) Object.assign(validationPost, { consentName: 'Pending', consentDate: stories.today(), child: 'no', consentConfirmed: 'yes' });
+    errors.push(...stories.validate(validationPost, draft));
+    if (errors.length) return render(400);
     if (post.photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.photoId)) {
       errors.push('Choose an approved photo with permission to publish, or remove the photo.');
       return render(400);
@@ -588,6 +600,7 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       errors.push('Choose an approved photo with permission to publish, or remove the photo.');
       return render(400);
     }
+    if (!draft && !confirming) return renderConfirmation(200);
     const id = await db.transaction(async (trx) => {
       const saved = draft ? await stories.save(trx, post, true) : await stories.publish(trx, post);
       if (!saved) return null;

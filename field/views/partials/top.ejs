@@ -1,4 +1,26 @@
 <body>
+<section id="pin-lock" class="pin-lock" aria-labelledby="pin-title" data-account="<%= agent && agent.email ? agent.email.toLowerCase() : '' %>">
+  <div class="pin-card">
+    <h1 id="pin-title">Unlock SRCA Field</h1>
+    <p id="pin-help">Enter your PIN to use this app on this device.</p>
+    <form id="pin-form" class="form">
+      <div class="field">
+        <label for="pin-input">PIN</label>
+        <input id="pin-input" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required aria-describedby="pin-help pin-error">
+      </div>
+      <div id="pin-confirm-field" class="field" hidden>
+        <label for="pin-confirm">Confirm PIN</label>
+        <input id="pin-confirm" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{6,12}" minlength="6" maxlength="12">
+      </div>
+      <p id="pin-error" class="errors" role="alert" hidden></p>
+      <button id="pin-submit" class="btn solid block" type="submit" disabled>Unlock</button>
+    </form>
+    <noscript>JavaScript is required to unlock the field app.</noscript>
+    <p><a href="/auth/google?app=field&amp;pin_reset=1">Forgot PIN? Sign in with Google to reset it.</a></p>
+    <p class="hint">This PIN does not encrypt data stored on this device.</p>
+  </div>
+</section>
+<div id="field-content" hidden inert>
 <%- include('icons') %>
 <header class="top">
   <div class="wrap">
@@ -38,4 +60,4 @@
 <div class="wrap">
   <div class="offline" id="offline" role="status" hidden><svg width="26" height="26" aria-hidden="true" style="flex:none"><use href="#offline-ic"/></svg><span><b>No signal.</b> Keep working. Events are saved on this phone and upload when you're back online.</span></div>
 </div>
-<main id="main" class="wrap page">
+<main id="main" class="wrap page" tabindex="-1">

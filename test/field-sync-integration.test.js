@@ -22,7 +22,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     dbModule.getDb = () => Promise.resolve(db);
     require('../lib/storage').putFileIfAbsent = async () => true;
     const app = express();
-    const session = { user: { role: 'admin', area: 'field', staffId: null, name: 'Test Admin' } };
+    const session = { user: { role: 'admin', area: 'field', staffId: null, name: 'Test Admin', email: 'Admin@Example.org' } };
     app.set('view engine', 'ejs');
     app.set('views', path.join(__dirname, '../views'));
     app.use(express.urlencoded({ extended: false }));
@@ -38,6 +38,8 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     server = app.listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const root = `http://127.0.0.1:${server.address().port}`;
+    const home = await fetch(`${root}/field/home`);
+    assert.equal(home.headers.get('x-srca-field-account'), 'admin@example.org');
     const post = (body) => fetch(`${root}/field/api/events`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
     });
@@ -50,13 +52,9 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     const groupId = created.eventId;
     assert.equal((await db('fieldentry').where('fieldentryid', created.fieldEntryId).first()).fieldentryreviewstatus, 'approved');
     response = await fetch(`${root}/field/api/events`);
-    assert.equal(response.status, 200);
-    const summary = await response.text();
-    assert(!summary.includes('Private base'));
-    assert(!summary.includes('-9.12345'));
+    assert.equal(response.status, 404);
     response = await fetch(`${root}/field/api/events/${groupId}`);
-    assert.equal(response.status, 200);
-    assert.match(await response.text(), /Private base/);
+    assert.equal(response.status, 404);
     const first = { ...base, clientId: randomUUID(), eventId: groupId, baseRevision: 1, note: 'First offline edit' };
     const second = { ...first, clientId: randomUUID(), note: 'Second offline edit' };
     response = await post(first);
@@ -73,7 +71,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     assert.equal((await db('fieldentry').where({ event_id: groupId })).length, 3);
     assert.equal((await db('field_event').where({ event_id: groupId }).first()).conflicted, true);
     response = await fetch(`${root}/field/api/events/${groupId}`);
-    assert.equal(response.status, 409);
+    assert.equal(response.status, 404);
     const photo = Buffer.from([0xff, 0xd8, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     response = await fetch(`${root}/field/api/events/${clientId}/photos/${randomUUID()}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: photo });
     assert.equal(response.status, 201);

@@ -98,13 +98,15 @@ test('non-admins cannot access queue, snapshots, photos or resolution, and POST 
   const base = `http://127.0.0.1:${server.address().port}/admin/field-conflicts`;
   try {
     for (const role of ['viewer', 'editor', 'field']) {
-      for (const [method, suffix] of [['GET', ''], ['GET', `/${eventId}`], ['GET', `/${eventId}/photos/1/a`], ['POST', `/${eventId}/resolve`]]) {
+      for (const [method, suffix] of [['GET', ''], ['GET', `/${eventId}`], ['GET', `/${eventId}/photos/1/a`], ['POST', `/${eventId}/resolve`], ['GET', '/duplicates/1'], ['GET', '/duplicates/1/photos/1/a'], ['POST', '/duplicates/1/resolve']]) {
         const response = await fetch(base + suffix, { method, headers: { 'x-test-role': role } });
         assert.equal(response.status, 403);
       }
     }
     const response = await fetch(`${base}/${eventId}/resolve`, { method: 'POST', headers: { 'x-test-role': 'admin' } });
     assert.equal(response.status, 403);
+    const duplicateResponse = await fetch(`${base}/duplicates/1/resolve`, { method: 'POST', headers: { 'x-test-role': 'admin' } });
+    assert.equal(duplicateResponse.status, 403);
   } finally {
     await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
   }
@@ -130,4 +132,28 @@ test('review page escapes snapshot content', async () => {
   assert.match(html, /Photo consent/);
   assert.match(html, /name="entryId"/);
   assert.match(html, /Approve selected version/);
+});
+
+test('duplicate review presents both records, evidence and separate decisions', async () => {
+  const entries = [1, 2].map((id) => ({
+    fieldentryid: id, event_id: eventId.replace(/1$/, String(id)), fieldentrytype: 'home_checkin',
+    fieldentryphotoconsentsignature: `Parent ${id}`, fieldentryconsentdate: '2025-01-02',
+    fieldentryincludeschild: true, fieldentryguardianconsent: true,
+    photos: [{ key: `key${id}` }], contacts: [], answers: [],
+  }));
+  const html = await ejs.renderFile(path.join(__dirname, '../views/admin/field-conflict.ejs'), {
+    title: 'Review possible duplicate', active: 'field-conflicts', currentUser: { role: 'admin' },
+    assetVersion: 'test', display, eventTypeLabel: require('../lib/crm').eventTypeLabel, csrfToken: 'token', error: null,
+    conflict: null, match: { duplicate: { duplicate_id: 7 }, groups: [{ conflicted: false }], entries },
+  });
+  assert.match(html, /name="csrfToken" value="token"/);
+  assert.match(html, /name="visibleIds" value="1,2"/);
+  assert.match(html, /Parent 1/);
+  assert.match(html, /Parent 2/);
+  assert.match(html, /duplicates\/7\/photos\/1\/key1/);
+  assert.match(html, /duplicates\/7\/photos\/2\/key2/);
+  assert.match(html, /name="decision" value="duplicate"/);
+  assert.match(html, /name="decision" value="distinct"/);
+  assert.match(html, /Consent date/);
+  assert.match(html, /Child shown/);
 });
