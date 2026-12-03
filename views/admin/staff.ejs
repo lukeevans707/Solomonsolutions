@@ -9,7 +9,7 @@
   <div class="empty"><strong>Admins only</strong>Only SRCA admins can manage staff access. Ask an admin if someone needs to be added.</div>
 <% } else { %>
 
-  <% if (notice) { %>
+  <% if (notice && !(notice.type === 'error' && (values.email || values.firstName || values.lastName || values.role))) { %>
     <div class="<%= notice.type === 'error' ? 'errors' : 'devnote' %>" role="<%= notice.type === 'error' ? 'alert' : 'status' %>" style="margin-bottom:18px"><span><%= notice.text %></span></div>
   <% } %>
 
@@ -30,11 +30,12 @@
     };
     const actionQuery = pageUrl(page).slice('/admin/staff'.length);
   %>
-  <div class="admin-grid staff-layout">
+  <div class="staff-layout">
     <section class="staff-directory" aria-labelledby="staff-directory-heading">
     <div class="staff-directory-head">
       <h2 id="staff-directory-heading">People</h2>
       <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
+      <button class="btn solid" type="button" id="staff-add-open" <%= dbReady ? '' : 'disabled' %>>Add a person</button>
     </div>
     <form class="staff-search" method="get" action="/admin/staff" role="search">
       <label for="staff-search">Search by name or email</label>
@@ -137,34 +138,55 @@
     <% } %>
     </section>
 
-    <aside class="aside-box staff-add" aria-labelledby="staff-add-heading">
-      <h2 id="staff-add-heading">Add a person</h2>
-      <p>Use the email they will sign in with. They can sign in with Google, or create their own password account and you approve it here.</p>
-      <form class="form staff-add-form" method="post" action="/admin/staff">
-        <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
-        <div class="grid-2" style="gap:12px">
-          <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="25" aria-describedby="name-limit" value="<%= values.firstName || '' %>"></div>
-          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="25" aria-describedby="name-limit" value="<%= values.lastName || '' %>"></div>
-        </div>
-        <p class="hint" id="name-limit">First and last names can each be up to 25 characters.</p>
-        <fieldset class="field">
-          <legend class="staff-role-heading">Role <span class="req">*</span></legend>
-          <% roles.forEach(r => { %>
-            <label class="check">
-              <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %>>
-              <span><%= {
-                admin: 'Admin: manage beneficiaries, donors, inquiries, stories, photos, staff access and website; approve gift corrections, export donors and review field conflicts and audit log.',
-                editor: 'Editor: manage beneficiaries, donors and inquiries; request gift corrections; create, edit and publish stories and manage photos. An admin must approve gift corrections.',
-                viewer: 'Viewer: view beneficiaries, donors, inquiries and stories; cannot make changes.',
-                field: 'Field agent: field app only; no staff portal access.'
-              }[r] %></span>
-            </label>
-          <% }) %>
-        </fieldset>
-        <div><button class="btn solid" type="submit" <%= dbReady ? '' : 'disabled' %>>Add person</button></div>
-      </form>
-    </aside>
   </div>
+<%# "Add a person" lives in a popup so the list gets the whole page. After a server-side rejection the page reloads with the typed values and this popup reopens (script below) showing the error. %>
+<% const reopenAdd = Boolean(notice && notice.type === 'error' && (values.email || values.firstName || values.lastName || values.role)); %>
+<dialog id="staff-add-dialog" class="staff-add" aria-labelledby="staff-add-heading" data-reopen="<%= reopenAdd ? 'yes' : 'no' %>">
+  <div class="staff-add-head">
+    <h2 id="staff-add-heading">Add a person</h2>
+    <%# Short helper text sits behind an "i" so the form stays easy to scan. %>
+    <details class="info-tip">
+      <summary aria-label="About adding a person"><span aria-hidden="true">i</span></summary>
+      <p>Use the email they will sign in with. They can sign in with Google, or create their own password account and you approve it here.</p>
+    </details>
+  </div>
+  <% if (reopenAdd) { %><div class="errors" role="alert"><span><%= notice.text %></span></div><% } %>
+  <form class="form staff-add-form" method="post" action="/admin/staff">
+    <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" required autocomplete="off" value="<%= values.email || '' %>"></div>
+    <div class="grid-2" style="gap:12px">
+      <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" type="text" maxlength="25" value="<%= values.firstName || '' %>"></div>
+      <div class="field"><label for="lastName">Last name</label><input id="lastName" name="lastName" type="text" maxlength="25" value="<%= values.lastName || '' %>"></div>
+    </div>
+    <fieldset class="field">
+      <legend class="staff-role-heading">Role <span class="req">*</span></legend>
+      <%
+        const roleInfo = {
+          admin: ['Admin', 'Manage beneficiaries, donors, inquiries, stories, photos, staff access and website; approve gift corrections, export donors and review field conflicts and the audit log.'],
+          editor: ['Editor', 'Manage beneficiaries, donors and inquiries; request gift corrections; create, edit and publish stories and manage photos. An admin must approve gift corrections.'],
+          viewer: ['Viewer', 'View beneficiaries, donors, inquiries and stories; cannot make changes.'],
+          field: ['Field agent', 'Field app only; no staff portal access.'],
+        };
+      %>
+      <% roles.forEach(r => { %>
+        <div class="staff-role-choice">
+          <label class="check">
+            <input type="radio" name="role" value="<%= r %>" required <%= values.role === r ? 'checked' : '' %>>
+            <span><%= roleInfo[r][0] %></span>
+          </label>
+          <details class="info-tip">
+            <summary aria-label="What <%= roleInfo[r][0] %> can do"><span aria-hidden="true">i</span></summary>
+            <p><%= roleInfo[r][1] %></p>
+          </details>
+        </div>
+      <% }) %>
+    </fieldset>
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="staff-add-cancel">Cancel</button>
+      <button class="btn solid" type="submit" <%= dbReady ? '' : 'disabled' %>>Add person</button>
+    </div>
+  </form>
+</dialog>
+<noscript><style>#staff-add-open { display: none; } #staff-add-dialog { display: block; position: static; margin: 24px 0; }</style></noscript>
 <% } %>
 <%# One "are you sure?" box shared by every row. A native <dialog> keeps focus inside, closes on Escape and is announced by screen readers. %>
 <dialog id="role-confirm-dialog" aria-labelledby="role-confirm-title" aria-describedby="role-confirm-text">
@@ -178,6 +200,17 @@
   </form>
 </dialog>
 <script>
+  (function () {
+    const addDialog = document.getElementById('staff-add-dialog');
+    const addOpen = document.getElementById('staff-add-open');
+    if (addDialog && addOpen && typeof addDialog.showModal === 'function') {
+      addOpen.addEventListener('click', () => addDialog.showModal());
+      document.getElementById('staff-add-cancel').addEventListener('click', () => addDialog.close());
+      // Clicking the dimmed area outside the box closes it, like Cancel.
+      addDialog.addEventListener('click', (event) => { if (event.target === addDialog) addDialog.close(); });
+      if (addDialog.dataset.reopen === 'yes') addDialog.showModal();
+    }
+  })();
   (function () {
     const dialog = document.getElementById('role-confirm-dialog');
     const text = document.getElementById('role-confirm-text');

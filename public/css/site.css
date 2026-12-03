@@ -410,10 +410,26 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-directory-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .staff-directory-head h2 { font-size: 22px; color: var(--navy); }
 .staff-directory-head p { color: var(--mute); font-size: 15px; }
-.staff-add > p { margin-bottom: 18px; }
+/* "Add a person" popup. */
+#staff-add-dialog { width: min(92vw, 34rem); max-height: 92vh; overflow-y: auto; border: 2px solid var(--navy); border-radius: 10px; padding: 22px; }
+#staff-add-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.staff-add-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.staff-add-head h2 { margin: 0; }
+.staff-add-head .info-tip[open], .staff-role-choice .info-tip[open] { display: contents; }
+.staff-add-head .info-tip[open] p, .staff-role-choice .info-tip[open] p { flex-basis: 100%; }
+#staff-add-dialog .errors { margin-bottom: 14px; }
 .staff-add-form { gap: 14px; }
-.staff-add-form .check { align-items: flex-start; }
-.staff-add-form .check input[type=radio] { flex: 0 0 22px; margin: 2px 0 0; }
+.staff-add-form .check input[type=radio] { flex: 0 0 22px; margin: 0; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+.staff-role-choice { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px 6px; }
+.staff-role-choice .check { flex: 0 1 auto; min-height: 44px; align-items: center; }
+/* "i" icon that reveals longer helper text. A native <details>, so it works
+   by keyboard and without JavaScript. The button is 44px; the circle is 24px. */
+.info-tip summary { list-style: none; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.info-tip summary::-webkit-details-marker { display: none; }
+.info-tip summary span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--blue); border-radius: 50%; color: var(--blue); font: italic 700 15px/1 Georgia, serif; }
+.info-tip summary:focus-visible span, .info-tip[open] summary span { background: var(--blue); color: #fff; }
+.info-tip p { margin: 0 0 6px; color: var(--mute); font-size: 15px; max-width: 60ch; }
 .staff-name, .staff-email, .staff-signin-hint { display: block; }
 .staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
 .staff-table td { padding-top: 16px; padding-bottom: 16px; }
@@ -432,7 +448,7 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 #role-confirm-dialog { width: min(90vw, 28rem); border: 2px solid var(--navy); border-radius: 10px; padding: 22px; }
 #role-confirm-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 #role-confirm-dialog h2 { margin: 0 0 8px; }
-#role-confirm-dialog .dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+#role-confirm-dialog .dialog-actions { margin-top: 18px; }
 #role-confirm-dialog .btn { min-height: 44px; }
 .staff-role-status:not(:empty) { display: block; margin-top: 6px; font-size: 14px; }
 @media (max-width: 699px) {
