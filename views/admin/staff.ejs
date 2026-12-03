@@ -66,12 +66,13 @@
                 <% if (isMe) { %>
                   <span style="text-transform:capitalize"><%= a.accessrole %></span>
                 <% } else { %>
-                  <form class="staff-role-form" method="post" action="/admin/staff/<%= a.staffid %>/role<%= actionQuery %>">
+                  <%# No Save button: choosing a different role asks "are you sure?" and saves on Yes (script below). Without JavaScript the Save button appears. %>
+                  <form class="staff-role-form" method="post" action="/admin/staff/<%= a.staffid %>/role<%= actionQuery %>" data-email="<%= a.loginemail %>">
                     <label class="sr-only" for="role-<%= a.staffid %>">Role for <%= a.loginemail %></label>
                     <select id="role-<%= a.staffid %>" name="role">
                       <% roles.forEach(r => { %><option value="<%= r %>" <%= r === a.accessrole ? 'selected' : '' %>><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
                     </select>
-                    <button class="btn" type="submit" style="min-height:44px;padding:0 12px">Save</button>
+                    <noscript><button class="btn" type="submit" style="min-height:44px;padding:0 12px">Save</button></noscript>
                   </form>
                   <span class="staff-role-status" role="status" aria-live="polite"></span>
                 <% } %>
@@ -97,16 +98,7 @@
                   <div class="staff-access-actions">
                     <% if (a.pendingapproval) { %>
                       <%# Declining is the same as removing: use the Remove button below. %>
-                    <% } else if (a.isactive) { %>
-                      <details>
-                        <summary class="btn" aria-label="Turn off access for <%= a.loginemail %>">Turn off</summary>
-                        <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
-                          <input type="hidden" name="active" value="off">
-                          <label class="check"><input type="checkbox" name="confirm" value="yes" required> Confirm turning off access for <%= a.loginemail %></label>
-                          <button class="btn" type="submit">Turn off access</button>
-                        </form>
-                      </details>
-                    <% } else { %>
+                    <% } else if (!a.isactive) { %>
                       <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
                         <input type="hidden" name="active" value="on">
                         <button class="btn" type="submit" aria-label="Turn on access for <%= a.loginemail %>">Turn on</button>
@@ -166,52 +158,82 @@
     </aside>
   </div>
 <% } %>
+<%# One "are you sure?" box shared by every row. A native <dialog> keeps focus inside, closes on Escape and is announced by screen readers. %>
+<dialog id="role-confirm-dialog" aria-labelledby="role-confirm-title" aria-describedby="role-confirm-text">
+  <form method="dialog">
+    <h2 id="role-confirm-title">Change role?</h2>
+    <p id="role-confirm-text"></p>
+    <div class="dialog-actions">
+      <button class="btn" type="submit" value="no" autofocus>No, keep it</button>
+      <button class="btn solid" type="submit" value="yes">Yes, change it</button>
+    </div>
+  </form>
+</dialog>
 <script>
-  document.querySelectorAll('.staff-role-form').forEach((form) => {
-    const select = form.querySelector('select');
-    const button = form.querySelector('button');
-    const status = form.nextElementSibling;
-    let resetTimer;
-    function reset() {
-      clearTimeout(resetTimer);
-      button.classList.remove('saved');
-      button.textContent = 'Save';
-      status.classList.remove('sr-only');
-      status.textContent = '';
+  (function () {
+    const dialog = document.getElementById('role-confirm-dialog');
+    const text = document.getElementById('role-confirm-text');
+    const label = (select, value) => (select.querySelector('option[value="' + value + '"]') || {}).textContent || value;
+
+    // Resolves true only if the person presses "Yes". Escape or "No" is a no.
+    function confirmChange(email, from, to) {
+      const message = 'Change ' + email + ' from ' + from + ' to ' + to + '? They will be signed out, and the new role applies right away.';
+      if (!dialog || typeof dialog.showModal !== 'function') return Promise.resolve(window.confirm(message));
+      text.textContent = message;
+      dialog.returnValue = '';
+      return new Promise((resolve) => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true });
+        dialog.showModal();
+      });
     }
-    select.addEventListener('change', reset);
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      reset();
-      const body = new URLSearchParams(new FormData(form));
-      button.disabled = true;
-      select.disabled = true;
-      status.textContent = '';
-      try {
-        const response = await fetch(form.action, {
-          method: 'POST',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-          body,
-        });
-        if (response.redirected) throw new Error('Your session may have expired. Sign in and try again.');
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
-        button.classList.add('saved');
-        button.textContent = 'Saved';
-        status.classList.add('sr-only');
-        status.textContent = 'Role saved.';
-        resetTimer = setTimeout(reset, 3000);
-      } catch (error) {
-        button.classList.remove('saved');
-        button.textContent = 'Save';
-        status.classList.remove('sr-only');
-        status.textContent = error.message || 'Could not save. Please try again.';
-      } finally {
-        button.disabled = false;
-        select.disabled = false;
+
+    document.querySelectorAll('.staff-role-form').forEach((form) => {
+      const select = form.querySelector('select');
+      const status = form.nextElementSibling;
+      let saved = select.value; // the role as last saved: what "No" puts back
+      let resetTimer;
+      const say = (message, quiet) => {
+        clearTimeout(resetTimer);
+        status.classList.toggle('sr-only', Boolean(quiet));
+        status.textContent = message;
+        if (message) resetTimer = setTimeout(() => { status.textContent = ''; }, 4000);
+      };
+
+      async function save() {
+        // Read the form before disabling the select: disabled fields are left out of FormData.
+        const body = new URLSearchParams(new FormData(form));
+        select.disabled = true;
+        say('Saving…');
+        try {
+          const response = await fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body,
+          });
+          if (response.redirected) throw new Error('Your session may have expired. Sign in and try again.');
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Could not save. Please try again.');
+          saved = select.value;
+          say('Role saved.');
+        } catch (error) {
+          select.value = saved;
+          say(error.message || 'Could not save. Please try again.');
+        } finally {
+          select.disabled = false;
+          select.focus();
+        }
       }
+
+      select.addEventListener('change', async () => {
+        if (select.value === saved) return;
+        const yes = await confirmChange(form.dataset.email, label(select, saved), label(select, select.value));
+        if (yes) save();
+        else { select.value = saved; select.focus(); }
+      });
+      // Enter on the select shouldn't submit the form around the confirmation.
+      form.addEventListener('submit', (event) => { if (select.value !== saved) event.preventDefault(); });
     });
-  });
+  })();
 </script>
 
 <%- include('../partials/admin-footer') %>
