@@ -7,7 +7,7 @@
     <a class="mark brand" href="/" aria-label="Solomon Rise &amp; Care home"><svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg><span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span></a>
     <% if (done) { %>
       <h1>Thanks</h1>
-      <div class="saved-note" role="status"><svg width="20" height="20" aria-hidden="true"><use href="#ok"/></svg><span>Your request was received. An SRCA admin needs to approve your account before you can sign in. If you already have an account, use the sign-in page.</span></div>
+      <div class="saved-note" role="status"><svg width="20" height="20" aria-hidden="true"><use href="#ok"/></svg><span>Your request was received. <% if (locals.emailSetUp) { %>If the email address can receive mail, we sent a confirmation link. Open it to confirm the address. <% } %>An SRCA admin needs to approve your account before you can sign in. If you already have an account, use the sign-in page.</span></div>
       <p><a class="btn solid" href="/staff/login">Go to sign in</a></p>
     <% } else { %>
       <h1>Create an account</h1>
