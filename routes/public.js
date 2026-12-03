@@ -10,6 +10,7 @@ const { getDb, isConfigured } = require('../lib/db');
 const { consumeCaptcha } = require('../lib/captcha');
 const inquiries = require('../lib/inquiries');
 const triage = require('../lib/triage');
+const notify = require('../lib/notify');
 const { loadMap } = require('../lib/impact-map');
 
 const router = express.Router();
@@ -242,6 +243,8 @@ router.post('/get-involved', inquiryLimit, async (req, res) => {
     // The visitor is thanked first; the AI sorts a NEW message in the background
     // (not a duplicate), and a failure there never reaches them (lib/triage.js).
     if (result === 'saved' && saved.id) triage.triageInBackground(getDb, saved.id);
+    // Staff are emailed about a new message (never a duplicate); see lib/notify.js.
+    if (result === 'saved' && saved.id) notify.notifyInBackground(getDb, saved.id);
     return res.render('public/inquiry-thanks', {
       title: 'Thank you', active: 'inquire', name: values.name, duplicate: result === 'duplicate',
     });

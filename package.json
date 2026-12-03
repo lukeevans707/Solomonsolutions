@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^1.16.0",
     "@aws-sdk/client-s3": "^3.1183.0",
     "@aws-sdk/client-secrets-manager": "^3.1183.0",
+    "@aws-sdk/client-sesv2": "^3.1184.0",
     "altcha": "3.8.0",
     "altcha-lib": "2.10.0",
     "cookie-parser": "^1.4.7",
