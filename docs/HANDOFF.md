@@ -186,7 +186,7 @@ From the README's requirements table and the code's `TODO(database)` / `TODO(aut
 
 ## 9. Moving it to SRCA's own AWS account and domain
 
-The system currently runs in the team's BYU course AWS account under a course domain. Neither belongs to SRCA, so both must move.
+The system currently runs in the team's BYU course AWS account under a course domain. Neither belongs to SRCA, so both must move. The full, tested step-by-step guide, with an architecture diagram and the list of manual steps, is [`AWS-INFRASTRUCTURE.md`](AWS-INFRASTRUCTURE.md); the summary is:
 
 1. SRCA creates its own AWS account (and turns on MFA for the root user).
 2. In the Sydney region, deploy `infra/srca-stack.yaml` as a new stack (about 15 minutes; steps in `infra/README.md`).
@@ -229,6 +229,7 @@ These are estimates. **Unverified:** actual billed cost to date; check **Billing
 |---|---|
 | Project overview and requirement status | [`README.md`](../README.md) |
 | Coding conventions, data and consent rules | [`AGENTS.md`](../AGENTS.md) |
+| AWS architecture diagram, inventory, rebuild in a new account | [`AWS-INFRASTRUCTURE.md`](AWS-INFRASTRUCTURE.md) |
 | AWS resources, deploy steps, cost | [`infra/README.md`](../infra/README.md) |
 | Backup and restore | [`infra/RESTORE.md`](../infra/RESTORE.md) |
 | AI features and safeguards | [`docs/ai-features.md`](ai-features.md) |
