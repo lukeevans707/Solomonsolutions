@@ -58,6 +58,7 @@ router.get('/login', (req, res) => {
     message: auth.takeLoginMessage(req),
     next: auth.safeNext(req.query.next, 'field'),
     configured: auth.config().ready,
+    passwordEnabled: require('../lib/password-login').enabled(),
   });
 });
 
@@ -65,6 +66,14 @@ router.get('/login', (req, res) => {
 // service worker, manifest and login page above stay public so the app can
 // install and show the sign-in screen.
 router.use(auth.requireArea('field'));
+
+// "Forgot PIN" for password accounts: type the password again to set a new PIN
+// (Google accounts use the Google link instead). Needs a signed-in session, so
+// it sits below requireArea.
+router.get('/pin-reset', (req, res) => {
+  if (req.session.user.mfa !== 'password') return res.redirect('/auth/google?app=field&pin_reset=1');
+  res.render(view('pin-reset'), { title: 'Reset PIN', message: auth.takeLoginMessage(req), email: req.session.user.email });
+});
 
 router.use((req, res, next) => {
   if (req.method === 'GET' && ['/home', '/events/new', '/sync'].includes(req.path) && req.session.user.email) {
