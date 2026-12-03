@@ -66,8 +66,18 @@ jobs:
                 echo "::error::Environment is Ready but running $LIVE, not $VERSION (deploy was rolled back)."
                 exit 1
               fi
+              # Health often reads Red for a minute or two right after the new
+              # instances come in, before the load balancer checks catch up.
+              # Give it up to 5 minutes to settle before calling the deploy bad.
+              for j in $(seq 1 20); do       # 20 x 15s = 5 min
+                [ "$HEALTH" != "Red" ] && break
+                sleep 15
+                HEALTH=$(aws elasticbeanstalk describe-environments --environment-names "$EB_ENV" \
+                  --query 'Environments[0].Health' --output text)
+                echo "$(date -u +%H:%M:%S)  waiting for health to settle: health=$HEALTH"
+              done
               if [ "$HEALTH" = "Red" ]; then
-                echo "::error::$VERSION is live but environment health is Red."
+                echo "::error::$VERSION is live but environment health stayed Red for 5 minutes."
                 exit 1
               fi
               echo "Deployed $VERSION (health $HEALTH)."
