@@ -391,7 +391,11 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-role-form select { width: auto; }
 .staff-access-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .staff-access-actions details form { display: grid; gap: 8px; margin-top: 8px; }
-.staff-role-form .btn.saved { background: var(--green); border-color: var(--green); color: #fff; }
+#role-confirm-dialog { width: min(90vw, 28rem); border: 2px solid var(--navy); border-radius: 10px; padding: 22px; }
+#role-confirm-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+#role-confirm-dialog h2 { margin: 0 0 8px; }
+#role-confirm-dialog .dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+#role-confirm-dialog .btn { min-height: 44px; }
 .staff-role-status:not(:empty) { display: block; margin-top: 6px; font-size: 14px; }
 @media (max-width: 699px) {
   .staff-table, .staff-table tbody, .staff-table tr, .staff-table td { display: block; }
