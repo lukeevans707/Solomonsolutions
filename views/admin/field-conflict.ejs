@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
-<p><a class="back-link" href="/admin/field-conflicts">&larr; All records to review</a></p>
+<p><a class="back-link" href="/admin/field-approval">&larr; Field approval</a></p>
 <% const duplicateMatch = typeof match !== 'undefined' && match; const entries = duplicateMatch ? match.entries : conflict.entries; %>
 <h1><%= duplicateMatch ? 'Review possible duplicate events' : 'Review different versions' %></h1>
 <p><%= duplicateMatch ? 'These events may describe the same visit. Compare both records and their consent. Mark them distinct, or choose which event to count as the original. Both records and photos remain stored.' : 'These versions describe the same field event. Compare them, including their consent details, and choose one. The chosen version becomes the approved field record; this does not publish it on the public website. The other versions and photos remain stored.' %></p>

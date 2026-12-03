@@ -64,12 +64,11 @@
            ['/admin/contacts', 'Beneficiaries', 'People SRCA serves and their field reports'],
            ['/admin/donors', 'Donors', 'Giving history and follow-ups'],
            ['/admin/inquiries', 'Inquiries', 'Messages from the website'],
-           ['/admin/editor', 'Stories', 'Write and publish stories'],
          ];
-         if (role === 'admin' || role === 'editor') links.push(['/admin/photos', 'Photos', 'The shared photo library']);
+         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Dev', 'Website, stories, version history and photos']);
+         else links.push(['/admin/editor', 'Stories', 'Read published stories']);
          if (role === 'admin') links.push(
-           ['/admin/field-conflicts', 'Field conflicts', 'Review field records that disagree'],
-           ['/?edit=1', 'Edit website', 'Change the public pages'],
+           ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
            ['/admin/staff', 'Staff access', 'Add people and approve sign-ups'],
            ['/admin/audit', 'Audit log', 'Who did what and when']
          ); %>

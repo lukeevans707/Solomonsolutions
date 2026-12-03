@@ -293,7 +293,7 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       fieldentryphotoconsentsignature: v.consentBy || null,
       fieldentryconsentdate: v.consentDate || null,
       fieldentryincludeschild: v.includesChild,
-      fieldentryreviewstatus: conflict ? 'conflict' : group.duplicate_of ? 'duplicate' : (group.duplicate_review || candidates.length) ? 'duplicate_review' : 'approved',
+      fieldentryreviewstatus: conflict ? 'conflict' : group.duplicate_of ? 'duplicate' : (group.duplicate_review || candidates.length) ? 'duplicate_review' : 'pending',
       fieldentryrecordedat: v.recordedAt || null,
     }).returning('fieldentryid');
     const fieldEntryId = inserted.fieldentryid;
@@ -336,12 +336,12 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
         const [event_a, event_b] = [eventId, candidate.event_id].sort();
         await trx('field_event_duplicate').insert({ event_a, event_b });
         await trx('field_event').where('event_id', candidate.event_id).update({ duplicate_review: true });
-        await trx('fieldentry').where({ fieldentryid: candidate.head_entry_id, fieldentryreviewstatus: 'approved' }).update({ fieldentryreviewstatus: 'duplicate_review' });
+        await trx('fieldentry').where({ fieldentryid: candidate.head_entry_id }).whereIn('fieldentryreviewstatus', ['approved', 'pending']).update({ fieldentryreviewstatus: 'duplicate_review' });
         await audit.record(trx, req, { action: 'field.duplicate.detected', targetType: 'fieldentry', targetId: fieldEntryId, message: `Possible duplicate of field entry ${candidate.head_entry_id}` });
       }
     }
     await audit.record(trx, req, {
-      action: conflict ? 'field.event_conflict' : (group.duplicate_review || candidates.length) ? 'field.event_review' : group.duplicate_of ? 'field.event_duplicate' : 'field.event_approved',
+      action: conflict ? 'field.event_conflict' : (group.duplicate_review || candidates.length) ? 'field.event_review' : group.duplicate_of ? 'field.event_duplicate' : 'field.event_submitted',
       targetType: 'fieldentry', targetId: fieldEntryId,
       message: conflict ? 'Field event conflict stored' : (group.duplicate_review || candidates.length) ? 'Field event awaiting duplicate review' : group.duplicate_of ? 'Field event marked duplicate' : 'Field event automatically approved',
     });
@@ -365,7 +365,7 @@ async function listEvents(db) {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     const rows = await trx('field_event as g')
       .join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
-      .where({ 'g.conflicted': false, 'e.fieldentryreviewstatus': 'approved' })
+      .where({ 'g.conflicted': false }).whereIn('e.fieldentryreviewstatus', ['approved', 'pending'])
       .select('g.event_id', 'g.revision', 'e.fieldentrytype', trx.raw("to_char(e.fieldentrydate, 'YYYY-MM-DD') as event_date"));
     const conflictedEventIds = await trx('field_event').where('conflicted', true).pluck('event_id');
     return {
@@ -390,10 +390,10 @@ async function getEvent(db, eventId) {
       err.status = 409;
       throw err;
     }
+    // Pending reports (waiting for an admin) can still be opened and edited by field agents.
     const entry = await trx('fieldentry').where({
       fieldentryid: group.head_entry_id,
-      fieldentryreviewstatus: 'approved',
-    }).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
+    }).whereIn('fieldentryreviewstatus', ['approved', 'pending']).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
     if (!entry) return null;
     const answers = await trx('fieldentrychecklistanswer').where('fieldentryid', entry.fieldentryid);
     const people = await trx('fieldentrybeneficiary as eb')

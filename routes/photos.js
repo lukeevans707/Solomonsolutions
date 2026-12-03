@@ -51,7 +51,7 @@ function multipart(req) {
     const headerEnd = req.body.indexOf('\r\n\r\n', pos);
     if (headerEnd < 0 || headerEnd - pos > 2048) return null;
     const header = req.body.subarray(pos, headerEnd).toString('utf8');
-    const name = /(?:^|\r\n)content-disposition:\s*form-data;\s*name="(csrfToken|picker|image)"(?:;[^\r\n]*)?\r?$/im.exec(header);
+    const name = /(?:^|\r\n)content-disposition:\s*form-data;\s*name="(csrfToken|picker|image|people|consent|consentBy)"(?:;[^\r\n]*)?\r?$/im.exec(header);
     const end = req.body.indexOf(separator, headerEnd + 4);
     if (!name || end < 0 || Object.hasOwn(fields, name[1])) return null;
     const value = req.body.subarray(headerEnd + 4, end);
@@ -60,6 +60,22 @@ function multipart(req) {
   }
   if (req.body.subarray(pos, pos + 2).toString() !== '--') return null;
   return fields;
+}
+
+// The short upload form on Site Dev > Photos: "People in image?", "Consent
+// provided?" and "Who gave consent?". A photo with no people, or with consent
+// and a name, is ready for public use (consent dated today); a photo of people
+// without consent is stored but stays unusable. The description defaults to a
+// generic one and can be changed on the photo's own page.
+function simpleConsent(form) {
+  const people = form.people, consent = form.consent, by = typeof form.consentBy === 'string' ? form.consentBy.trim() : '';
+  if (!['yes', 'no'].includes(people)) return { error: 'Say whether there are people in the image.' };
+  const base = { alt_text: 'Photo from Solomon Rise & Care', consent_date: photos.today(), includes_child: false };
+  if (people === 'no') return { values: { ...base, consent_name: 'No people in image', status: 'approved' } };
+  if (!['yes', 'no'].includes(consent)) return { error: 'Say whether consent was provided.' };
+  if (consent === 'no') return { values: {} };
+  if (!by || by.length > 200) return { error: 'Enter who gave consent.' };
+  return { values: { ...base, consent_name: by, status: 'approved' } };
 }
 
 // Admins and editors only. frame-ancestors / X-Frame-Options stop another site
@@ -81,7 +97,8 @@ async function listing(req, res, next) {
     let rows = await db('photo_library').whereNot({ status: 'archived' }).orderBy('created_at', 'desc').select('id', 'alt_text', 'status', 'field_entry_id');
     for (const row of rows) row.usable = await photos.isUsable(db, row.id);
     if (req.path === '/picker') rows = rows.filter((row) => row.usable);
-    res.render('admin/photos', { title: 'Photo library', active: 'photos', rows, picker: req.path === '/picker' || req.query.picker === '1', csrfToken: token(req), unavailable: false });
+    const picker = req.path === '/picker' || req.query.picker === '1';
+    res.render(picker ? 'admin/photos' : 'admin/photos-library', { title: picker ? 'Photo library' : 'Photos', active: 'photos', rows, picker, csrfToken: token(req), unavailable: false });
   } catch (err) { next(err); }
 }
 admin.get(['/', '/picker'], listing);
@@ -95,18 +112,24 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
     if (!form || !csrf(req, form.csrfToken)) return res.status(403).send('Your session expired or the upload was invalid. Reload and try again.');
     const image = sniffImage(form.image);
     if (!image || form.image.length > MAX) return res.status(400).send('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
+    // Site Dev > Photos sends three short answers (see simpleConsent below).
+    const simple = form.picker !== '1' && form.people !== undefined;
+    const consent = simple ? simpleConsent(form) : null;
+    if (consent && consent.error) return res.status(400).send(consent.error);
     const db = await database();
     const id = crypto.randomUUID(), key = `library/${id}.${image.ext}`;
     await storage.putFile(key, form.image, image.type);
     try {
       await db.transaction(async (trx) => {
-        await trx('photo_library').insert({ id, object_key: key });
+        await trx('photo_library').insert({ id, object_key: key, ...(consent ? consent.values : {}) });
         await audit.record(trx, req, { action: 'photo.uploaded', targetType: 'photo', targetId: id });
+        if (consent && consent.values.status === 'approved') await audit.record(trx, req, { action: 'photo.approved', targetType: 'photo', targetId: id });
       });
     } catch (err) {
       await storage.deleteFile(key).catch((cleanupErr) => console.error('Photo upload cleanup failed:', key, cleanupErr.message));
       throw err;
     }
+    if (simple) return res.redirect('/admin/photos');
     return res.redirect(`/admin/photos/${id}${form.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
 });
@@ -213,9 +236,9 @@ admin.use((err, req, res, next) => {
   if (req.path === '/upload' && err.code === 'S3_BUCKET_REQUIRED') return res.status(503).send('Photo storage is not configured. Contact an administrator.');
   if (req.path === '/upload') return res.status(503).send('Photo upload failed. Check your connection and try again; contact an administrator if the problem continues.');
   if (req.path.endsWith('/preview')) return res.status(503).send('Photo unavailable. Please try again.');
-  return res.status(503).render('admin/photos', {
-    title: 'Photo library', active: 'photos', rows: [], csrfToken: token(req), unavailable: true,
-    picker: req.path === '/picker' || req.query.picker === '1' || Boolean(req.body && req.body.picker === '1'),
+  const picker = req.path === '/picker' || req.query.picker === '1' || Boolean(req.body && req.body.picker === '1');
+  return res.status(503).render(picker ? 'admin/photos' : 'admin/photos-library', {
+    title: picker ? 'Photo library' : 'Photos', active: 'photos', rows: [], csrfToken: token(req), unavailable: true, picker,
   });
 });
 

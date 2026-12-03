@@ -8,13 +8,6 @@
 
 <%- include('_flash') %>
 
-<%- include('_stats', { stats: [
-  { value: display.number(stats.total, '0'), label: 'Beneficiaries' },
-  { value: display.number(stats.seen, '0'), label: 'Seen in the field' },
-  { value: display.number(stats.unseen, '0'), label: 'Not in a field event yet' },
-  { value: display.number(stats.recentEvents, '0'), label: 'Field events, last 30 days' },
-] }) %>
-<% if (reportAverage !== null) { %><p class="hint" style="margin:-6px 0 16px"><strong><%= display.number(reportAverage) %></strong> field reports per day &middot; 7-day average</p><% } %>
 
 <%# The form also works without JavaScript. %>
 <form id="beneficiary-filters" class="filters" method="get" action="/admin/contacts" role="search" aria-label="Search and filter beneficiaries">
