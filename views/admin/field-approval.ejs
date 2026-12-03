@@ -50,7 +50,10 @@
     <dt>GPS</dt><dd><%= r.fieldentrylatitude == null || r.fieldentrylongitude == null ? 'Not recorded' : r.fieldentrylatitude + ', ' + r.fieldentrylongitude %><% if (r.outsideSolomons) { %> <span class="chip warn">Outside Solomon Islands</span><% } %></dd>
     <dt>People</dt><dd><%= r.contacts.length ? r.contacts.map(c => [c.beneficiaryfirstname, c.beneficiarylastname].filter(Boolean).join(' ')).join(', ') : 'None linked' %></dd>
     <dt>Notes</dt><dd><%= display.text(r.fieldentrynotes, 'None') %></dd>
+    <%# With no photo there is nothing to consent to, so "No" would read like a refusal. Still shown if consent was recorded anyway. %>
+    <% if (r.photos.length || r.fieldentryphotoconsent) { %>
     <dt>Photo consent</dt><dd><%= r.fieldentryphotoconsent ? 'Yes' : 'No' %><%= r.fieldentryphotoconsentsignature ? ' — ' + r.fieldentryphotoconsentsignature : '' %></dd>
+    <% } %>
     <dt>Story consent</dt><dd><%= r.fieldentrystoryconsent ? 'Yes' : 'No' %></dd>
     <dt>Child shown</dt><dd><%= r.fieldentryincludeschild == null ? 'Not recorded' : r.fieldentryincludeschild ? 'Yes' : 'No' %></dd>
     <dt>Guardian consent</dt><dd><%= r.fieldentryguardianconsent ? 'Yes' : 'No' %></dd>
