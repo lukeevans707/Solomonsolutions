@@ -1,0 +1,85 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<%# Admin home: what needs attention, a few numbers, the latest inquiries, and shortcuts for this person's role. %>
+<% const first = String((currentUser && currentUser.name) || '').trim().split(/\s+/)[0];
+   const inq = data.inquiries;
+   const dash = '—'; %>
+
+<div class="ahead">
+  <div><h1><%= first ? 'Welcome, ' + first : 'Welcome' %></h1><p class="hint" style="margin:4px 0 0">Here is what needs attention today.</p></div>
+</div>
+<%- include('_flash') %>
+
+<%- include('_stats', { stats: [
+  { value: inq ? display.number(inq.new, '0') : dash, label: 'New inquiries' },
+  { value: inq ? display.number(inq.overdue, '0') : dash, label: 'Overdue replies' },
+  { value: data.followUp == null ? dash : display.number(data.followUp, '0'), label: 'Donors due a follow-up' },
+  { value: data.reportAverage == null ? dash : display.number(data.reportAverage), label: 'Field reports per day (7-day average)' },
+] }) %>
+
+<div class="admin-grid">
+  <div>
+    <section aria-labelledby="attn-h">
+      <h2 id="attn-h" class="section-title">Needs attention</h2>
+      <% if (!attention.length) { %>
+        <div class="empty"><strong>You're all caught up</strong>Nothing is waiting for you right now.</div>
+      <% } else { %>
+        <ul class="plain-list">
+          <% attention.forEach(a => { %>
+            <li style="margin-bottom:10px"><a class="btn" href="<%= a.href %>" style="min-height:44px"><b><%= display.number(a.count) %></b>&nbsp;<%= a.text %></a></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </section>
+
+    <section aria-labelledby="latest-h" style="margin-top:24px">
+      <h2 id="latest-h" class="section-title">Latest inquiries</h2>
+      <% const latest = inq ? display.list(inq.latest) : []; %>
+      <% if (!latest.length) { %>
+        <div class="empty"><strong>No inquiries yet</strong>New messages from the website will appear here.</div>
+      <% } else { %>
+        <div class="tablebox"><table class="crm-table">
+          <thead><tr><th scope="col">From</th><th scope="col">About</th><th scope="col">Status</th><th scope="col">Received</th></tr></thead>
+          <tbody>
+            <% latest.forEach(i => { %>
+              <tr>
+                <td class="crm-main"><a href="/admin/inquiries/<%= i.id %>"><b><%= display.text(i.name || i.organization, 'Name not set') %></b></a></td>
+                <td><span class="crm-label" aria-hidden="true">About</span><%= display.text(i.interestLabel, '—') %></td>
+                <td><span class="crm-label" aria-hidden="true">Status</span><%= i.overdue ? 'Overdue' : i.statusLabel %></td>
+                <td class="nw"><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.receivedAt || i.date, '—') %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table></div>
+        <p style="margin-top:8px"><a href="/admin/inquiries?view=all">See all inquiries</a></p>
+      <% } %>
+    </section>
+  </div>
+
+  <aside>
+    <div class="aside-box">
+      <h2 class="section-title">Go to</h2>
+      <% const role = currentUser && currentUser.role;
+         const links = [
+           ['/admin/contacts', 'Beneficiaries', 'People SRCA serves and their field reports'],
+           ['/admin/donors', 'Donors', 'Giving history and follow-ups'],
+           ['/admin/inquiries', 'Inquiries', 'Messages from the website'],
+           ['/admin/editor', 'Stories', 'Write and publish stories'],
+         ];
+         if (role === 'admin' || role === 'editor') links.push(['/admin/photos', 'Photos', 'The shared photo library']);
+         if (role === 'admin') links.push(
+           ['/admin/field-conflicts', 'Field conflicts', 'Review field records that disagree'],
+           ['/?edit=1', 'Edit website', 'Change the public pages'],
+           ['/admin/staff', 'Staff access', 'Add people and approve sign-ups'],
+           ['/admin/audit', 'Audit log', 'Who did what and when']
+         ); %>
+      <ul class="plain-list">
+        <% links.forEach(([href, label, hint]) => { %>
+          <li style="margin-bottom:10px"><a href="<%= href %>"><b><%= label %></b></a><br><small class="hint"><%= hint %></small></li>
+        <% }) %>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<%- include('../partials/admin-footer') %>

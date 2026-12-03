@@ -10,6 +10,7 @@ const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-ac
 const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
 const extras = require('../lib/crm-extras');
+const adminHome = require('../lib/admin-home');
 const triage = require('../lib/triage');
 const replies = require('../lib/replies');
 const storyAssist = require('../lib/story-assist');
@@ -34,7 +35,14 @@ router.use((req, res, next) => {
 // 'donors:write'), so the role rules live in one table, not in each route.
 router.use(requireStaff);
 
-router.get('/', (req, res) => res.redirect('/admin/contacts'));
+// Home: what needs attention, and where to go (lib/admin-home.js).
+router.get('/', async (req, res, next) => {
+  try {
+    const role = req.session.user.role;
+    const data = await withDb((db) => adminHome.load(db, role), { inquiries: null, followUp: null, reportAverage: null, conflicts: null, signups: null, admin: role === 'admin' });
+    res.render('admin/home', { title: 'Home', active: 'home', data, attention: adminHome.attention(data), flash: takeFlash(req) });
+  } catch (err) { next(err); }
+});
 
 // Admins manage staff access; the mounted route checks that role.
 router.use('/staff', require('./staff-access'));
