@@ -28,7 +28,7 @@ test('nothing is sent until SES_FROM_EMAIL is set', async () => {
   assert.equal(sent.length, 0);
 });
 
-test('each distinct staff address gets one email, with no visitor details', async () => {
+test('each distinct admin address gets one email, with no visitor details', async () => {
   const sent = [];
   const env = { SES_FROM_EMAIL: 'noreply@srca.org', APP_BASE_URL: 'https://example.org/' };
   const n = await notify.notifyNewInquiry(fakeDb({ inquiry, staff }), 7, { send: async (m) => sent.push(m), env });
@@ -63,6 +63,6 @@ test('an inquiry that no longer exists sends nothing', async () => {
   assert.equal(n, 0);
 });
 
-test('only admins and editors are notified', () => {
-  assert.deepEqual(notify.NOTIFY_ROLES, ['admin', 'editor']);
+test('only admins are notified', () => {
+  assert.deepEqual(notify.NOTIFY_ROLES, ['admin']);
 });
