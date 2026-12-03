@@ -18,7 +18,7 @@
   <% } %>
 
   <%
-    const access_filters = [{ value: 'admin', label: 'Admins' }, { value: 'editor', label: 'Editors' }, { value: 'viewer', label: 'Viewers' }, { value: 'field', label: 'Field agents' }, { value: 'pending', label: 'Waiting for approval' }, { value: 'off', label: 'Turned off' }];
+    const access_filters = [{ value: 'admin', label: 'Admins' }, { value: 'editor', label: 'Editors' }, { value: 'viewer', label: 'Viewers' }, { value: 'field', label: 'Field agents' }, { value: 'pending', label: 'Waiting for approval' }];
     const listParams = new URLSearchParams();
     if (search) listParams.set('q', search);
     if (filter) listParams.set('role', filter);

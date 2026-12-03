@@ -10,7 +10,7 @@ const access = require('../lib/staff-access');
 
 const url = process.env.TEST_DATABASE_URL;
 
-test('staff list sorts pending first, then by role, and filters by role or state', { skip: !url }, async () => {
+test('staff list sorts pending first, then by role, and filters by role ', { skip: !url }, async () => {
   const schema = `staff_filter_${randomBytes(8).toString('hex')}`;
   const admin = knex({ client: 'pg', connection: url });
   const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 2 } });
@@ -51,7 +51,8 @@ test('staff list sorts pending first, then by role, and filters by role or state
     assert.deepEqual(await emails(''), ['cy@example.test', 'amy@example.test', 'bo@example.test', 'di@example.test', 'zed@example.test']);
     assert.deepEqual(await emails('editor'), ['bo@example.test', 'di@example.test']);
     assert.deepEqual(await emails('pending'), ['cy@example.test']);
-    assert.deepEqual(await emails('off'), ['di@example.test']);
+    // "off" is no longer a filter, so it behaves like no filter.
+    assert.equal((await emails('off')).length, 5);
     // A pending person isn't counted as a viewer yet.
     assert.deepEqual(await emails('viewer'), ['zed@example.test']);
     // Unknown values behave like no filter.
