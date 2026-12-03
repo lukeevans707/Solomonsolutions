@@ -208,6 +208,13 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .person .role { font-weight: 700; color: var(--green); }
 .person .bio { margin-top: 6px; color: var(--mute); }
 .leaders-intro { max-width: 68ch; margin-bottom: 18px; }
+/* One shared photo of the couple beside both bios; stacks on phones. */
+.founders { display: grid; gap: 20px; align-items: center; }
+.founders-photo { margin: 0; }
+.founders-photo img { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
+.founders-people { display: grid; gap: 8px; }
+.founders-people .person { padding: 8px 0; }
+@media (min-width: 700px) { .founders { grid-template-columns: 300px minmax(0, 1fr); gap: 28px; } }
 .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--mist); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
 
 /* Accountability */
