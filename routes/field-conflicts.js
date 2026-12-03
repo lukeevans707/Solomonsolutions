@@ -16,6 +16,7 @@ const { getDb } = require('../lib/db');
 const { requirePermission } = require('../lib/admin-access');
 const audit = require('../lib/audit');
 const { eventTypeLabel } = require('../lib/crm');
+const { isOutsideSolomonIslands } = require('../lib/solomon-bounds');
 
 const router = express.Router();
 // Event IDs are UUIDs made on the phone; entry and duplicate IDs are numbers.
@@ -79,6 +80,8 @@ async function addEntryDetails(db, entries) {
     db('photo').whereIn('fieldentryid', ids).select('fieldentryid', 'fieldentryphotospath').orderBy('fieldentryphotospath'),
   ]);
   for (const entry of entries) {
+    // Shown as a warning so a reviewer checks the location before approving.
+    entry.outsideSolomons = isOutsideSolomonIslands(entry.fieldentrylatitude, entry.fieldentrylongitude);
     entry.contacts = contacts.filter((row) => row.fieldentryid === entry.fieldentryid);
     entry.answers = answers.filter((row) => row.fieldentryid === entry.fieldentryid);
     entry.photos = photos.filter((row) => row.fieldentryid === entry.fieldentryid).map((row) => ({

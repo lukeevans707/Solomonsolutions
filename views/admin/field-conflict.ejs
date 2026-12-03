@@ -32,7 +32,7 @@
             <dt>Event type</dt><dd><%= display.text(eventTypeLabel(entry.fieldentrytype), 'Not recorded') %></dd>
             <dt>Date</dt><dd><%= entry.fieldentrydate ? display.date(entry.fieldentrydate) : 'Not recorded' %></dd>
             <dt>Site</dt><dd><%= display.text(entry.fieldentrylocation, 'Not recorded') %></dd>
-            <dt>GPS</dt><dd><%= entry.fieldentrylatitude == null || entry.fieldentrylongitude == null ? 'Not recorded' : entry.fieldentrylatitude + ', ' + entry.fieldentrylongitude %></dd>
+            <dt>GPS</dt><dd><%= entry.fieldentrylatitude == null || entry.fieldentrylongitude == null ? 'Not recorded' : entry.fieldentrylatitude + ', ' + entry.fieldentrylongitude %><% if (entry.outsideSolomons) { %> <span class="chip warn">Outside Solomon Islands</span><% } %></dd>
             <dt>Recorded</dt><dd><%= entry.fieldentryrecordedat ? display.dateTime(entry.fieldentryrecordedat) : 'Not recorded' %></dd>
             <dt>Received</dt><dd><%= entry.fieldentryreceivedat ? display.dateTime(entry.fieldentryreceivedat) : 'Not recorded' %></dd>
             <dt>Photo consent</dt><dd><%= entry.fieldentryphotoconsent ? 'Yes' : 'No' %></dd>

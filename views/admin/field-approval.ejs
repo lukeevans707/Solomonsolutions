@@ -22,7 +22,7 @@
       <% reports.forEach(r => { %>
         <tr class="fa-row" data-dialog="fa-<%= r.fieldentryid %>">
           <td><%= r.fieldentryreceivedat ? display.dateTime(r.fieldentryreceivedat) : 'Not recorded' %></td>
-          <td><%= who(r) %></td>
+          <td><%= who(r) %><% if (r.outsideSolomons) { %> <span class="chip warn"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Outside Solomon Islands</span><% } %></td>
           <td class="fa-open"><button class="btn" type="button" data-open="fa-<%= r.fieldentryid %>">Open</button></td>
         </tr>
       <% }) %>
@@ -36,6 +36,9 @@
     <h2 id="fa-<%= r.fieldentryid %>-h"><%= display.text(eventTypeLabel(r.fieldentrytype), 'Field report') %> — <%= display.text(r.fieldentrylocation, 'No site') %></h2>
     <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
+  <% if (r.outsideSolomons) { %>
+    <div class="errors" role="alert"><span><b>Location is outside the Solomon Islands.</b> The GPS point (<%= r.fieldentrylatitude %>, <%= r.fieldentrylongitude %>) doesn't match the islands. Check it with the field agent before approving. It could be a typo or a bad GPS fix.</span></div>
+  <% } %>
   <% if (r.photos.length) { %>
     <div class="fa-photos"><% r.photos.forEach(ph => { %><img src="/admin/field-approval/<%= r.fieldentryid %>/photos/<%= ph.key %>" alt="Photo from this field report" loading="lazy"><% }) %></div>
   <% } %>
@@ -44,7 +47,7 @@
     <dt>Received</dt><dd><%= r.fieldentryreceivedat ? display.dateTime(r.fieldentryreceivedat) : 'Not recorded' %></dd>
     <dt>Visit date</dt><dd><%= r.fieldentrydate ? display.date(r.fieldentrydate) : 'Not recorded' %></dd>
     <dt>Site</dt><dd><%= display.text(r.fieldentrylocation, 'Not recorded') %></dd>
-    <dt>GPS</dt><dd><%= r.fieldentrylatitude == null || r.fieldentrylongitude == null ? 'Not recorded' : r.fieldentrylatitude + ', ' + r.fieldentrylongitude %></dd>
+    <dt>GPS</dt><dd><%= r.fieldentrylatitude == null || r.fieldentrylongitude == null ? 'Not recorded' : r.fieldentrylatitude + ', ' + r.fieldentrylongitude %><% if (r.outsideSolomons) { %> <span class="chip warn">Outside Solomon Islands</span><% } %></dd>
     <dt>People</dt><dd><%= r.contacts.length ? r.contacts.map(c => [c.beneficiaryfirstname, c.beneficiarylastname].filter(Boolean).join(' ')).join(', ') : 'None linked' %></dd>
     <dt>Notes</dt><dd><%= display.text(r.fieldentrynotes, 'None') %></dd>
     <dt>Photo consent</dt><dd><%= r.fieldentryphotoconsent ? 'Yes' : 'No' %><%= r.fieldentryphotoconsentsignature ? ' — ' + r.fieldentryphotoconsentsignature : '' %></dd>
