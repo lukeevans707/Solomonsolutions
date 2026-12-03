@@ -45,6 +45,18 @@ test('birth and gift dates accept 1900 through Honiara today only', () => {
   assert.equal(crm.contactForm({ beneficiarybirthdate: '1899-12-31' }).birthdate, '1899-12-31');
   assert.equal(crm.donorForm({ donorphone: '+123' }).phone, '+123');
 });
+test('CRM validators reject non-text and overlong input instead of coercing or truncating it', () => {
+  assert.ok(crm.validateContact({ firstName: ['Ada'] }).errors.length);
+  assert.equal(crm.validateContact({ firstName: 'A'.repeat(81) }).values.firstName.length, 81);
+  assert.ok(crm.validateContact({ firstName: 'A'.repeat(81) }).errors.length);
+  assert.ok(crm.validateDonor({ firstName: 'Ada', newsletter: true }).errors.length);
+  assert.ok(crm.validateGift({ date: '2025-01-01', amount: 2 }).errors.length);
+});
+
+test('field event management permission is admin-only', () => {
+  assert.equal(roleAllows('admin', 'field-events:manage'), true);
+  for (const role of ['editor', 'viewer', 'field']) assert.equal(roleAllows(role, 'field-events:manage'), false);
+});
 
 test('phone input filters pasted characters and limits digits', () => {
   let onInput;

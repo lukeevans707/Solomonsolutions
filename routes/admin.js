@@ -46,6 +46,7 @@ router.use('/staff', require('./staff-access'));
 // Admins read the audit log; the mounted route checks that role.
 router.use('/audit', require('./audit'));
 router.use('/field-conflicts', require('./field-conflicts'));
+router.use('/field-events', require('./field-events'));
 router.use('/field-approval', require('./field-approval'));
 
 // Site Dev > Website: the public site in edit mode, framed inside the staff
@@ -450,7 +451,7 @@ router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async
   };
   try {
     const id = req.params.id;
-    const status = String(req.body.status || '');
+    const status = typeof req.body.status === 'string' ? req.body.status : '';
     if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return fail(403, 'Your session has expired. Reload this page and try again.');
     if (!/^\d{1,9}$/.test(id) || !inquiries.STATUSES.some((s) => s.value === status)) return fail(400, 'Invalid inquiry or status.');
     const dbp = getDb();
@@ -576,16 +577,22 @@ router.post('/editor/:id/:action(unpublish|delete)', requirePermission('stories:
 // A story that started as an AI draft also needs the editor to tick that they
 // checked every fact (lib/story-assist.js), because a person approves all AI text.
 router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
-  const post = stories.values(req.body);
+  const body = req.body || {};
+  const post = stories.values(body);
   post.id = req.params.id;
-  if (req.body.removePhoto === 'yes') post.photoId = '';
-  post.aiChecked = req.body.aiChecked;
-  const draft = req.body.action === 'draft';
-  const confirming = req.body.action === 'confirm';
-  const editing = req.body.action === 'edit';
+  if (body.removePhoto === 'yes') post.photoId = '';
+  post.aiChecked = body.aiChecked;
+  const draft = body.action === 'draft';
+  const confirming = body.action === 'confirm';
+  const editing = body.action === 'edit';
   const consentKeys = ['consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed'];
   const errors = [];
-  const draftId = /^\d{1,9}$/.test(String(req.body.draftId || '')) ? Number(req.body.draftId) : null;
+  const formFields = ['title', 'pillar', 'summary', 'body', 'consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed', 'photoId', 'draftId', 'aiChecked', 'removePhoto', 'action'];
+  if (formFields.some((key) => body[key] !== undefined && typeof body[key] !== 'string')) errors.push('Check the story fields and try again.');
+  if (body.action !== undefined && !['draft', 'publish', 'confirm', 'edit'].includes(body.action)) errors.push('Choose a valid story action.');
+  if (body.draftId !== undefined && !/^\d{1,9}$/.test(body.draftId)) errors.push('This AI draft is invalid. Start again from "Draft with AI".');
+  if (['removePhoto', 'aiChecked', 'consentConfirmed'].some((key) => body[key] !== undefined && !['', 'yes'].includes(body[key]))) errors.push('Check the story confirmation fields and try again.');
+  const draftId = typeof body.draftId === 'string' && /^\d{1,9}$/.test(body.draftId) ? Number(body.draftId) : null;
   let aiDraft = null;
   const renderEditor = (status) => res.status(status).render('admin/editor-story', {
     title: post.id ? 'Edit story' : 'New story', active: 'editor', post, pillars: stories.PILLARS, errors, aiDraft,
@@ -605,7 +612,7 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       if (!d || d.status !== 'draft') errors.push('This AI draft has already been used or discarded. Start again from "Draft with AI".');
       else aiDraft = { ...d, warnings: storyAssist.warningsFor(d) };
       if (draft) errors.push('Publish this AI draft from the review screen.');
-      else if (!editing && req.body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
+      else if (!editing && body.aiChecked !== 'yes') errors.push('Confirm that you checked every fact in this story against your notes.');
     }
     if (post.id) {
       const existing = await stories.find(db, post.id);

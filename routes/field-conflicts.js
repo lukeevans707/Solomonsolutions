@@ -50,7 +50,7 @@ function validToken(req) {
 async function resolveConflict(db, req, eventId, revision, visibleIds, chosenId) {
   return db.transaction(async (trx) => {
     const group = await trx('field_event').where({ event_id: eventId }).forUpdate().first();
-    if (!group || !group.conflicted || group.revision !== revision) return false;
+    if (!group || group.deleted_at || !group.conflicted || group.revision !== revision) return false;
     const entries = await trx('fieldentry').where({ event_id: eventId, fieldentryreviewstatus: 'conflict' }).select('fieldentryid');
     const currentIds = entries.map((entry) => String(entry.fieldentryid)).sort();
     if (!currentIds.includes(chosenId) || currentIds.length !== visibleIds.length || currentIds.some((id, i) => id !== visibleIds[i])) return false;

@@ -1,0 +1,35 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<div class="ahead"><div><h1>Field events</h1></div></div>
+<% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>
+<% if (message) { %><p class="devnote" role="status"><%= message %></p><% } %>
+<div class="tablebox field-events-table">
+  <table>
+    <thead><tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col">Site</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      <% if (!events.length) { %><tr><td class="empty-row" colspan="5"><strong>No field events yet</strong></td></tr><% } %>
+      <% events.forEach(event => { %>
+        <tr>
+          <td><%= display.text(event.fieldentrytype, 'Field event') %></td>
+          <td><%= event.fieldentrydate ? display.date(event.fieldentrydate) : 'Not recorded' %></td>
+          <td><%= display.text(event.fieldentrylocation, 'Not recorded') %></td>
+          <td class="form-actions">
+            <% if (!event.conflicted && ['approved', 'pending', 'rejected'].includes(event.fieldentryreviewstatus)) { %><a class="btn" href="/admin/field-events/<%= event.event_id %>/edit">Edit</a><% } %>
+            <% if (event.conflicted || event.duplicate_review) { %>
+              <span class="hint">Deletion is unavailable until field review is complete.</span>
+            <% } else { %>
+              <details><summary class="btn">Delete</summary>
+                <form method="post" action="/admin/field-events/<%= event.event_id %>/delete">
+                  <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+                  <label><input type="checkbox" name="confirm" value="yes" required> Delete this event and remove it from current reports.</label>
+                  <button class="btn solid" type="submit">Confirm delete</button>
+                </form>
+              </details>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/admin-footer') %>

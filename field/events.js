@@ -159,6 +159,7 @@ function validateEvent(raw) {
     errors.push('A selected person has an invalid ID.');
   }
   if (!values.eventType) errors.push('Choose what kind of event this was.');
+  if (input.site !== undefined && typeof input.site !== 'string') errors.push('Village or place must be text.');
 
   if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date)) || new Date(values.date).toISOString().slice(0, 10) !== values.date) {
     errors.push('Enter the date of the event.');
@@ -223,7 +224,12 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
     const existing = await trx('fieldentry').where('fieldentryclientid', v.clientId)
       .first('fieldentryid', 'event_id', 'submitted_conflict');
     if (existing) {
-      const group = await trx('field_event').where('event_id', existing.event_id).first('duplicate_review');
+      const group = await trx('field_event').where('event_id', existing.event_id).first('duplicate_review', 'deleted_at');
+      if (group?.deleted_at) {
+        const err = new Error('Event not found');
+        err.status = 404;
+        throw err;
+      }
       return { fieldEntryId: existing.fieldentryid, eventId: existing.event_id, duplicate: true, conflict: existing.submitted_conflict, duplicateReview: !!group?.duplicate_review };
     }
 
@@ -243,13 +249,13 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       };
       candidates = await trx('field_event as g').join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
         .join('fieldentry as original', 'original.event_id', 'g.event_id').whereNull('original.base_revision')
-        .where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
+        .whereNull('g.deleted_at').where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
         .whereNot('original.staffid', staffId).whereNotNull('original.staffid').whereNull('g.duplicate_of')
         .orderBy('g.event_id').forUpdate('g').select('g.event_id', 'g.head_entry_id');
       if (candidates.length) {
         candidates = await trx('field_event as g').join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
           .whereIn('g.event_id', candidates.map((candidate) => candidate.event_id))
-          .where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
+          .whereNull('g.deleted_at').where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
           .whereNull('g.duplicate_of').select('g.event_id', 'g.head_entry_id');
       }
     }
@@ -257,7 +263,7 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       await trx('field_event').insert({ event_id: eventId, revision: 1 }).onConflict('event_id').ignore();
     }
     const group = await trx('field_event').where('event_id', eventId).forUpdate().first();
-    if (!group || (!v.eventId && group.head_entry_id)) {
+    if (!group || (!v.eventId && group.head_entry_id) || group.deleted_at) {
       const err = new Error('Event not found');
       err.status = 404;
       throw err;
@@ -380,20 +386,22 @@ async function listEvents(db) {
 }
 
 /** Download one approved current head, never a stale or conflicted snapshot. */
-async function getEvent(db, eventId) {
+async function getEvent(db, eventId, { includeRejected = false } = {}) {
   return db.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     const group = await trx('field_event').where('event_id', eventId).first();
-    if (!group) return null;
+    if (!group || group.deleted_at) return null;
     if (group.conflicted) {
       const err = new Error('Event is conflicted');
       err.status = 409;
       throw err;
     }
     // Pending reports (waiting for an admin) can still be opened and edited by field agents.
-    const entry = await trx('fieldentry').where({
+    const entryQuery = trx('fieldentry').where({
       fieldentryid: group.head_entry_id,
-    }).whereIn('fieldentryreviewstatus', ['approved', 'pending']).select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
+    });
+    if (!includeRejected) entryQuery.whereIn('fieldentryreviewstatus', ['approved', 'pending']);
+    const entry = await entryQuery.select('fieldentry.*', trx.raw("to_char(fieldentrydate, 'YYYY-MM-DD') as event_date")).first();
     if (!entry) return null;
     const answers = await trx('fieldentrychecklistanswer').where('fieldentryid', entry.fieldentryid);
     const people = await trx('fieldentrybeneficiary as eb')

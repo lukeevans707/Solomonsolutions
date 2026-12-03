@@ -10,6 +10,7 @@ test('note validation requires text, keeps line breaks and caps the length', () 
   assert.ok(extras.validateNote({ note: '   ' }).errors.length);
   assert.ok(extras.validateNote({}).errors.length);
   assert.ok(extras.validateNote({ note: 'x'.repeat(2001) }).errors.length);
+  assert.ok(extras.validateNote({ note: ['not text'] }).errors.length);
   const ok = extras.validateNote({ note: ' Called Peter.\r\nWill visit Friday. ' });
   assert.deepEqual(ok.errors, []);
   assert.equal(ok.values.note, 'Called Peter.\nWill visit Friday.');
@@ -23,6 +24,9 @@ test('extra contact validation needs a name and a way to reach them', () => {
   const ok = extras.validateExtraContact({ name: ' Ana  Bula ', email: 'ANA@B.CO', phone: '+123' });
   assert.ok(ok.errors.length, 'a plus sign is not allowed, same rule as other phones');
   assert.deepEqual(extras.validateExtraContact({ name: ' Ana  Bula ', email: 'ANA@B.CO' }).values, { name: 'Ana Bula', role: '', email: 'ana@b.co', phone: '' });
+  const long = extras.validateExtraContact({ name: 'A'.repeat(121), email: 'a@b.co' });
+  assert.equal(long.values.name.length, 121);
+  assert.ok(long.errors.length);
 });
 
 test('unknown subjects are rejected', async () => {

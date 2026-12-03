@@ -96,6 +96,8 @@ test('migration and concurrent versions retain retries, conflicts, people, conse
     const duplicateMigration = readFileSync(join(__dirname, '../db/migrations/024_field_duplicate_review.sql'), 'utf8');
     await db.raw(duplicateMigration);
     await db.raw(duplicateMigration);
+    const retentionMigration = readFileSync(join(__dirname, '../db/migrations/031_field_event_retention.sql'), 'utf8');
+    await db.raw(retentionMigration);
     assert.equal((await db('field_event').where('event_id', legacyId).first()).head_entry_id, old.fieldentryid);
     assert.equal((await db('fieldentry').where('fieldentryid', old.fieldentryid).first()).fieldentryreviewstatus, 'pending');
     await db('checklistitem').insert(events.CHECKLISTS[0].items.map((item, index) => ({
@@ -107,6 +109,10 @@ test('migration and concurrent versions retain retries, conflicts, people, conse
     const [first, retry] = await Promise.all([events.saveEvent(db, initial), events.saveEvent(db, initial)]);
     assert.equal(first.fieldEntryId, retry.fieldEntryId);
     assert.deepEqual([first.duplicate, retry.duplicate].sort(), [false, true]);
+    await db('fieldentry').where({ event_id: initial.clientId }).update({ fieldentryreviewstatus: 'rejected' });
+    assert.equal(await events.getEvent(db, initial.clientId), null);
+    assert.ok(await events.getEvent(db, initial.clientId, { includeRejected: true }));
+    await db('fieldentry').where({ event_id: initial.clientId }).update({ fieldentryreviewstatus: 'pending' });
     assert.equal(await db('beneficiary').count('* as n').first().then((r) => Number(r.n)), 1);
     const contacts = await events.listContacts(db);
     assert.deepEqual(contacts.map((p) => Object.keys(p).sort()), [['id', 'name']]);
@@ -131,6 +137,9 @@ test('migration and concurrent versions retain retries, conflicts, people, conse
     assert.equal(await db('auditlog').whereIn('auditaction', ['field.event_submitted', 'field.event_conflict']).count('* as n').first().then((r) => Number(r.n)), 3);
     await assert.rejects(events.saveEvent(db, event({ eventId: randomUUID(), baseRevision: 1 })), (err) => err.status === 404);
     await assert.rejects(events.saveEvent(db, event({ eventId: snapshot.eventId, baseRevision: 999 })), (err) => err.status === 400);
+    await db('field_event').where({ event_id: snapshot.eventId }).update({ deleted_at: new Date() });
+    assert.equal(await events.getEvent(db, snapshot.eventId, { includeRejected: true }), null);
+    await assert.rejects(events.saveEvent(db, editA), (err) => err.status === 404);
   } finally {
     await db.destroy();
     await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
