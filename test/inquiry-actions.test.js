@@ -1,18 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const inquiries = require('../lib/inquiries');
-const ai = require('../lib/ai');
-const ejs = require('ejs');
-const triage = require('../lib/triage');
-const replies = require('../lib/replies');
-const cfg = require('../data/triage-config');
-const display = require('../lib/display');
 
-test('status posts enforce permission and token, report failures, and close only after saving', async (t) => {
+test('status posts enforce permission and token, report failures, and the old page opens the card', async (t) => {
   const dbPath = require.resolve('../lib/db');
   const routePath = require.resolve('../routes/admin');
   const oldDb = require.cache[dbPath];
@@ -28,10 +19,6 @@ test('status posts enforce permission and token, report failures, and close only
     if (saved === 'error') throw new Error('database error');
     return saved;
   });
-  let available = false;
-  t.mock.method(ai, 'availability', async () => available ? { ok: true } : { ok: false, reason: 'auth' });
-  const sort = t.mock.method(triage, 'runTriage', async () => ({ ok: true }));
-  const draft = t.mock.method(replies, 'draftWithAi', async () => ({ ok: true, needsStaff: [] }));
   t.mock.method(inquiries, 'board', async () => inquiries.STATUSES.map((st) => ({ ...st, cards: [], total: 0 })));
   const app = express();
   app.use(express.urlencoded({ extended: false }));
@@ -65,71 +52,8 @@ test('status posts enforce permission and token, report failures, and close only
   assert.equal(closed.headers.get('location'), '/admin/inquiries');
   const list = await (await fetch(base + '/admin/inquiries')).json();
   assert.deepEqual(list.statuses, inquiries.STATUSES);
-  for (const endpoint of ['triage', 'reply/draft']) {
-    const response = await fetch(base + '/admin/inquiries/1/' + endpoint, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ mode: 'ai' }) });
-    assert.equal(response.status, 303);
-  }
-  assert.equal(sort.mock.callCount(), 0);
-  assert.equal(draft.mock.callCount(), 0);
-  available = true;
-  for (const endpoint of ['triage', 'reply/draft']) {
-    await fetch(base + '/admin/inquiries/1/' + endpoint, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ mode: 'ai' }) });
-  }
-  assert.equal(sort.mock.callCount(), 1);
-  assert.equal(draft.mock.callCount(), 1);
-});
-
-test('status enhancement updates actions and only navigates after a successful close', async () => {
-  const buttons = ['new', 'contacted', 'call_scheduled', 'nurture', 'contract_signed', 'not_interested'].map((value) => ({ value, hidden: value === 'new', disabled: false, dataset: { label: { new: 'Uncontacted', contacted: 'Contacted', call_scheduled: 'Call scheduled', nurture: 'Nurture', contract_signed: 'Contract signed', not_interested: 'Not interested' }[value] } }));
-  const status = { textContent: 'Uncontacted' };
-  const message = { textContent: '' };
-  let handler, result = { ok: true, status: 'contacted' }, destination;
-  const form = { action: '/admin/inquiries/1/status', querySelectorAll: () => buttons, addEventListener: (_, fn) => { handler = fn; } };
-  const document = { getElementById: (id) => ({ 'inquiry-status-form': form, 'inquiry-status': status, 'inquiry-status-message': message })[id] };
-  class FormData { constructor() { return new URLSearchParams({ token: 'secret' }); } }
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../public/js/inquiry-status.js'), 'utf8'), {
-    document, FormData, URLSearchParams, window: { fetch: true, location: { assign: (url) => { destination = url; } } },
-    fetch: async () => ({ ok: result.ok, json: async () => result }),
-  });
-  const submit = (button) => handler({ submitter: button, preventDefault() {} });
-  await submit(buttons[1]);
-  assert.equal(status.textContent, 'Contacted');
-  assert.equal(buttons[1].hidden, true);
-  assert.equal(buttons[0].hidden, false);
-  result = { ok: false, error: 'Save failed' };
-  await submit(buttons[2]);
-  assert.equal(message.textContent, 'Save failed');
-  assert.equal(destination, undefined);
-  assert.equal(status.textContent, 'Contacted');
-  result = { ok: true, status: 'new' };
-  await submit(buttons[0]);
-  assert.equal(status.textContent, 'Uncontacted');
-  result = { ok: true, status: 'not_interested' };
-  await submit(buttons[2]);
-  assert.equal(destination, '/admin/inquiries');
-});
-
-test('unavailable AI retains earlier suggestions and manual reply without a spam warning', () => {
-  const inquiry = {
-    id: 1, name: 'Visitor', message: 'Hello', matches: [], status: 'new', statusLabel: 'New',
-    triage: { confirmed: null, spamLikely: true, ai: { status: 'done', summary: 'Earlier suggestion', type: 'other', pillar: 'none', spam: 'high' } },
-  };
-  const locals = {
-    title: 'Inquiry', inquiry, display, triageCfg: cfg, statuses: inquiries.STATUSES,
-    canManageInquiries: true, canManageDonors: false, aiEnabled: false, aiReason: 'auth',
-    explain: triage.explain, replyExplain: replies.explain, statusToken: 'token', assetVersion: 'test',
-    replyData: { draft: null, approved: [] }, include: () => '',
-  };
-  const render = (name, data) => ejs.render(fs.readFileSync(path.join(__dirname, '../views/admin', name + '.ejs'), 'utf8'), data);
-  const html = render('inquiry', locals);
-  assert.match(html, /<details><summary>Earlier AI suggestion and status<\/summary>/);
-  assert.match(html, /Earlier suggestion/);
-  assert.doesNotMatch(html, /This looks like spam/);
-  assert.match(html, /value="no" selected/);
-  assert.match(html, /disabled>Ask AI to organize/);
-  assert.match(render('_reply', locals), /Write one by hand/);
-  assert.match(render('_reply', locals), /disabled>Draft a reply with AI/);
-  const available = render('inquiry', { ...locals, aiEnabled: true });
-  assert.match(available, /This looks like spam/);
-  assert.doesNotMatch(available, /disabled>Ask AI to organize/);
+  // The old inquiry page now opens the card on the board.
+  const old = await fetch(base + '/admin/inquiries/12', { redirect: 'manual' });
+  assert.equal(old.status, 303);
+  assert.equal(old.headers.get('location'), '/admin/inquiries?open=12');
 });

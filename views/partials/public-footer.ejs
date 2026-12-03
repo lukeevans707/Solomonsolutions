@@ -12,6 +12,11 @@
   </div>
 </footer>
 <%- include('cookie-banner') %>
+<% if (typeof siteTextHistory !== 'undefined' && siteTextHistory) { %>
+  <%# Version history preview: which text this version changed, and what it said before. JSON-escaped for a script tag. %>
+  <script type="application/json" id="site-history-data"><%- JSON.stringify(siteTextHistory).replace(/</g, '\\u003c') %></script>
+  <script src="/static/js/site-history-view.js?v=<%= assetVersion %>" defer></script>
+<% } %>
 <% if (siteTextEditing) { %>
   <dialog id="site-text-dialog" aria-labelledby="site-text-title">
     <form id="site-text-form">

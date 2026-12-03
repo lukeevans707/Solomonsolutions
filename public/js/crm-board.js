@@ -68,7 +68,6 @@
     $('.crm-note').textContent = d.message || '';
     $('.crm-note').hidden = !d.message;
     $('#crm-stage').value = d.status;
-    $('.crm-full').href = `/admin/inquiries/${d.id}`;
     $('.crm-convert').hidden = !(d.status === 'contract_signed' && !d.donorId);
     $('.crm-donor').hidden = !d.donorId;
     if (d.donorId) $('.crm-donor').href = `/admin/donors/${d.donorId}`;
@@ -104,6 +103,12 @@
     const btn = e.target.closest('.board-open');
     if (btn) open(btn.closest('.board-card').dataset.id);
   });
+  // /admin/inquiries?open=12 (links in staff emails) opens that card.
+  const openId = new URLSearchParams(window.location.search).get('open');
+  if (openId && /^\d{1,9}$/.test(openId)) {
+    open(openId);
+    window.history.replaceState(null, '', window.location.pathname);
+  }
   $('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 

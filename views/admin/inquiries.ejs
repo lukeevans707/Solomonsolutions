@@ -56,7 +56,6 @@
     <select id="crm-stage" <%- canManageInquiries ? '' : 'disabled' %>>
       <% statuses.forEach(st => { %><option value="<%= st.value %>"><%= st.label %></option><% }) %>
     </select>
-    <a class="btn crm-full" href="#">Full record</a>
   </div>
   <div class="crm-convert" hidden>
     <% if (isAdmin) { %><button class="btn solid" type="button" data-convert>Convert to donor</button><% } else { %><span class="chip info">Waiting for an admin to convert to donor</span><% } %>

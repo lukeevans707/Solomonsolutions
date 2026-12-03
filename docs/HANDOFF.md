@@ -135,7 +135,7 @@ Beneficiary birth dates use MUI X with the native date input as a no-JavaScript 
 
 In the staff portal, beneficiary, donor, inquiry, audit and staff searches share `public/js/beneficiary-search.js`: typed search waits 300 ms; filter changes submit automatically. The admin navigation stays on one row and scrolls horizontally on narrow screens.
 
-Admins can open **Edit website** and edit homepage pillar names, fact labels, summaries and bullet points, as well as approved copy and image slots. **Save changes** clears saved edits before reload; genuine unsaved changes still trigger a leave warning. `/site-history` lists text revisions and asks for confirmation before replacing current text with an older value.
+Admins can open **Edit website** and edit homepage pillar names, fact labels, summaries and bullet points, as well as approved copy and image slots. **Save changes** clears saved edits before reload; genuine unsaved changes still trigger a leave warning. `/site-history` works like a document's version history: pick a version on the right to see the site as it was then, with its changes highlighted, and restore it (saved as a new version).
 
 Use **Sign out** in the staff account menu to return to `/`. Field sign-out remains `/field/login`. The logout route is `POST /auth/logout` in `lib/auth.js`.
 

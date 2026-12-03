@@ -1,0 +1,37 @@
+<%# One field event's details, opened from a row on a beneficiary page (public/js/row-open.js). View only. %>
+<% const who = [e.stafffirstname, e.stafflastname].filter(Boolean).join(' ') || e.staffemail || 'Not recorded';
+   const answers = display.list(e.answers), people = display.list(e.contacts), pics = display.list(e.photos); %>
+<dialog class="fa-dialog" id="ev-<%= e.id %>" aria-labelledby="ev-<%= e.id %>-h">
+  <div class="fa-head">
+    <h2 id="ev-<%= e.id %>-h"><%= display.text(eventTypeLabel(e.type), 'Field event') %> — <%= display.date(e.date) %></h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <% if (pics.length) { %>
+    <% if (typeof canReviewField !== 'undefined' && canReviewField) { %>
+      <div class="fa-photos"><% pics.forEach(ph => { %><img src="/admin/contacts/<%= contactId %>/events/<%= e.id %>/photos/<%= ph.key %>" alt="Photo from this field event" loading="lazy"><% }) %></div>
+    <% } %>
+  <% } %>
+  <dl class="dl-grid">
+    <dt>Review</dt><dd><%= e.status === 'approved' ? 'Approved' : e.status === 'rejected' ? 'Rejected' : e.status === 'conflict' ? 'Conflict' : 'Pending review' %></dd>
+    <dt>Recorded by</dt><dd><%= who %></dd>
+    <dt>Received</dt><dd><%= e.fieldentryreceivedat ? display.dateTime(e.fieldentryreceivedat) : 'Not recorded' %></dd>
+    <dt>Date</dt><dd><%= display.date(e.date, 'Not recorded') %></dd>
+    <dt>Place</dt><dd><%= display.text(e.place, 'Not recorded') %></dd>
+    <dt>GPS</dt><dd><%= e.fieldentrylatitude == null || e.fieldentrylongitude == null ? 'Not recorded' : e.fieldentrylatitude + ', ' + e.fieldentrylongitude %></dd>
+    <dt>People</dt><dd><%= people.length ? people.map(c => [c.beneficiaryfirstname, c.beneficiarylastname].filter(Boolean).join(' ')).join(', ') : 'None linked' %></dd>
+    <dt>Notes</dt><dd><%= display.text(e.fieldentrynotes, 'None') %></dd>
+    <dt>Photos</dt><dd><%= pics.length || 'None' %></dd>
+    <% if (pics.length || e.fieldentryphotoconsent) { %>
+    <dt>Photo consent</dt><dd><%= e.fieldentryphotoconsent ? 'Yes' : 'No' %><%= e.fieldentryphotoconsentsignature ? ' — ' + e.fieldentryphotoconsentsignature : '' %></dd>
+    <% } %>
+    <dt>Story consent</dt><dd><%= e.fieldentrystoryconsent ? 'Yes' : 'No' %></dd>
+    <dt>Child shown</dt><dd><%= e.fieldentryincludeschild == null ? 'Not recorded' : e.fieldentryincludeschild ? 'Yes' : 'No' %></dd>
+    <dt>Guardian consent</dt><dd><%= e.fieldentryguardianconsent ? 'Yes' : 'No' %></dd>
+    <% if (e.fieldentryspendamount != null) { %><dt>Amount spent</dt><dd><%= display.money(e.fieldentryspendamount, 'USD', '—', 2) %></dd><% } %>
+  </dl>
+  <% if (answers.length) { %>
+    <h3 class="section-title">Checklist</h3>
+    <ul class="fa-answers"><% answers.forEach(a => { %><li><span><%= a.checklistitemprompt %></span><b><%= a.checklistanswer === 'yes' ? 'Yes' : a.checklistanswer === 'no' ? 'No' : 'Not checked' %></b></li><% }) %></ul>
+  <% } %>
+  <div class="fa-actions"><form method="dialog"><button class="btn" type="submit">Close</button></form></div>
+</dialog>

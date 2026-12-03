@@ -23,13 +23,17 @@ test('inquiry board shows one column per stage with name and type only', async (
   assert.doesNotMatch(html, /class="stats/);
 });
 
-test('history describes restoring the previous value without a publication claim', async () => {
-  const html = await render('site-history', {
-    saved: false, error: '', dbReady: true, page: 0, hasMore: false, token: 'token',
-    entries: [{ revisionid: 1, textkey: 'home.heading', changedat: '2026-01-01', actoremail: 'editor@example.org', previousvalue: 'Old', textvalue: 'New' }],
-  });
-  assert.match(html, /Replace current website text with previous text/);
-  assert.match(html, /action="\/site-history\/1\/restore"/);
-  assert.match(html, /onsubmit="return confirm\('Replace current website text with previous text\?'\)"/);
-  assert.doesNotMatch(html, /Restoring publishes the previous text immediately/);
+test('version history lists versions, previews the chosen one and only restores an older version', async () => {
+  const versions = [
+    { id: '9', label: 'December 3, 10:10 AM', month: 'December 2026', actor: 'editor@example.org', keys: ['about.projects'] },
+    { id: '4', label: 'December 2, 9:02 AM', month: 'December 2026', actor: 'editor@example.org', keys: ['impact.heading'] },
+  ];
+  const base = { title: 'Version history', versions, error: '', restored: false, token: 'token', pages: [{ path: '/impact', label: 'Impact' }], page: { path: '/impact', label: 'Impact' } };
+  const current = await render('site-history', { ...base, chosen: versions[0], isCurrent: true, frameSrc: '/?history=9' });
+  assert.match(current, /Current version/);
+  assert.match(current, /<button class="btn solid block" type="submit" disabled>Restore this version<\/button>/);
+  const older = await render('site-history', { ...base, chosen: versions[1], isCurrent: false, frameSrc: '/impact?history=4' });
+  assert.match(older, /action="\/site-history\/4\/restore"/);
+  assert.match(older, /src="\/impact\?history=4"/);
+  assert.doesNotMatch(older, /type="submit" disabled>Restore/);
 });
