@@ -83,6 +83,8 @@ test('sign-up waits for approval, never touches existing accounts, and passwords
 
     // Approval needs a real role, then sign-in works with that role.
     await assert.rejects(() => accounts.approve(db, made.staffId, 'root', req));
+    // Email being set up must not block approval: the admin's approval is the only gate.
+    process.env.SES_FROM_EMAIL = 'noreply@srca.test';
     await accounts.approve(db, made.staffId, 'editor', req);
     const ok = await login.passwordSignIn('sam@example.test', 'blue-tractor-paddle-9', null, db);
     assert.equal(ok.ok, true);
@@ -111,6 +113,7 @@ test('sign-up waits for approval, never touches existing accounts, and passwords
     // A Google-only account has no password to change.
     assert.ok((await accounts.changePassword(db, { ...req, session: { user: { staffId: g.staffid } } }, g.staffid, 'x', 'green-lantern-orbit-42', 'green-lantern-orbit-42'))[0].includes('Google'));
   } finally {
+    delete process.env.SES_FROM_EMAIL;
     await db.destroy();
     await admin.raw(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
     await admin.destroy();

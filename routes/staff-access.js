@@ -83,7 +83,7 @@ router.get('/', async (req, res) => {
     });
   }
   res.render('admin/staff', {
-    title: 'Staff access', active: 'staff', forbidden: false, accounts, emailSetUp: require('../lib/email-confirm').enabled(), notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, filter, page, pages, total,
+    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, filter, page, pages, total,
   });
 });
 
