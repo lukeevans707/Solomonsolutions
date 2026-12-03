@@ -50,6 +50,8 @@ router.use('/staff', require('./staff-access'));
 router.use('/audit', require('./audit'));
 router.use('/field-conflicts', require('./field-conflicts'));
 router.use('/donor-corrections', require('./donor-corrections'));
+// Admins manage the weekly newsletter; the mounted route checks that role.
+router.use('/newsletter', require('./newsletter'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.

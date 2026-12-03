@@ -1,0 +1,60 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+
+<div class="ahead">
+  <div><h1>Newsletter</h1></div>
+</div>
+
+<%- include('_flash') %>
+
+<p style="margin:0 0 16px;max-width:65ch">The newsletter goes out by email every Monday at <%= schedule.hour %> AM Utah time to people who ticked the newsletter box on the Get involved form and to donors opted in to email. It lists SRCA's latest published stories. Every copy has the reader's own unsubscribe link.</p>
+
+<% if (!emailOn) { %>
+  <div class="devnote" role="note"><span><b>Email is off.</b> Nothing is sent until <code>SES_FROM_EMAIL</code> is set on the server.</span></div>
+<% } else { %>
+  <div class="devnote" role="note"><span><b>AWS sandbox.</b> Until SES production access is approved, only verified addresses receive email. Others are skipped and logged.</span></div>
+<% } %>
+
+<% if (status) { %>
+  <h2>This week (week of <%= status.week %>)</h2>
+  <p><b><%= display.number(status.recipientCount) %></b> <%= status.recipientCount === 1 ? 'subscriber' : 'subscribers' %>.</p>
+  <% if (status.stories.length) { %>
+    <p>Stories in this issue:</p>
+    <ul><% status.stories.forEach(s => { %><li><a href="/stories/<%= s.storyid %>"><%= s.title %></a></li><% }) %></ul>
+  <% } else { %>
+    <div class="empty"><strong>No published stories yet</strong>The issue will link to the Stories page until a story is published.</div>
+  <% } %>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0">
+    <form method="post" action="/admin/newsletter/test">
+      <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+      <button class="btn" type="submit" <%= emailOn ? '' : 'disabled' %>>Send a test to me (<%= myEmail %>)</button>
+    </form>
+    <form method="post" action="/admin/newsletter/send" onsubmit="return confirm('Send this week\'s newsletter to every subscriber now? Monday\'s automatic send will then be skipped.')">
+      <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+      <button class="btn solid" type="submit" <%= emailOn ? '' : 'disabled' %>>Send this week's issue now</button>
+    </form>
+  </div>
+
+  <h2>Sent issues</h2>
+  <% if (!status.issues.length) { %>
+    <div class="empty"><strong>No issues sent yet</strong>Each week's issue appears here once it has gone out.</div>
+  <% } else { %>
+    <div class="tablebox"><table class="crm-table">
+      <thead><tr><th>Week of</th><th>How</th><th>Sent</th><th>Stories</th><th>Finished</th></tr></thead>
+      <tbody>
+        <% status.issues.forEach(i => { %>
+          <tr>
+            <td><%= display.date(i.issueweek) %></td>
+            <td><%= i.issuetrigger === 'manual' ? 'Sent by an admin' : 'Monday schedule' %></td>
+            <td><%= i.issuesent == null ? 'Sending…' : `${display.number(i.issuesent)} of ${display.number(i.issuerecipients)}` %></td>
+            <td><%= display.number(i.issuestories) %></td>
+            <td><%= i.issuefinishedat ? display.dateTime(i.issuefinishedat) : 'Not finished' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+  <% } %>
+<% } %>
+
+<%- include('../partials/admin-footer') %>

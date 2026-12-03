@@ -8,7 +8,7 @@
   <% if (duplicate) { %>
     <p>We already received this exact message. There is no need to send it again.</p>
   <% } else { %>
-    <p>We have received your message.</p>
+    <p>We have received your message.<% if (typeof emailOn !== 'undefined' && emailOn) { %> We've also emailed a confirmation to the address you gave.<% } %></p>
   <% } %>
   <a class="btn" href="/">Back to home</a>
 </section>

@@ -68,6 +68,8 @@ After the update, the ALB listens on 443 and the app redirects HTTP to HTTPS (`F
 
 New AWS accounts start in the **SES sandbox**, which can send only to verified addresses. Request production access in the SES console before go-live.
 
+The class deployment can't add records to the course's is404 DNS, so it sends from a single verified address instead: `SesFromEmail` is `Solomon Rise & Care <srcaadmin@gmail.com>` and `EnableSes` stays `false`. (A domain identity for `solomonrise.2-03.is404.net` was created by hand and is still pending its DKIM records, so don't set `EnableSes` to `true` for that domain without deleting it first, or the stack update fails.) Every admin who should get alerts must also be a verified SES address while the account is in the sandbox.
+
 ## Environment variables the app gets
 
 | Variable | Value |
@@ -81,6 +83,8 @@ New AWS accounts start in the **SES sandbox**, which can send only to verified a
 | `AWS_REGION` | `ap-southeast-2` |
 | `FORCE_HTTPS` | `true` once the certificate is attached |
 | `MAIL_FROM_DOMAIN` | SRCA's domain (when set) |
+| `SES_FROM_EMAIL` | Sender for staff inquiry alerts, from the `SesFromEmail` parameter. Blank means no email is sent. |
+| `APP_BASE_URL` | `https://` + `DomainName`, used for links in alert emails |
 
 The impact map reads the DB secret through Secrets Manager using the instance role. The ERD tables and coordinate columns must exist before it can query them; see the [project README](../README.md). Other database integrations are not connected yet.
 

@@ -57,7 +57,7 @@ All AWS resources are defined in one CloudFormation template, [`infra/srca-stack
 | AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
 | Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
 | Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |
-| Email | Amazon SES (`lib/notify.js`) | **Not turned on.** No email is sent until `SES_FROM_EMAIL` is set and SES is enabled. |
+| Email | Amazon SES (`lib/notify.js`, `lib/outreach.js`) | **On.** From `srcaadmin@gmail.com`: admins are emailed about each new inquiry and again if it is still New after 7 days; the visitor gets a confirmation; a weekly newsletter goes out Mondays 9 AM Utah time (admin page `/admin/newsletter`, unsubscribe link in each issue). The account is in the SES sandbox, so only verified addresses receive mail. |
 | Monitoring | CloudWatch logs (14 days), enhanced health, two RDS alarms (CPU, storage) | Alerts go to the `AlertEmail` stack parameter. |
 
 ---
@@ -110,7 +110,7 @@ Manual fallback: `git archive -o srca-app.zip HEAD`, then **Elastic Beanstalk > 
   - **`srca-0203/app`**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET` (generated), `ANTHROPIC_API_KEY`, `ADMIN_EMAILS` (optional), `TURNSTILE_SECRET_KEY` (unused).
 - To change a key: **Secrets Manager > `srca-0203/app` > Retrieve secret value > Edit**, then restart the Beanstalk environment.
 - The app servers' IAM role can read only these two secrets, use only the uploads bucket, and send email through SES (least privilege).
-- Other environment properties set by the template: `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_SECRET_ARN`, `APP_SECRET_ARN`, `S3_BUCKET`, `AWS_REGION`, `FORCE_HTTPS`, `MAIL_FROM_DOMAIN`.
+- Other environment properties set by the template: `NODE_ENV`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_SECRET_ARN`, `APP_SECRET_ARN`, `S3_BUCKET`, `AWS_REGION`, `FORCE_HTTPS`, `MAIL_FROM_DOMAIN`, `SES_FROM_EMAIL`, `APP_BASE_URL`.
 
 ---
 
@@ -169,12 +169,12 @@ From the README's requirements table and the code's `TODO(database)` / `TODO(aut
 
 | Area | Status |
 |---|---|
-| Email (SES) | **Not enabled.** Inquiry notifications and AI reply drafts work, but replies are copied and sent by hand. To turn on: set `EnableSes` to `true` with SRCA's domain, add the DKIM records, request SES production access, set `SES_FROM_EMAIL`. |
+| Email (SES) | **Staff alerts on, in the SES sandbox.** New-inquiry alerts go to admins from `srcaadmin@gmail.com`; each recipient must be a verified SES address. Approved replies to visitors are still copied and sent by hand. For real use: verify SRCA's own domain (add the DKIM records), request SES production access, and point `SesFromEmail` at an address on that domain. |
 | Role permissions | Built; each role still needs checking with a real account. |
 | Field app on real phones | Offline save, sync, photo upload with consent and GPS were tested in a desktop browser at phone width; they need a test on a signed-in Android phone in the field. |
 | Field record review | Ordinary synced events are auto-approved; stale edits and candidate duplicates are preserved for admin review at `/admin/field-conflicts`. Verify sync and review on a signed-in phone before operational use. |
 | Story version history | Drafts and publishing work; full version history needs checking. |
-| Staff notifications and overdue flags | Overdue flag (2 days) built; notifications wait on SES. |
+| Staff notifications and overdue flags | Overdue flag, new-inquiry emails and a one-time 7-day reminder to admins are built and on. |
 | Accessibility | All public pages scored 100 on Lighthouse; signed-in staff and field pages still need an audit. |
 | Online donations | Not built. The gift picker says online payments are unavailable. |
 | Privacy promise | The privacy page proposes a 30-day reply to privacy requests. **Decision needed:** SRCA must confirm it can meet that. |

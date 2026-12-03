@@ -11,6 +11,7 @@ const { consumeCaptcha } = require('../lib/captcha');
 const inquiries = require('../lib/inquiries');
 const triage = require('../lib/triage');
 const notify = require('../lib/notify');
+const outreach = require('../lib/outreach');
 const { loadMap } = require('../lib/impact-map');
 
 const router = express.Router();
@@ -264,14 +265,53 @@ router.post('/get-involved', inquiryLimit, async (req, res) => {
     if (result === 'saved' && saved.id) triage.triageInBackground(getDb, saved.id);
     // Staff are emailed about a new message (never a duplicate); see lib/notify.js.
     if (result === 'saved' && saved.id) notify.notifyInBackground(getDb, saved.id);
+    // The visitor gets a confirmation at the address they gave (lib/outreach.js).
+    if (result === 'saved' && saved.id) outreach.confirmInBackground(getDb, saved.id);
     return res.render('public/inquiry-thanks', {
       title: 'Thank you', active: 'inquire', name: values.name, duplicate: result === 'duplicate',
+      emailOn: Boolean(process.env.SES_FROM_EMAIL),
     });
   } catch (err) {
     console.error('Saving an inquiry failed.');
     return res.status(503).render('public/get-involved', formLocals(values, [
       "Sorry, your message couldn't be sent just now. Please try again in a few minutes.",
     ]));
+  }
+});
+
+// Newsletter unsubscribe. The link in each issue carries the address and a
+// token only our server can make (lib/outreach.js), so nobody can unsubscribe
+// someone else. GET only shows a button: mail scanners that open links must
+// not unsubscribe people by accident.
+function unsubscribeParams(src) {
+  const e = typeof src.e === 'string' ? src.e.trim().slice(0, 254) : '';
+  const t = typeof src.t === 'string' ? src.t.trim().slice(0, 64) : '';
+  return { e, t, valid: outreach.validUnsubscribe(e, t) };
+}
+
+router.get('/newsletter/unsubscribe', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { e, t, valid } = unsubscribeParams(req.query);
+  res.status(valid ? 200 : 400).render('public/unsubscribe', {
+    title: 'Unsubscribe', active: null, email: e, token: t, valid, done: false, failed: false,
+  });
+});
+
+const unsubscribeLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+
+router.post('/newsletter/unsubscribe', unsubscribeLimit, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const { e, t, valid } = unsubscribeParams(req.body || {});
+  const locals = { title: 'Unsubscribe', active: null, email: e, token: t, valid, done: false, failed: false };
+  if (!valid) return res.status(400).render('public/unsubscribe', locals);
+  try {
+    const dbp = getDb();
+    if (!dbp) throw new Error('Database unavailable');
+    await outreach.unsubscribe(await dbp, e);
+    return res.render('public/unsubscribe', { ...locals, done: true });
+  } catch (err) {
+    console.error('Newsletter unsubscribe failed:', err.message);
+    return res.status(503).render('public/unsubscribe', { ...locals, failed: true });
   }
 });
 

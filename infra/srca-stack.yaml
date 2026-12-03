@@ -37,6 +37,15 @@ Parameters:
     AllowedValues: ['true', 'false']
     Description: Create the SES email identity for DomainName. Leave false until email sending is built.
 
+  SesFromEmail:
+    Type: String
+    Default: ''
+    Description: >-
+      Address the app sends staff notifications from (sets SES_FROM_EMAIL). It
+      must be a verified SES identity: an address on DomainName once its DKIM
+      records are in place, or a single verified address. Leave blank to keep
+      email off.
+
   AlertEmail:
     Type: String
     Default: ''
@@ -66,6 +75,7 @@ Conditions:
   HasCert: !Not [!Equals [!Ref CertificateArn, '']]
   HasDomain: !Not [!Equals [!Ref DomainName, '']]
   UseSes: !And [!Condition HasDomain, !Equals [!Ref EnableSes, 'true']]
+  SendMail: !Not [!Equals [!Ref SesFromEmail, '']]
   HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
 
 Resources:
@@ -455,6 +465,14 @@ Resources:
         - !If
           - UseSes
           - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: MAIL_FROM_DOMAIN, Value: !Ref DomainName }
+          - !Ref AWS::NoValue
+        - !If
+          - SendMail
+          - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: SES_FROM_EMAIL, Value: !Ref SesFromEmail }
+          - !Ref AWS::NoValue
+        - !If
+          - HasDomain
+          - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: APP_BASE_URL, Value: !Sub 'https://${DomainName}' }
           - !Ref AWS::NoValue
 
   # =========================================================================
