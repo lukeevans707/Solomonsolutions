@@ -641,3 +641,4 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .fa-answers { list-style: none; padding: 0; margin: 0 0 16px; }
 .fa-answers li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .fa-actions { position: sticky; bottom: -24px; display: flex; justify-content: flex-end; gap: 10px; padding: 16px 0 0; background: #fff; }
+.fa-dialog .errors { margin-bottom: 14px; }
