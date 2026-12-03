@@ -60,8 +60,9 @@ router.get('/site', (req, res) => {
   return res.render('admin/site', { title: 'Website', active: 'website', src: `${page}?edit=1` });
 });
 router.use('/donor-corrections', require('./donor-corrections'));
-// Admins manage the weekly newsletter; the mounted route checks that role.
-router.use('/newsletter', require('./newsletter'));
+// Site Editor > Businesses (admin and editor) and Admin > Business reports.
+router.use('/businesses', require('./businesses').admin);
+router.use('/business-reports', require('./business-reports'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.

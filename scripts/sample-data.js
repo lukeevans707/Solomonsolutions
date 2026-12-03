@@ -30,7 +30,8 @@ async function counts(conn) {
     (select coalesce(sum(donationamount), 0) from donation where donationnote = 'Sample data')       as donations_total_usd,
     (select count(*) from budget    where (budgetfiscalyear, budgettotalamount) in ((2025, 52000.00), (2026, 85000.00))) as budgets,
     (select count(*) from inquiry   where inquiryemail like '%@sample.srca.test')                    as inquiries,
-    (select count(*) from blogpost  where blogpostpicturepath like '%#sample')                       as stories`;
+    (select count(*) from blogpost  where blogpostpicturepath like '%#sample')                       as stories,
+    (select count(*) from businesslaborday where clientid::text like '5a3e0000-0000-4000-8000-2%')    as business_days`;
   return (await conn.query(q)).rows[0];
 }
 

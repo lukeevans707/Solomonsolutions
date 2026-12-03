@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+<a class="back-link" href="/field/businesses/<%= business.id %>">‹ <%= business.name %></a>
+<h1>Monthly revenue</h1>
+<div class="month-grid">
+  <% months.forEach(m => { %><a class="btn block" href="/field/businesses/<%= business.id %>/months/<%= m.key %>"><%= m.label %></a><% }) %>
+</div>
+<%- include('partials/bottom') %>

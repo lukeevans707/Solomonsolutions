@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+<a class="back-link" href="/field/businesses">‹ Businesses</a>
+<h1><%= business.name %></h1>
+<% if (saved) { %><div class="saved" role="status" tabindex="-1"><svg width="20" height="20" aria-hidden="true"><use href="#ok"/></svg><span>Labor day sent for review.</span></div><% } %>
+<div class="biz-actions">
+  <a class="btn solid block" href="/field/businesses/<%= business.id %>/days/new">Record labor day</a>
+  <a class="btn block" href="/field/businesses/<%= business.id %>/months">View monthly revenue</a>
+</div>
+<section aria-labelledby="days-h" class="listbox">
+  <h2 id="days-h" class="listhead">Labor days</h2>
+  <% if (!days.length) { %><div class="empty"><strong>No labor days yet</strong></div><% } %>
+  <% days.forEach(d => { %>
+    <div class="row day-row">
+      <span>
+        <strong><%= display.date(d.workDate) %></strong>
+        <span class="hint"><%= d.employees %> employee<%= d.employees === 1 ? '' : 's' %> · <%= Number(d.hours) %> hours · <%= money(d.revenue) %> revenue<%= Number(d.expenses) ? ' · ' + money(d.expenses) + ' expenses' : '' %></span>
+      </span>
+      <% if (d.status === 'approved') { %><span class="chip ok">Approved</span><% } else if (d.status === 'rejected') { %><span class="chip no">Rejected</span><% } else { %><span class="chip rev">In review</span><% } %>
+    </div>
+  <% }) %>
+</section>
+<%- include('partials/bottom') %>

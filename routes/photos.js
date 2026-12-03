@@ -36,8 +36,12 @@ async function database() {
 }
 function validId(id) { return typeof id === 'string' && UUID_RE.test(id); }
 
-// Multipart data is bounded before parsing; only the expected named fields are accepted.
-function multipart(req) {
+// Multipart data is bounded before parsing; only the expected named fields are
+// accepted. `names` lists them (letters only); `fileField` is kept as a Buffer.
+const PHOTO_FIELDS = ['csrfToken', 'picker', 'image', 'people', 'consent', 'consentBy'];
+function multipart(req, names = PHOTO_FIELDS, fileField = 'image') {
+  if (!names.every((n) => /^[A-Za-z]+$/.test(n))) throw new Error('multipart: field names must be letters only');
+  const namePattern = new RegExp(`(?:^|\\r\\n)content-disposition:\\s*form-data;\\s*name="(${names.join('|')})"(?:;[^\\r\\n]*)?\\r?$`, 'im');
   const match = /^multipart\/form-data;\s*boundary=(?:"([^"\r\n]+)"|([^;\s]+))$/i.exec(req.get('content-type') || '');
   if (!match || !Buffer.isBuffer(req.body)) return null;
   const boundary = match[1] || match[2];
@@ -51,11 +55,11 @@ function multipart(req) {
     const headerEnd = req.body.indexOf('\r\n\r\n', pos);
     if (headerEnd < 0 || headerEnd - pos > 2048) return null;
     const header = req.body.subarray(pos, headerEnd).toString('utf8');
-    const name = /(?:^|\r\n)content-disposition:\s*form-data;\s*name="(csrfToken|picker|image|people|consent|consentBy)"(?:;[^\r\n]*)?\r?$/im.exec(header);
+    const name = namePattern.exec(header);
     const end = req.body.indexOf(separator, headerEnd + 4);
     if (!name || end < 0 || Object.hasOwn(fields, name[1])) return null;
     const value = req.body.subarray(headerEnd + 4, end);
-    fields[name[1]] = name[1] === 'image' ? value : value.toString('utf8');
+    fields[name[1]] = name[1] === fileField ? value : value.toString('utf8');
     pos = end + separator.length;
   }
   if (req.body.subarray(pos, pos + 2).toString() !== '--') return null;
