@@ -49,11 +49,11 @@ test('status posts enforce permission and token, report failures, and close only
     method: 'POST', redirect: 'manual', headers: { Accept: 'application/json', ...(options.headers || {}) },
     body: new URLSearchParams({ token: options.token || 'secret', status }),
   });
-  assert.equal((await post('replied', { token: 'wrong' })).status, 403);
-  assert.equal((await post('replied', { headers: { 'x-role': 'viewer' } })).status, 403);
+  assert.equal((await post('contacted', { token: 'wrong' })).status, 403);
+  assert.equal((await post('contacted', { headers: { 'x-role': 'viewer' } })).status, 403);
   assert.equal((await post('wrong')).status, 400);
   assert.equal(setStatus.mock.callCount(), 0);
-  assert.deepEqual(await (await post('replied')).json(), { status: 'replied' });
+  assert.deepEqual(await (await post('contacted')).json(), { status: 'contacted' });
   assert.deepEqual(await (await post('new')).json(), { status: 'new' });
   saved = false;
   assert.equal((await post('closed')).status, 404);
@@ -81,10 +81,10 @@ test('status posts enforce permission and token, report failures, and close only
 });
 
 test('status enhancement updates actions and only navigates after a successful close', async () => {
-  const buttons = ['new', 'replied', 'closed'].map((value) => ({ value, hidden: value === 'new', disabled: false }));
+  const buttons = ['new', 'contacted', 'in_conversation', 'partner_donor', 'closed'].map((value) => ({ value, hidden: value === 'new', disabled: false, dataset: { label: { new: 'New', contacted: 'Contacted', in_conversation: 'In conversation', partner_donor: 'Partner/Donor', closed: 'Closed' }[value] } }));
   const status = { textContent: 'New' };
   const message = { textContent: '' };
-  let handler, result = { ok: true, status: 'replied' }, destination;
+  let handler, result = { ok: true, status: 'contacted' }, destination;
   const form = { action: '/admin/inquiries/1/status', querySelectorAll: () => buttons, addEventListener: (_, fn) => { handler = fn; } };
   const document = { getElementById: (id) => ({ 'inquiry-status-form': form, 'inquiry-status': status, 'inquiry-status-message': message })[id] };
   class FormData { constructor() { return new URLSearchParams({ token: 'secret' }); } }
@@ -94,14 +94,14 @@ test('status enhancement updates actions and only navigates after a successful c
   });
   const submit = (button) => handler({ submitter: button, preventDefault() {} });
   await submit(buttons[1]);
-  assert.equal(status.textContent, 'Replied');
+  assert.equal(status.textContent, 'Contacted');
   assert.equal(buttons[1].hidden, true);
   assert.equal(buttons[0].hidden, false);
   result = { ok: false, error: 'Save failed' };
   await submit(buttons[2]);
   assert.equal(message.textContent, 'Save failed');
   assert.equal(destination, undefined);
-  assert.equal(status.textContent, 'Replied');
+  assert.equal(status.textContent, 'Contacted');
   result = { ok: true, status: 'new' };
   await submit(buttons[0]);
   assert.equal(status.textContent, 'New');

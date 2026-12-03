@@ -10,7 +10,8 @@ const render = (name, locals) => ejs.renderFile(path.join(__dirname, '../views/a
 test('inquiry filter remains usable for earlier suggestions when AI is off', async () => {
   const locals = {
     stats: { new: 0, overdue: 0, oldest: null, week: 0 },
-    counts: { new: 0, replied: 0, closed: 0, all: 0 },
+    counts: { new: 0, contacted: 0, in_conversation: 0, partner_donor: 0, closed: 0, all: 0 },
+    statuses: require('../lib/inquiries').STATUSES,
     filters: { view: 'new', q: '', interest: '', triage: 'spam', age: '', sort: '' },
     interests: {}, overdueDays: 7, inquiries: [], dbReady: true,
     pager: { total: 0, pages: 1 }, qs: () => '',

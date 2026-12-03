@@ -24,9 +24,12 @@
         window.location.assign('/admin/inquiries');
         return;
       }
-      if (result.status !== 'new' && result.status !== 'replied') throw new Error('Status could not be confirmed. Reload this page.');
+      // Each button carries its status's label (data-label), so this works for
+      // every pipeline status without a hard-coded list here.
+      const shown = buttons.find((item) => item.value === result.status);
+      if (!shown) throw new Error('Status could not be confirmed. Reload this page.');
       if (overdue) overdue.hidden = result.status !== 'new';
-      status.textContent = result.status === 'new' ? 'New' : 'Replied';
+      status.textContent = (shown.dataset && shown.dataset.label) || result.status;
       buttons.forEach((item) => { item.hidden = item.value === result.status; });
       message.textContent = 'Status saved.';
     } catch (err) {
