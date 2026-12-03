@@ -233,7 +233,18 @@ CREATE TABLE StaffAccount (
     IsActive BOOLEAN NOT NULL DEFAULT TRUE,      -- Retire access without deleting the record.
     LastLoginAt TIMESTAMPTZ,
     CreatedAt TIMESTAMPTZ DEFAULT now(),
-    RemovedAt TIMESTAMPTZ
+    RemovedAt TIMESTAMPTZ,
+    -- Added by migration 028 (password sign-in for reviewer accounts).
+    PasswordHash TEXT,
+    PasswordSetAt TIMESTAMPTZ,
+    FailedLogins INTEGER NOT NULL DEFAULT 0,
+    LockedUntil TIMESTAMPTZ,
+    -- Added by migration 029 (sign-ups wait here until an admin approves them).
+    PendingApproval BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Added by migration 030 (email confirmation for sign-ups).
+    EmailConfirmedAt TIMESTAMPTZ,
+    ConfirmTokenHash TEXT,
+    ConfirmTokenExpiresAt TIMESTAMPTZ
 );
 -- Case-insensitive, so Jane@x.org and jane@x.org can't be two accounts.
 CREATE UNIQUE INDEX staffaccount_loginemail_uq ON StaffAccount (lower(LoginEmail));

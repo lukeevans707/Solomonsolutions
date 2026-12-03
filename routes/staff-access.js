@@ -8,6 +8,7 @@ const express = require('express');
 const { getDb } = require('../lib/db');
 const access = require('../lib/staff-access');
 const audit = require('../lib/audit');
+const accounts = require('../lib/password-accounts');
 
 const router = express.Router();
 
@@ -81,7 +82,7 @@ router.get('/', async (req, res) => {
     });
   }
   res.render('admin/staff', {
-    title: 'Staff access', active: 'staff', forbidden: false, accounts, notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, page, pages, total,
+    title: 'Staff access', active: 'staff', forbidden: false, accounts, emailSetUp: require('../lib/email-confirm').enabled(), notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, page, pages, total,
   });
 });
 
@@ -129,6 +130,21 @@ router.post('/:id/role', async (req, res) => {
     const message = err instanceof access.AccessError ? err.message : 'Could not save. Please try again.';
     if (wantsJson) return res.status(err instanceof access.AccessError ? 400 : 500).json({ error: message });
     notice(req, 'error', message);
+  }
+  res.redirect(listUrl(req.query));
+});
+
+// Approve a sign-up that is waiting (lib/password-accounts.js) and give it a role.
+router.post('/:id/approve', async (req, res) => {
+  try {
+    const conn = await db();
+    if (!conn) throw new access.AccessError('No database is connected.');
+    await accounts.approve(conn, targetId(req), String(req.body.role || ''), req);
+    notice(req, 'ok', 'Account approved. They can sign in now.');
+  } catch (err) {
+    auditRefusal(req, err);
+    if (!(err instanceof access.AccessError)) console.error('Staff access: approve failed:', err.message);
+    notice(req, 'error', err instanceof access.AccessError ? err.message : 'Could not approve. Please try again.');
   }
   res.redirect(listUrl(req.query));
 });

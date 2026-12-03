@@ -6,22 +6,32 @@
   <div class="inner">
     <a class="mark brand" href="/" aria-label="Solomon Rise &amp; Care home"><svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg><span class="wordmark"><span class="w1">Solomon</span><span class="w2">Rise &amp; Care</span></span></a>
     <h1>Staff sign in</h1>
-    <p>Sign in with your SRCA Google account.</p>
     <% if (message) { %>
       <div class="errors" role="alert"><% if (message.code === 'no-access') { %>You don't have SRCA access. Please reach out to an admin and give them your google email<% if (message.email) { %> (<%= message.email %>)<% } %>.<% } else { %><%= message.text %><% if (message.email) { %><br><span style="color:var(--mute)">Signed in to Google as <%= message.email %>.</span><% } %><% } %></div>
     <% } %>
+    <% if (passwordEnabled) { %>
+      <form method="post" action="/auth/password" class="form" style="display:grid;gap:12px">
+        <input type="hidden" name="next" value="<%= next %>">
+        <div class="field"><label for="pw-user">Username (your email)</label><input id="pw-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required></div>
+        <div class="field"><label for="pw-pass">Password</label><input id="pw-pass" name="password" type="password" autocomplete="current-password" maxlength="200" required></div>
+        <label class="check"><input type="checkbox" name="remember" value="1"><span>Keep me signed in for 30 days<br><small style="color:var(--mute)">Leave this off on a shared computer.</small></span></label>
+        <button type="submit" class="btn solid">Sign in</button>
+      </form>
+      <% if (signupEnabled) { %><p style="font-size:14px;margin:10px 0">New here? <a href="/staff/register">Create an account</a>. An SRCA admin approves new accounts before they can sign in.</p><% } %>
+    <% } %>
     <% if (configured) { %>
+      <% if (passwordEnabled) { %><p style="font-size:14px;margin:14px 0 6px;color:var(--mute)">Or sign in with Google</p><% } else { %><p>Sign in with your SRCA Google account.</p><% } %>
       <%# A form (not a link) so the checkbox works without JavaScript: the browser adds remember=1 to the address when it's ticked. %>
       <form method="get" action="/auth/google" style="display:grid;gap:12px">
         <input type="hidden" name="app" value="staff">
         <input type="hidden" name="next" value="<%= next %>">
-        <label class="check"><input type="checkbox" name="remember" value="1"><span>Keep me signed in for 30 days<br><small style="color:var(--mute)">Leave this off on a shared computer.</small></span></label>
+        <% if (!passwordEnabled) { %><label class="check"><input type="checkbox" name="remember" value="1"><span>Keep me signed in for 30 days<br><small style="color:var(--mute)">Leave this off on a shared computer.</small></span></label><% } %>
         <button type="submit" class="btn google-btn">
           <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>
           Sign in with Google
         </button>
       </form>
-    <% } else { %>
+    <% } else if (!passwordEnabled) { %>
       <div class="devnote" role="note" style="margin:0"><span><b>Setup needed:</b> Google sign-in keys aren't configured on this server (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).</span></div>
     <% } %>
     <p style="font-size:14px">Only SRCA staff with an account can sign in.</p>

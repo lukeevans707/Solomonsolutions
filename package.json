@@ -9,6 +9,7 @@
     "dev": "node --env-file-if-exists=.env --watch server.js",
     "db:migrate": "node db/migrate.js",
     "staff:add": "node --env-file-if-exists=.env scripts/add-staff.js",
+    "staff:password": "node --env-file-if-exists=.env scripts/set-password.js",
     "sample:load": "node --env-file-if-exists=.env scripts/sample-data.js load",
     "sample:remove": "node --env-file-if-exists=.env scripts/sample-data.js remove",
     "build:beneficiary-date-picker": "node scripts/build-beneficiary-date-picker.js"
