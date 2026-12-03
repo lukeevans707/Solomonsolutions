@@ -80,8 +80,22 @@ const pillars = [
   },
 ];
 
-// Founders and board: names, roles and photos not provided yet.
-const leaders = [];
+// Founders, from SRCA's own "Our Founders" bio (SRCA Founders Bio.docx).
+// Corey and Janis Lindley founded SRCA together and still fund it. Only
+// facts in that bio go here. No photo of them was provided, so the page
+// shows initials instead of guessing which staff photo is which person.
+const leaders = [
+  {
+    name: 'Corey Lindley',
+    role: 'Co-founder',
+    bio: 'Corey built his career growing wellness businesses, as CFO of Nu Skin Enterprises and as CFO and then CEO of doTERRA International.',
+  },
+  {
+    name: 'Janis Lindley',
+    role: 'Co-founder',
+    bio: 'Janis founded and supports several charities, including Bridle Up Hope Mapleton, an equine therapy nonprofit for girls and women.',
+  },
+];
 
 // Success stories are published from the staff Blog (Edit) page.
 const stories = [];

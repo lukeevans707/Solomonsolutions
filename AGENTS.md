@@ -51,6 +51,7 @@ npm run dev      # http://localhost:3000, restarts on file changes
 
 - **Hard-coded content uses only real SRCA facts.** Text and figures written into code or templates (not the database) come only from:
   - the kickoff deck (`Solomon Rise & Care - BYU IS Students.pdf`)
+  - SRCA's founders bio (`SRCA Founders Bio.docx`), for the founders section
   - the contact details in the design
   - the INTEX brief
 

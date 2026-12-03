@@ -59,17 +59,19 @@
 
 <section class="block wrap" aria-labelledby="leaders">
   <h2 class="sec-title" id="leaders" data-site-text="about.leaders"><%= siteText('about.leaders') %></h2>
+  <p class="leaders-intro" data-site-text="about.leadersIntro"><%= siteText('about.leadersIntro') %></p>
   <% const people = display.list(leaders); %>
   <% if (people.length === 0) { %>
     <div class="empty"><strong>Leadership profiles coming soon</strong>Names and roles of SRCA's founders and board will appear here when available.</div>
   <% } else { %>
-    <div class="cards three">
+    <div class="cards">
       <% people.forEach(person => { %>
         <div class="person">
           <div class="avatar" aria-hidden="true"><%= display.initials(person.name) %></div>
           <div>
             <h3><%= display.text(person.name, 'Name not provided') %></h3>
-            <p><%= display.text(person.role, 'Role not provided') %></p>
+            <p class="role"><%= display.text(person.role, 'Role not provided') %></p>
+            <% if (person.bio) { %><p class="bio"><%= person.bio %></p><% } %>
           </div>
         </div>
       <% }) %>

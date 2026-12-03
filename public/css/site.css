@@ -195,6 +195,10 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .story h3 { font-size: 21px; line-height: 1.2; margin: 10px 0 6px; }
 .card.path { border-top: 6px solid var(--blue); }
 .person { display: flex; gap: 14px; align-items: center; padding: 18px; }
+.person:has(.bio) { align-items: flex-start; }
+.person .role { font-weight: 700; color: var(--green); }
+.person .bio { margin-top: 6px; color: var(--mute); }
+.leaders-intro { max-width: 68ch; margin-bottom: 18px; }
 .avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--mist); color: var(--navy); display: grid; place-items: center; font-weight: 700; font-size: 20px; flex: none; }
 
 /* Accountability */
