@@ -26,3 +26,9 @@ test('every role has an "i" toggle with a plain-language label, and no long role
   assert.match(view, /<details class="info-tip">[\s\S]*aria-label="What <%= roleInfo\[r\]\[0\] %> can do"/);
   assert.doesNotMatch(view, /Admin: manage beneficiaries/);
 });
+
+test('"i" bubbles are wired up by a shared script on every staff page', () => {
+  const footer = fs.readFileSync(path.join(__dirname, '..', 'views', 'partials', 'admin-footer.ejs'), 'utf8');
+  assert.match(footer, /info-tip\.js/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'js', 'info-tip.js')));
+});

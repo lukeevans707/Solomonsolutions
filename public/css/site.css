@@ -422,8 +422,6 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 #staff-add-dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .staff-add-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .staff-add-head h2 { margin: 0; }
-.staff-add-head .info-tip[open], .staff-role-choice .info-tip[open] { display: contents; }
-.staff-add-head .info-tip[open] p, .staff-role-choice .info-tip[open] p { flex-basis: 100%; }
 #staff-add-dialog .errors { margin-bottom: 14px; }
 .staff-add-form { gap: 14px; }
 .staff-add-form .check input[type=radio] { flex: 0 0 22px; margin: 0; }
@@ -436,7 +434,19 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .info-tip summary::-webkit-details-marker { display: none; }
 .info-tip summary span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--blue); border-radius: 50%; color: var(--blue); font: italic 700 15px/1 Georgia, serif; }
 .info-tip summary:focus-visible span, .info-tip[open] summary span { background: var(--blue); color: #fff; }
-.info-tip p { margin: 0 0 6px; color: var(--mute); font-size: 15px; max-width: 60ch; }
+/* The text opens as a small speech bubble over the page instead of pushing
+   the form down. Its container (.staff-add-head, .staff-role-choice) is the
+   positioning parent; public/js/info-tip.js sets --tip-x so the pointer lines
+   up with the icon, and closes the bubble on outside click or Escape. */
+.staff-add-head, .staff-role-choice { position: relative; }
+.info-tip { position: static; }
+.info-tip p { position: absolute; z-index: 20; left: 0; width: min(100%, 22rem); margin: 0; padding: 12px 14px; background: #fff; color: var(--ink); font-size: 15px; line-height: 1.45; border: 1.5px solid var(--navy); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+/* Role bubbles open upward so they never run past the bottom of the popup; the header one opens downward. */
+.staff-role-choice .info-tip p { bottom: calc(100% + 2px); }
+.staff-add-head .info-tip p { top: calc(100% + 2px); }
+.info-tip p::after { content: ""; position: absolute; left: var(--tip-x, 24px); width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); }
+.staff-role-choice .info-tip p::after { bottom: -8px; border-right: 1.5px solid var(--navy); border-bottom: 1.5px solid var(--navy); }
+.staff-add-head .info-tip p::after { top: -8px; border-left: 1.5px solid var(--navy); border-top: 1.5px solid var(--navy); }
 .staff-name, .staff-email, .staff-signin-hint { display: block; }
 .staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
 .staff-table td { padding-top: 16px; padding-bottom: 16px; }
