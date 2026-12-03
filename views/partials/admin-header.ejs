@@ -11,7 +11,7 @@
     <a class="mark-name" href="/admin">SRCA Admin<small>Staff site</small></a>
   </div>
   <%# All sections remain visible and wrap on narrow screens. %>
-  <nav class="anav" aria-label="Admin">
+  <nav class="anav" aria-label="Staff portal">
     <% navItems.forEach((item) => { %>
       <a href="<%= item.href %>" class="<%= item.on ? 'on' : '' %>" <%- item.on ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= item.label %></a>
     <% }) %>

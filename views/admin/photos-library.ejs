@@ -24,7 +24,7 @@
 <% if (!rows.length) { %><div class="empty">No photos yet.</div><% } else { %>
 <ul class="photo-grid">
 <% rows.forEach(photo => { %><li class="photo-card">
-  <a class="photo-thumb" href="/admin/photos/<%= photo.id %>"><img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || '' %>" loading="lazy"></a>
+  <a class="photo-thumb" href="/admin/photos/<%= photo.id %>"><img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo, no description yet' %>" loading="lazy"></a>
   <div><span class="chip <%= photo.usable ? 'ok' : 'rev' %>"><%= photo.usable ? 'Can be used' : photo.status === 'withdrawn' ? 'Withdrawn' : 'No consent' %></span></div>
 </li><% }) %></ul><% } %>
 <% } %>
