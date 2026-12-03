@@ -27,7 +27,6 @@ test('staff list sorts pending first, then by role, and filters by role ', { ski
       t.text('accessrole');
       t.boolean('isactive').defaultTo(true);
       t.boolean('pendingapproval').defaultTo(false);
-      t.timestamp('emailconfirmedat');
       t.timestamp('lastloginat');
       t.timestamp('removedat');
       t.text('googlesub');
