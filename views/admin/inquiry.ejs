@@ -101,7 +101,7 @@
           <form method="post" action="/admin/inquiries/<%= inquiry.id %>/status" class="form-actions" id="inquiry-status-form">
             <input type="hidden" name="token" value="<%= statusToken %>">
             <% statuses.forEach(s => { %>
-              <button class="btn <%= s.value === 'replied' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>" <%= s.value === inquiry.status ? 'hidden' : '' %>><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
+              <button class="btn <%= s.value === 'contacted' ? 'solid' : '' %>" type="submit" name="status" value="<%= s.value %>" data-label="<%= s.label %>" <%= s.value === inquiry.status ? 'hidden' : '' %>><%= s.value === 'new' ? 'Move back to New' : 'Mark as ' + s.label.toLowerCase() %></button>
             <% }) %>
           </form>
           <p id="inquiry-status-message" class="hint" role="status" aria-live="polite"></p>

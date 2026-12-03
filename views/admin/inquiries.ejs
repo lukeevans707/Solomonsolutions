@@ -14,7 +14,7 @@
 
 <div class="tools">
   <nav class="seg" aria-label="Inquiry status">
-    <% [['new','New'],['replied','Replied'],['closed','Closed'],['all','All']].forEach(([v, label]) => { %>
+    <% [...statuses.map((s) => [s.value, s.label]), ['all', 'All']].forEach(([v, label]) => { %>
       <a href="/admin/inquiries<%= qs({ view: v === 'new' ? '' : v, page: 1 }) %>" class="<%= filters.view === v ? 'on' : '' %>" <%- filters.view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
     <% }) %>
   </nav>

@@ -280,8 +280,8 @@ INSERT INTO Inquiry (InquiryEmail, InquiryMessage, InquiryDate, InquiryFirstName
 UPDATE Inquiry i SET InquiryInterest = v.interest, InquiryOrgType = v.orgtype, InquiryOrganization = v.org,
        InquiryContactConsent = true, InquiryReceivedAt = i.InquiryDate + time '09:30', InquiryStatus = v.status
 FROM (VALUES
-  ('k.alvarez@sample.srca.test', 'partner',   'University or school',          'Westbrook University', 'replied'),
-  ('m.fonoti@sample.srca.test',  'volunteer', 'Individual (no organization)',  NULL,                   'replied'),
+  ('k.alvarez@sample.srca.test', 'partner',   'University or school',          'Westbrook University', 'in_conversation'),
+  ('m.fonoti@sample.srca.test',  'volunteer', 'Individual (no organization)',  NULL,                   'contacted'),
   ('d.price@sample.srca.test',   'donate',    'Foundation or grant maker',     'Price Family Fund',    'new'),
   ('r.holt@sample.srca.test',    'partner',   'Business',                      'Holt Building Supply', 'new'),
   ('c.kearns@sample.srca.test',  'donate',    'Individual (no organization)',  NULL,                   'new'),

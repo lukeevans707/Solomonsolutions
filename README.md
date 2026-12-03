@@ -130,7 +130,7 @@ Staff and field agents sign in with Google (`lib/auth.js`). Google proves who so
 | `viewer` | Staff portal, read-only (form posts are blocked) |
 | `field` | Field app (`/field`), with a 30-day session for offline work |
 
-The staff portal applies more specific permissions: admins can manage all areas (including marking inquiries replied or closed); editors can view contacts, donors and inquiries but can create, edit and publish stories; viewers can read all four areas. Publishing is allowed immediately, but story saving still needs the database integration.
+The staff portal applies more specific permissions: admins can manage all areas (including moving inquiries through the pipeline statuses); editors can view contacts, donors and inquiries but can create, edit and publish stories; viewers can read all four areas. Publishing is allowed immediately, but story saving still needs the database integration.
 
 - **Give someone access:** admins use **Staff access** (`/admin/staff`) in the admin portal to:
   - add a person, by email, name and role

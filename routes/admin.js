@@ -292,7 +292,7 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
     const aiTriageAvailable = (await ai.availability()).ok;
     const filters = inquiries.parseFilters(req.query);
     const data = await withDb((db) => inquiries.listInquiries(db, filters), {
-      inquiries: [], pager: list.pager(0, 1), counts: { new: 0, replied: 0, closed: 0, all: 0 },
+      inquiries: [], pager: list.pager(0, 1), counts: inquiries.emptyCounts(),
       stats: { new: 0, overdue: 0, oldest: null, week: 0 },
     });
     res.render('admin/inquiries', {

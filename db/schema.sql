@@ -73,7 +73,7 @@ CREATE TABLE Inquiry (
     InquiryIsSpam BOOLEAN,
     InquiryTriagedBy INTEGER,  -- foreign key added at the end of this file (Staff is created later)
     InquiryTriagedAt TIMESTAMPTZ,
-    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed')),
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'contacted', 'in_conversation', 'partner_donor', 'closed')),
     CONSTRAINT inquiry_triage_ck CHECK (
       (InquiryAiStatus IS NULL OR InquiryAiStatus IN ('pending', 'done', 'failed', 'skipped'))
       AND (InquiryAiType IS NULL OR InquiryAiType IN ('donate', 'volunteer', 'partner', 'other'))
