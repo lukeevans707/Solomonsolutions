@@ -40,7 +40,7 @@
           <div style="margin-bottom:14px">
             <p class="hint" style="margin-bottom:4px"><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>AI suggestion</span> &nbsp;Written by an AI. It can be wrong, so please check it.</p>
             <p style="overflow-wrap:anywhere"><%= ai.summary %></p>
-            <p class="hint">Suggested: <%= display.text(triageCfg.labelOf(triageCfg.TYPES, ai.type), '—') %> · <%= display.text(triageCfg.labelOf(triageCfg.PILLARS, ai.pillar), '—') %> · for <%= display.text(triageCfg.labelOf(triageCfg.OWNERS, ai.owner), '—') %> · spam chance <%= ai.spam %></p>
+            <p class="hint">Suggested: <%= display.text(triageCfg.labelOf(triageCfg.TYPES, ai.type), '—') %> · <%= display.text(triageCfg.labelOf(triageCfg.PILLARS, ai.pillar), '—') %> · spam chance <%= ai.spam %></p>
           </div>
         <% } else if (ai.status === 'pending') { %>
           <p class="hint" style="margin-bottom:12px"><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>AI is working</span> &nbsp;Refresh in a few seconds. You can also choose the details below yourself.</p>
@@ -68,10 +68,6 @@
                 </select></div>
             </div>
             <div class="grid-2">
-              <div class="field"><label for="tri-owner">Who should handle it</label>
-                <select id="tri-owner" name="owner">
-                  <% triageCfg.OWNERS.forEach(x => { %><option value="<%= x.value %>" <%= pick(t.confirmed && t.confirmed.owner, ai.owner, 'general') === x.value ? 'selected' : '' %>><%= x.label %></option><% }) %>
-                </select></div>
               <div class="field"><label for="tri-spam">Is it spam?</label>
                 <select id="tri-spam" name="spam">
                   <option value="no" <%= (t.confirmed ? !t.confirmed.isSpam : !(aiEnabled && ai.status === 'done' && ai.spam === 'high')) ? 'selected' : '' %>>Not spam</option>

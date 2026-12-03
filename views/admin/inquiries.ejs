@@ -68,7 +68,7 @@
           <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(i.interestLabel, '—') %>
             <% if (i.triage.typeIsAi) { %><small>AI suggestion</small><% } %>
             <% if (i.triage.pillarLabel && i.triage.pillar !== 'none') { %><small><%= i.triage.pillarLabel %></small><% } %>
-            <% if (i.triage.ownerLabel) { %><small>For: <%= i.triage.ownerLabel %></small><% } %></td>
+            </td>
           <td class="crm-msg"><span class="crm-label" aria-hidden="true">Message</span><%= i.message && i.message.length > 140 ? i.message.slice(0, 140) + '…' : display.text(i.message, '—') %><% if (i.triage.ai.status === 'done' && i.triage.ai.summary) { %><small>AI summary: <%= i.triage.ai.summary %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.date) %><% if (i.status === 'new' && i.ageDays !== null) { %><small><%= i.ageDays === 0 ? 'Today' : i.ageDays + (i.ageDays === 1 ? ' day ago' : ' days ago') %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Status</span>
