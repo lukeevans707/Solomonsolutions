@@ -1,0 +1,24 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/public-header') %>
+<div class="stripe"></div>
+<section class="phead wrap">
+  <h1>Newsletter</h1>
+</section>
+<section class="block wrap">
+  <% if (!valid) { %>
+    <p>This unsubscribe link isn't valid. It may have been copied only in part. Use the full link at the bottom of the newsletter, or <a href="/get-involved">send us a message</a> and we'll take you off the list.</p>
+  <% } else if (done) { %>
+    <p><b><%= email %></b> won't get the SRCA newsletter any more.</p>
+    <p>Changed your mind? Tick the newsletter box next time you <a href="/get-involved">send us a message</a>.</p>
+  <% } else { %>
+    <% if (failed) { %><p role="alert">Sorry, that didn't work just now. Please try again in a few minutes.</p><% } %>
+    <p>Stop sending the SRCA newsletter to <b><%= email %></b>?</p>
+    <form method="post" action="/newsletter/unsubscribe">
+      <input type="hidden" name="e" value="<%= email %>">
+      <input type="hidden" name="t" value="<%= token %>">
+      <button class="btn solid" type="submit">Unsubscribe</button>
+    </form>
+  <% } %>
+  <p><a class="btn" href="/">Back to home</a></p>
+</section>
+<%- include('../partials/public-footer') %>

@@ -160,6 +160,10 @@ async function start() {
   app.listen(PORT, () => {
     console.log(`SRCA app running at http://localhost:${PORT}`);
   });
+
+  // Weekly newsletter and 7-day inquiry follow-ups (lib/outreach.js). Off until
+  // SES_FROM_EMAIL is set; safe on several servers at once.
+  require('./lib/outreach').startScheduler(require('./lib/db').getDb);
 }
 
 start();
