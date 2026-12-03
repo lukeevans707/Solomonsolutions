@@ -1,0 +1,23 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<p><a class="back-link" href="/admin/businesses">&larr; All businesses</a></p>
+<div class="ahead"><div><h1><%= title %></h1></div></div>
+<%- include('_form-errors') %>
+<form class="formbox form" method="post" action="/admin/businesses<%= business.id ? '/' + business.id : '' %>" enctype="multipart/form-data">
+  <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+  <div class="field"><label for="name">Title</label><input id="name" name="name" type="text" maxlength="120" required value="<%= business.name %>"></div>
+  <div class="field"><label for="description">Description</label><textarea id="description" name="description" maxlength="600" rows="4"><%= business.description %></textarea></div>
+  <div class="field">
+    <label for="image">Image</label>
+    <% if (business.imageKey) { %><img class="biz-form-img" src="/admin/businesses/<%= business.id %>/image" alt="Current image"><% } %>
+    <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-hint">
+    <span class="hint" id="image-hint">JPEG, PNG or WebP, up to 3 MB.</span>
+    <% if (business.imageKey) { %><label class="check"><input type="checkbox" name="removeImage"> Remove image</label><% } %>
+  </div>
+  <div class="grid-2">
+    <div class="field"><label for="sortOrder">Order</label><input id="sortOrder" name="sortOrder" type="number" min="0" max="999" value="<%= business.sortOrder %>"></div>
+    <div class="field"><span class="field-label">Visibility</span><label class="check"><input type="checkbox" name="active" <%= business.active ? 'checked' : '' %>> Show on the website and field app</label></div>
+  </div>
+  <div class="form-actions"><button class="btn solid" type="submit">Save</button><a class="btn" href="/admin/businesses">Cancel</a></div>
+</form>
+<%- include('../partials/admin-footer') %>

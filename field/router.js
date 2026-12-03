@@ -12,6 +12,7 @@
 //   Add event  the one form for everything (type, people, checklist, photos,
 //              consent, notes, date, GPS)
 //   Sync       upload waiting events and download people for offline search
+//   Businesses labor days and monthly income for SRCA's businesses (needs signal)
 const path = require('path');
 const express = require('express');
 const display = require('../lib/display');
@@ -20,6 +21,8 @@ const auth = require('../lib/auth');
 const { putFileIfAbsent, getFile } = require('../lib/storage');
 const events = require('./events');
 const audit = require('../lib/audit');
+const businesses = require('../lib/businesses');
+const { sameOrigin } = require('../lib/password-login');
 
 
 const router = express.Router();
@@ -151,6 +154,92 @@ router.post('/events', async (req, res) => {
   // Back to Home, ready for the next event.
   req.session.eventReceived = true;
   res.redirect(303, '/field/home?saved=1');
+});
+
+// ---------- Businesses ----------
+// SRCA's businesses (profiles from Site Editor > Businesses; no images here, to
+// keep pages light on mobile data). Each business page records labor days and
+// shows a monthly income statement. These pages need signal: they are plain
+// server pages, not cached for offline use. Every labor day waits for an admin
+// on Admin > Business reports.
+const ID = /^[1-9][0-9]{0,9}$/;
+
+async function loadBusiness(req, res) {
+  if (!ID.test(req.params.id)) { res.sendStatus(404); return null; }
+  const dbp = getDb();
+  if (!dbp) { res.status(503).send('Database not connected. Try again with signal.'); return null; }
+  const db = await dbp;
+  const business = await businesses.getProfile(db, Number(req.params.id), { activeOnly: true });
+  if (!business) { res.status(404).render(view('business-missing'), { title: 'Business not found', tab: 'businesses' }); return null; }
+  return { db, business };
+}
+
+router.get('/businesses', async (req, res, next) => {
+  try {
+    const dbp = getDb();
+    const rows = dbp ? await businesses.listProfiles(await dbp, { activeOnly: true }) : [];
+    res.render(view('businesses'), { title: 'Businesses', tab: 'businesses', rows, unavailable: !dbp });
+  } catch (err) { next(err); }
+});
+
+router.get('/businesses/:id', async (req, res, next) => {
+  try {
+    const found = await loadBusiness(req, res);
+    if (!found) return;
+    const days = await businesses.laborDays(found.db, found.business.id);
+    const saved = req.query.saved === '1' && req.session.laborDaySaved === found.business.id;
+    if (saved) delete req.session.laborDaySaved;
+    res.render(view('business'), { title: found.business.name, tab: 'businesses', business: found.business, days, saved, money: businesses.money });
+  } catch (err) { next(err); }
+});
+
+function laborDayLocals(business, values, errors) {
+  return { title: 'Record labor day', tab: 'businesses', pageScript: 'business.js', business, values, errors, expenseTypes: businesses.EXPENSE_TYPES, currency: businesses.CURRENCY };
+}
+
+router.get('/businesses/:id/days/new', async (req, res, next) => {
+  try {
+    const found = await loadBusiness(req, res);
+    if (!found) return;
+    const today = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const values = { clientId: events.newClientId(), workDate: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`, hours: '', employees: '', wage: '', revenue: '', expenses: [] };
+    res.render(view('labor-day'), laborDayLocals(found.business, values, []));
+  } catch (err) { next(err); }
+});
+
+router.post('/businesses/:id/days', async (req, res, next) => {
+  try {
+    if (!sameOrigin(req)) return res.status(403).send('Your session expired. Go back, reload the page and try again.');
+    const found = await loadBusiness(req, res);
+    if (!found) return;
+    const { values, errors } = businesses.validateLaborDay(req.body);
+    if (errors.length) {
+      if (!values.clientId) values.clientId = events.newClientId();
+      return res.status(400).render(view('labor-day'), laborDayLocals(found.business, values, errors));
+    }
+    await businesses.addLaborDay(found.db, found.business.id, values, req.session.user.staffId);
+    req.session.laborDaySaved = found.business.id;
+    return res.redirect(303, `/field/businesses/${found.business.id}?saved=1`);
+  } catch (err) { return next(err); }
+});
+
+router.get('/businesses/:id/months', async (req, res, next) => {
+  try {
+    const found = await loadBusiness(req, res);
+    if (!found) return;
+    res.render(view('business-months'), { title: `${found.business.name}: monthly revenue`, tab: 'businesses', business: found.business, months: businesses.recentMonths() });
+  } catch (err) { next(err); }
+});
+
+router.get('/businesses/:id/months/:month', async (req, res, next) => {
+  try {
+    if (!businesses.isRecentMonth(req.params.month)) return res.sendStatus(404);
+    const found = await loadBusiness(req, res);
+    if (!found) return;
+    const statement = await businesses.monthStatement(found.db, found.business.id, req.params.month);
+    res.render(view('business-month'), { title: `${found.business.name}: ${statement.label}`, tab: 'businesses', business: found.business, statement, money: businesses.money });
+  } catch (err) { next(err); }
 });
 
 // ---------- Sync ----------

@@ -1,0 +1,14 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+<h1>Businesses</h1>
+<% if (unavailable) { %><div class="devnote" role="status">Businesses need signal. Try again when you're online.</div><% } %>
+<div class="listbox">
+  <% if (!rows.length) { %><div class="empty"><strong>No businesses yet</strong></div><% } %>
+  <% rows.forEach(b => { %>
+    <a class="row" href="/field/businesses/<%= b.id %>">
+      <span><strong><%= b.name %></strong></span>
+      <span aria-hidden="true">›</span>
+    </a>
+  <% }) %>
+</div>
+<%- include('partials/bottom') %>

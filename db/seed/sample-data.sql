@@ -299,3 +299,53 @@ INSERT INTO BlogPost (BlogPostName, BlogPostPicturePath, BlogPostContent) VALUES
    'Fourteen students at Burns Creek started Term 3 with fees paid, new uniforms and books. Their field officer visits each family every month to make sure nothing new is keeping them home.'),
   ('A cafe that pays its own way', '/static/img/jobs.webp#sample',
    'Six women from the SRCA women''s team now run a cafe at Point Cruz. In its second month it covered its own costs, and the team is already training two more staff.');
+
+-- ---------------------------------------------------------------------------
+-- Business labor days (field app > Businesses), in Solomon Islands dollars.
+-- One report every few days since each pilot started; the last week's reports
+-- are still waiting on Admin > Business reports, and two were rejected.
+-- Tag: BusinessLaborDay.ClientID starts 5a3e0000-0000-4000-8000-2.
+-- The businesses themselves are real (migration 032), not sample rows.
+-- ---------------------------------------------------------------------------
+INSERT INTO BusinessLaborDay (BusinessID, StaffID, WorkDate, HoursWorked, Employees, HourlyWage, Revenue,
+                              ReviewStatus, ReviewedAt, ClientID, ReceivedAt)
+SELECT b.BusinessID, s.StaffID, d.day,
+       (v.emp + (d.n % 3)) * (6 + (d.n % 3)),
+       v.emp + (d.n % 3),
+       v.wage,
+       round(v.rev * (1 + least(d.n, 40) / 80.0) * (0.85 + ((d.n * 37) % 30) / 100.0), 0),
+       CASE WHEN d.day > current_date - 8 THEN 'pending'
+            WHEN v.code = 1 AND d.n = 9 THEN 'rejected'
+            WHEN v.code = 2 AND d.n = 14 THEN 'rejected'
+            ELSE 'approved' END,
+       CASE WHEN d.day > current_date - 8 THEN NULL ELSE d.day + time '18:00' + interval '2 days' END,
+       ('5a3e0000-0000-4000-8000-2' || v.code || lpad(d.n::text, 10, '0'))::uuid,
+       d.day + time '17:30'
+FROM (VALUES
+  (1, 'Café & shave ice shop', 'ruth.manele@sample.srca.test', date '2026-06-01', 3, 4, 10.00, 1400),
+  (2, 'Farming & gardens',     'peter.ramo@sample.srca.test',  date '2026-07-01', 4, 3,  9.00,  650),
+  (3, 'HER Project',           'john.toata@sample.srca.test',  date '2026-10-01', 5, 4,  9.50,  380)
+) AS v(code, name, email, started, step, emp, wage, rev)
+JOIN Business b ON lower(b.BusinessName) = lower(v.name)
+JOIN Staff s ON s.StaffEmail = v.email
+CROSS JOIN LATERAL (
+  SELECT g::date AS day, (row_number() OVER (ORDER BY g))::int AS n
+  FROM generate_series(greatest(v.started, current_date - 360), current_date - 1, make_interval(days => v.step)) g
+) d;
+
+-- Expenses with each day: supplies every day, transport every other day,
+-- rent with the first day reported each month and utilities once mid-month.
+INSERT INTO BusinessExpense (LaborDayID, ExpenseType, Amount, Note)
+SELECT l.LaborDayID, e.type, e.amount, e.note
+FROM BusinessLaborDay l
+CROSS JOIN LATERAL (VALUES
+  ('supplies',  round(l.Revenue * 0.28, 0), 'Ingredients and stock'),
+  ('transport', CASE WHEN l.LaborDayID % 2 = 0 THEN 60 + (l.LaborDayID % 5) * 10 END, 'Truck to market'),
+  ('rent',      CASE WHEN NOT EXISTS (SELECT 1 FROM BusinessLaborDay p WHERE p.BusinessID = l.BusinessID
+                    AND date_trunc('month', p.WorkDate) = date_trunc('month', l.WorkDate) AND p.WorkDate < l.WorkDate) THEN 900 END, 'Monthly rent'),
+  ('utilities', CASE WHEN extract(day FROM l.WorkDate) >= 12 AND NOT EXISTS (SELECT 1 FROM BusinessLaborDay p WHERE p.BusinessID = l.BusinessID
+                    AND date_trunc('month', p.WorkDate) = date_trunc('month', l.WorkDate) AND p.WorkDate < l.WorkDate
+                    AND extract(day FROM p.WorkDate) >= 12) THEN 220 END, 'Power and water')
+) AS e(type, amount, note)
+WHERE l.ClientID::text LIKE '5a3e0000-0000-4000-8000-2%'
+  AND e.amount IS NOT NULL AND e.amount > 0;

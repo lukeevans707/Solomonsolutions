@@ -1,0 +1,20 @@
+<%- include('partials/head') %>
+<%- include('partials/top') %>
+<a class="back-link" href="/field/businesses/<%= business.id %>/months">‹ Monthly revenue</a>
+<div>
+  <h1><%= statement.label %></h1>
+  <p class="lead"><%= business.name %> · <%= statement.days %> labor day<%= statement.days === 1 ? '' : 's' %></p>
+</div>
+<% if (statement.pending) { %><p class="devnote"><%= statement.pending %> of these days <%= statement.pending === 1 ? 'is' : 'are' %> still in review.</p><% } %>
+<table class="statement">
+  <caption class="sr-only">Income statement for <%= statement.label %></caption>
+  <tbody>
+    <tr class="st-total"><th scope="row">Revenue received</th><td><%= money(statement.revenue, 2) %></td></tr>
+    <tr class="st-head"><th scope="row" colspan="2">Expenses</th></tr>
+    <tr><th scope="row">Wages (<%= Number(statement.hours) %> hours)</th><td><%= money(statement.wages, 2) %></td></tr>
+    <% statement.expenses.forEach(e => { %><tr><th scope="row"><%= e.label %></th><td><%= money(e.amount, 2) %></td></tr><% }) %>
+    <tr class="st-sub"><th scope="row">Total expenses</th><td><%= money(statement.totalExpenses, 2) %></td></tr>
+    <tr class="st-total st-net"><th scope="row">Net income</th><td><%= statement.net < 0 ? '−' : '' %><%= money(Math.abs(statement.net), 2) %></td></tr>
+  </tbody>
+</table>
+<%- include('partials/bottom') %>

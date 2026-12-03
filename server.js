@@ -143,6 +143,7 @@ async function start() {
   app.use(auth.router());
   app.use('/field', fieldApp);
   app.use(photoRoutes.media);
+  app.use(require('./routes/businesses').media);
   app.use('/admin/photos', auth.requireArea('staff'), auth.blockViewerWrites, photoRoutes.admin);
   // Admin portal: admin, editor and viewer roles only; viewers can't post changes.
   app.use('/admin', auth.requireArea('staff'), auth.blockViewerWrites, adminRoutes);

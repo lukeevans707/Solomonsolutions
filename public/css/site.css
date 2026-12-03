@@ -701,3 +701,25 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .crm-log li span { color: var(--mute); font-size: 14px; }
 .crm-log-empty { color: var(--mute); }
 .crm-error { color: var(--error, #b42318); font-weight: 700; }
+
+/* Site Editor > Businesses */
+.biz-admin { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.biz-admin-item { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.biz-admin-item img, .biz-admin-noimg { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--mist); display: block; }
+.biz-admin-item h2 { font-size: 19px; }
+.biz-admin-item p { color: var(--mute); margin-top: 2px; }
+.biz-admin-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px !important; }
+.biz-admin-meta a.chip { text-decoration: none; }
+.biz-form-img { width: 220px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.field-label { font-weight: 700; }
+@media (max-width: 640px) { .biz-admin-item { grid-template-columns: 64px 1fr; } .biz-admin-item img, .biz-admin-noimg { width: 64px; height: 48px; } .biz-admin-item .btn { grid-column: 1 / -1; } }
+
+/* About page: SRCA businesses under the job creation pillar */
+.biz-blocks { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.biz-block { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.biz-block:not(:has(img)) { grid-template-columns: 1fr; }
+.biz-block img { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; }
+.biz-block h4 { margin: 0; font-size: 17px; color: var(--navy); }
+.biz-block p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: var(--mute); }
+.biz-figures { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.biz-figures b { color: var(--ink); }
