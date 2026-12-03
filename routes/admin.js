@@ -9,6 +9,7 @@ const { averageReportsReceivedPerDay } = require('../lib/field-reports');
 const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-access');
 const crm = require('../lib/crm');
 const inquiries = require('../lib/inquiries');
+const extras = require('../lib/crm-extras');
 const triage = require('../lib/triage');
 const replies = require('../lib/replies');
 const storyAssist = require('../lib/story-assist');
@@ -225,8 +226,10 @@ router.get('/donors/new', requirePermission('donors:write'), async (req, res, ne
 async function renderDonor(req, res, status, extra = {}) {
   const record = await withDb((db) => crm.getDonor(db, req.params.id), null);
   const history = record ? await withDb((db) => historyFor(req, db, 'donor', record.id), null) : null;
+  const extrasData = record ? await withDb((db) => extras.list(db, 'donors', record.id), { notes: [], contacts: [] }) : { notes: [], contacts: [] };
   res.status(record ? status : 404).render('admin/donor', {
     title: record ? record.name || record.organization || 'Donor' : 'Donor', active: 'donors', record, history,
+    extras: extrasData, extraErrors: [], extraValues: {},
     followUpDays: crm.FOLLOW_UP_DAYS, today: crm.honiaraToday(), flash: takeFlash(req),
     giftErrors: [], giftValues: { date: crm.honiaraToday(), amount: '', note: '' }, ...extra,
   });
@@ -249,6 +252,26 @@ router.post('/donors/:id/gifts', requirePermission('donors:write'), async (req, 
     res.redirect(303, `/admin/donors/${req.params.id}`);
   } catch (err) { next(err); }
 });
+
+// Notes and extra contacts on a donor or an inquiry. Add-only (lib/crm-extras.js).
+// On a validation error the page is shown again with the entered values.
+function extrasRoutes(subject, permission, renderPage) {
+  const add = (kind, validate, save, done) => async (req, res, next) => {
+    try {
+      if (!/^\d{1,9}$/.test(req.params.id)) return renderPage(req, res, 404);
+      const { values, errors } = validate(req.body);
+      const dbp = getDb();
+      if (!dbp) errors.push('No database is connected, so this can\'t be saved.');
+      if (errors.length) return renderPage(req, res, 400, { extraErrors: errors, extraValues: { kind, ...values } });
+      if (!(await save(await dbp, req, subject, Number(req.params.id), values))) return renderPage(req, res, 404);
+      flash(req, done);
+      res.redirect(303, `/admin/${subject}/${req.params.id}`);
+    } catch (err) { next(err); }
+  };
+  router.post(`/${subject}/:id/notes`, requirePermission(permission), add('note', extras.validateNote, extras.addNote, 'Note saved.'));
+  router.post(`/${subject}/:id/contacts`, requirePermission(permission), add('contact', extras.validateExtraContact, extras.addContact, 'Contact added.'));
+}
+extrasRoutes('donors', 'donors:write', (req, res, status, extra) => renderDonor(req, res, status, extra));
 
 router.get('/donors/:id/edit', requirePermission('donors:write'), async (req, res, next) => {
   try {
@@ -302,19 +325,25 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
   } catch (err) { next(err); }
 });
 
-router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, res, next) => {
-  try {
+async function renderInquiry(req, res, status, extra = {}) {
+  {
     const inquiry = await withDb((db) => inquiries.getInquiry(db, req.params.id), null);
     const history = inquiry ? await withDb((db) => historyFor(req, db, 'inquiry', inquiry.id), null) : null;
     const replyData = inquiry ? await withDb((db) => replies.getReplies(db, inquiry.id, inquiry), { draft: null, approved: [] }) : { draft: null, approved: [] };
     const availability = inquiry ? await ai.availability() : { ok: false, reason: 'disabled' };
     if (inquiry && !req.session.inquiryStatusToken) req.session.inquiryStatusToken = crypto.randomBytes(32).toString('hex');
-    res.status(inquiry ? 200 : 404).render('admin/inquiry', {
+    const extrasData = inquiry ? await withDb((db) => extras.list(db, 'inquiries', inquiry.id), { notes: [], contacts: [] }) : { notes: [], contacts: [] };
+    res.status(inquiry ? status : 404).render('admin/inquiry', {
+      extras: extrasData, extraErrors: [], extraValues: {}, ...extra,
       title: 'Inquiry', active: 'inquiries', inquiry, history, replyData, contactEmail: srcaFacts.CONTACT_EMAIL, statuses: inquiries.STATUSES,
       overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiEnabled: availability.ok, aiReason: availability.reason, statusToken: req.session.inquiryStatusToken, explain: triage.explain, replyExplain: replies.explain, flash: takeFlash(req),
     });
-  } catch (err) { next(err); }
+  }
+}
+router.get('/inquiries/:id', requirePermission('inquiries:read'), async (req, res, next) => {
+  try { await renderInquiry(req, res, 200); } catch (err) { next(err); }
 });
+extrasRoutes('inquiries', 'inquiries:write', (req, res, status, extra) => renderInquiry(req, res, status, extra));
 
 // Ask the AI to sort this inquiry again (after a failure, or if staff want a
 // fresh look). It only ever suggests: nothing changes until staff confirm.

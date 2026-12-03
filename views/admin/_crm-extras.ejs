@@ -1,0 +1,53 @@
+<%# Notes and extra contacts on a donor or inquiry. Add-only (see lib/crm-extras.js).
+    Locals: base (e.g. /admin/donors/12), canWrite, extras {notes, contacts}, extraErrors, extraValues, idp (unique id prefix). %>
+<% const ex = locals.extras || { notes: [], contacts: [] }; const ev = locals.extraValues || {}; %>
+<section aria-labelledby="<%= idp %>-notes-h" style="margin-top:20px">
+  <h2 id="<%= idp %>-notes-h" class="section-title">Notes</h2>
+  <% if (canWrite) { %>
+    <%- include('_form-errors', { errors: ev.kind === 'note' ? extraErrors : [] }) %>
+    <form class="form" method="post" action="<%= base %>/notes">
+      <div class="field"><label for="<%= idp %>-note">Add a note <span class="req">*</span></label><textarea id="<%= idp %>-note" name="note" rows="3" maxlength="2000" required><%= ev.kind === 'note' ? ev.note : '' %></textarea><span class="hint">Notes are saved with your name and the time. They can't be edited or deleted afterwards.</span></div>
+      <div class="form-actions"><button class="btn solid" type="submit">Save note</button></div>
+    </form>
+  <% } %>
+  <% if (!ex.notes.length) { %>
+    <div class="empty"><strong>No notes yet</strong>Notes about calls, visits and decisions will appear here.</div>
+  <% } else { %>
+    <ul class="plain-list" style="margin-top:12px">
+      <% ex.notes.forEach(n => { %>
+        <li style="margin-bottom:12px"><div class="hint"><b><%= display.text(n.author, 'Staff member') %></b> &middot; <%= display.date(n.at) %></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 0"><%= n.body %></p></li>
+      <% }) %>
+    </ul>
+  <% } %>
+</section>
+
+<section aria-labelledby="<%= idp %>-contacts-h" style="margin-top:20px">
+  <h2 id="<%= idp %>-contacts-h" class="section-title">Other contacts</h2>
+  <% if (!ex.contacts.length) { %>
+    <div class="empty"><strong>No extra contacts</strong>Add another person to reach, such as a second contact at a partner organization.</div>
+  <% } else { %>
+    <ul class="plain-list">
+      <% ex.contacts.forEach(c => { %>
+        <li style="margin-bottom:10px"><b><%= c.name %></b><% if (c.role) { %> &middot; <%= c.role %><% } %>
+          <% if (c.email) { %><br><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %>
+          <% if (c.phone) { %><br><a href="tel:<%= c.phone.replace(/[^+\d]/g, '') %>"><%= c.phone %></a><% } %></li>
+      <% }) %>
+    </ul>
+  <% } %>
+  <% if (canWrite) { %>
+    <details style="margin-top:12px"<%= ev.kind === 'contact' ? ' open' : '' %>>
+      <summary>Add another contact</summary>
+      <%- include('_form-errors', { errors: ev.kind === 'contact' ? extraErrors : [] }) %>
+      <form class="form" method="post" action="<%= base %>/contacts">
+        <div class="grid-2">
+          <div class="field"><label for="<%= idp %>-cname">Name <span class="req">*</span></label><input id="<%= idp %>-cname" name="name" type="text" maxlength="120" required autocomplete="off" value="<%= ev.kind === 'contact' ? ev.name : '' %>"></div>
+          <div class="field"><label for="<%= idp %>-crole">Role</label><input id="<%= idp %>-crole" name="role" type="text" maxlength="100" autocomplete="off" value="<%= ev.kind === 'contact' ? ev.role : '' %>"></div>
+          <div class="field"><label for="<%= idp %>-cemail">Email</label><input id="<%= idp %>-cemail" name="email" type="email" maxlength="200" autocomplete="off" value="<%= ev.kind === 'contact' ? ev.email : '' %>"></div>
+          <div class="field"><label for="<%= idp %>-cphone">Phone</label><input id="<%= idp %>-cphone" name="phone" type="tel" maxlength="40" autocomplete="off" value="<%= ev.kind === 'contact' ? ev.phone : '' %>"></div>
+        </div>
+        <span class="hint">Enter an email address or a phone number.</span>
+        <div class="form-actions"><button class="btn solid" type="submit">Add contact</button></div>
+      </form>
+    </details>
+  <% } %>
+</section>

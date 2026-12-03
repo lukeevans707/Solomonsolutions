@@ -110,6 +110,8 @@
           <p class="hint">You do not have permission to change this status.</p>
         <% } %>
       </section>
+
+      <%- include('_crm-extras', { base: '/admin/inquiries/' + inquiry.id, canWrite: canManageInquiries, idp: 'inq' }) %>
     </div>
 
     <aside>
