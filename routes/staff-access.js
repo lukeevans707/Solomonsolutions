@@ -64,6 +64,7 @@ router.get('/', async (req, res) => {
   delete req.session.staffNotice;
   const values = req.session.staffForm || {};
   const search = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  const filter = access.FILTERS.includes(req.query.role) ? req.query.role : '';
   let page = toId(req.query.page) || 1;
   let pages = 1;
   let total = 0;
@@ -73,16 +74,16 @@ router.get('/', async (req, res) => {
   let accounts = [];
   try {
     conn = await db();
-    if (conn) ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, page }));
+    if (conn) ({ accounts, page, pages, total } = await access.listAccounts(conn, { search, page, filter }));
   } catch (err) {
     console.error('Staff access: could not load accounts:', err.message);
     return res.status(500).render('admin/staff', {
       title: 'Staff access', active: 'staff', forbidden: false, accounts: [], roles: access.ROLES, roleLabels: access.ROLE_LABELS,
-      notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: false, search, page, pages, total,
+      notice: { type: 'error', text: 'Could not load staff accounts. Please try again.' }, values, dbReady: false, search, filter, page, pages, total,
     });
   }
   res.render('admin/staff', {
-    title: 'Staff access', active: 'staff', forbidden: false, accounts, emailSetUp: require('../lib/email-confirm').enabled(), notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, page, pages, total,
+    title: 'Staff access', active: 'staff', forbidden: false, accounts, emailSetUp: require('../lib/email-confirm').enabled(), notice: msg, roles: access.ROLES, roleLabels: access.ROLE_LABELS, values, dbReady: Boolean(conn), search, filter, page, pages, total,
   });
 });
 
