@@ -40,6 +40,27 @@ async function main() {
   const db = await dbp;
   try {
     await db.raw('SELECT pg_advisory_lock(?)', [LOCK_ID]);
+
+    // A brand-new, empty database (a rebuild in a new AWS account) has none of
+    // the base tables, and the migrations assume them. Load db/schema.sql first,
+    // in one transaction. A database that already has the Beneficiary table
+    // (the live one) skips this entirely.
+    const hasBase = await db.raw('SELECT to_regclass(?) AS t', ['beneficiary']);
+    if (!hasBase.rows[0].t) {
+      console.log('db:migrate: empty database, loading db/schema.sql');
+      const conn = await db.client.acquireConnection();
+      try {
+        await conn.query('BEGIN');
+        await conn.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+        await conn.query('COMMIT');
+      } catch (err) {
+        await conn.query('ROLLBACK').catch(() => {});
+        throw new Error(`schema.sql: ${err.message}`);
+      } finally {
+        await db.client.releaseConnection(conn);
+      }
+    }
+
     await db.raw(`CREATE TABLE IF NOT EXISTS schema_migrations (
       filename TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT now()

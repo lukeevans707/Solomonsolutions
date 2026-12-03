@@ -85,6 +85,7 @@ The class deployment can't add records to the course's is404 DNS, so it sends fr
 | `MAIL_FROM_DOMAIN` | SRCA's domain (when set) |
 | `SES_FROM_EMAIL` | Sender for staff inquiry alerts, from the `SesFromEmail` parameter. Blank means no email is sent. |
 | `APP_BASE_URL` | `https://` + `DomainName`, used for links in alert emails |
+| `CANONICAL_HOST` | `DomainName`. The app redirects other host names here once HTTPS is on, and builds the Google sign-in callback from it. |
 
 The impact map reads the DB secret through Secrets Manager using the instance role. The ERD tables and coordinate columns must exist before it can query them; see the [project README](../README.md). Other database integrations are not connected yet.
 
@@ -104,4 +105,4 @@ Set the project spend limit with room to spare. AWS pauses the whole project whe
 
 ## Handing over to SRCA
 
-The brief says SRCA should own the account. To move everything to them, they create their own AWS account and deploy this same template there, which takes about 15 minutes. Then `pg_dump` the database into their RDS and copy the S3 bucket with `aws s3 sync`. Before real data goes in, set `DeletionProtection: true` on the database.
+The brief says SRCA should own the account. To move everything to them, they create their own AWS account and deploy this same template there, which takes about 15 minutes, plus `srca-account.yaml` for the GitHub deploy role, SES sender and budget that were made by hand in the class account. [`docs/AWS-INFRASTRUCTURE.md`](../docs/AWS-INFRASTRUCTURE.md) has the diagram and every step. Then `pg_dump` the database into their RDS and copy the S3 bucket with `aws s3 sync`. Before real data goes in, set `DeletionProtection: true` on the database.

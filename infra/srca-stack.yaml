@@ -35,7 +35,10 @@ Parameters:
     Type: String
     Default: 'false'
     AllowedValues: ['true', 'false']
-    Description: Create the SES email identity for DomainName. Leave false until email sending is built.
+    Description: >-
+      Create an SES domain identity for DomainName (you then add its three DKIM
+      CNAMEs at the registrar). Leave false when sending from a single verified
+      address through SesFromEmail, as the class deployment does.
 
   SesFromEmail:
     Type: String
@@ -473,6 +476,13 @@ Resources:
         - !If
           - HasDomain
           - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: APP_BASE_URL, Value: !Sub 'https://${DomainName}' }
+          - !Ref AWS::NoValue
+        # The app redirects every request to this host once FORCE_HTTPS is on,
+        # and builds the Google sign-in callback from it. Without it the code
+        # falls back to the class domain, so a copy on another domain needs it.
+        - !If
+          - HasDomain
+          - { Namespace: 'aws:elasticbeanstalk:application:environment', OptionName: CANONICAL_HOST, Value: !Ref DomainName }
           - !Ref AWS::NoValue
 
   # =========================================================================

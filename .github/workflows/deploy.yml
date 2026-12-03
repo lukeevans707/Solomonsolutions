@@ -11,10 +11,13 @@ permissions:
 
 concurrency: deploy-production   # never run two deploys at once
 
+# A copy of the stack in another AWS account can override these with GitHub
+# repository variables (Settings > Secrets and variables > Actions > Variables)
+# instead of editing this file. See docs/AWS-INFRASTRUCTURE.md.
 env:
-  AWS_REGION: ap-southeast-2                  # your region
-  EB_APP: srca-0203-app                         # Beanstalk application name
-  EB_ENV: srca-0203                      # Beanstalk environment name
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}   # your region
+  EB_APP: ${{ vars.EB_APP || 'srca-0203-app' }}             # Beanstalk application name
+  EB_ENV: ${{ vars.EB_ENV || 'srca-0203' }}                 # Beanstalk environment name
 
 jobs:
   deploy:

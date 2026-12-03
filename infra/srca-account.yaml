@@ -1,0 +1,186 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  SRCA account-level extras that live OUTSIDE the main srca stack: the GitHub
+  Actions deploy role (OIDC, no stored keys), the SES sender address, and the
+  monthly budget with its stop-the-database safety action. Deploy this AFTER
+  srca-stack.yaml, in the same region. See docs/AWS-INFRASTRUCTURE.md.
+
+  In the original class account these were made by hand in the console; this
+  template recreates the same setup in a new account. Do not deploy it into the
+  original account: the OIDC provider, SES address and budget already exist
+  there and the stack would fail on the duplicates.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: srca-0203
+    AllowedPattern: '^[a-z][a-z0-9-]{3,22}$'
+    Description: Same value you gave srca-stack.yaml. Used to find the Beanstalk app and the database.
+
+  GitHubRepo:
+    Type: String
+    Default: lukeevans707/Solomonsolutions
+    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+    Description: owner/name of the GitHub repository whose main branch may deploy.
+
+  CreateGitHubOidcProvider:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      An account can hold only one token.actions.githubusercontent.com provider.
+      Set false if the account already has one (IAM > Identity providers).
+
+  SesSenderEmail:
+    Type: String
+    Default: ''
+    Description: >-
+      Bare address the app sends from (for example srcaadmin@gmail.com). AWS
+      emails a verification link to it; click it before the app sends mail.
+      Leave blank to skip.
+
+  BudgetEmail:
+    Type: String
+    Default: ''
+    Description: Who gets the budget emails (50%, 80%, 100% actual and 100% forecast). Leave blank for no budget.
+
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Monthly spend limit in US dollars. The class account used $20.
+
+  StopDatabaseAtBudget:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      When actual spend reaches 100% of the budget, stop the RDS instance
+      automatically (the site goes down until someone starts it again). This
+      is a cost guard for a class account; turn it off for real production.
+
+Conditions:
+  MakeOidcProvider: !Equals [!Ref CreateGitHubOidcProvider, 'true']
+  HasSender: !Not [!Equals [!Ref SesSenderEmail, '']]
+  HasBudget: !Not [!Equals [!Ref BudgetEmail, '']]
+  StopDb: !And [!Condition HasBudget, !Equals [!Ref StopDatabaseAtBudget, 'true']]
+
+Resources:
+  # =========================================================================
+  # GITHUB ACTIONS DEPLOY ROLE. .github/workflows/deploy.yml signs in with
+  # this role through OIDC, so no AWS access keys are stored in GitHub. Only
+  # pushes to main of GitHubRepo can assume it.
+  # =========================================================================
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeOidcProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Assumed by GitHub Actions (main branch) to deploy the app to Elastic Beanstalk
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - MakeOidcProvider
+                - !Ref GitHubOidcProvider
+                - !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com'
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                'token.actions.githubusercontent.com:aud': sts.amazonaws.com
+                'token.actions.githubusercontent.com:sub': !Sub 'repo:${GitHubRepo}:ref:refs/heads/main'
+      # Same managed policy as the class account's github-deploy-srca role. A
+      # Beanstalk deploy touches S3, CloudFormation, Auto Scaling and EC2, which
+      # is what this AWS-managed policy covers.
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AdministratorAccess-AWSElasticBeanstalk'
+
+  # =========================================================================
+  # SES SENDER. While the account is in the SES sandbox, every RECIPIENT must
+  # be verified too: add those in the SES console (Identities > Create).
+  # =========================================================================
+  SenderIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasSender
+    Properties:
+      EmailIdentity: !Ref SesSenderEmail
+
+  # =========================================================================
+  # BUDGET. Emails at 50/80/100% of actual spend and 100% of forecast.
+  # =========================================================================
+  MonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasBudget
+    Properties:
+      Budget:
+        BudgetName: !Sub '${EnvironmentName}-monthly'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyBudgetUsd, Unit: USD }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 80, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref BudgetEmail }]
+
+  # The role AWS Budgets uses to stop the database.
+  BudgetActionRole:
+    Type: AWS::IAM::Role
+    Condition: StopDb
+    Properties:
+      Description: Lets AWS Budgets stop the SRCA database when the monthly budget is used up
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: stop-rds
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [rds:StopDBInstance, rds:DescribeDBInstances]
+                Resource: !Sub 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${EnvironmentName}-db'
+              - Effect: Allow
+                Action: [ssm:StartAutomationExecution, ssm:GetAutomationExecution, ssm:DescribeAutomationExecutions]
+                Resource: '*'
+
+  StopDatabaseAction:
+    Type: AWS::Budgets::BudgetsAction
+    Condition: StopDb
+    Properties:
+      BudgetName: !Ref MonthlyBudget
+      NotificationType: ACTUAL
+      ActionType: RUN_SSM_DOCUMENTS
+      ActionThreshold: { Type: PERCENTAGE, Value: 100 }
+      ApprovalModel: AUTOMATIC
+      ExecutionRoleArn: !GetAtt BudgetActionRole.Arn
+      Definition:
+        SsmActionDefinition:
+          Subtype: STOP_RDS_INSTANCES
+          Region: !Ref AWS::Region
+          InstanceIds: [!Sub '${EnvironmentName}-db']
+      Subscribers: [{ Type: EMAIL, Address: !Ref BudgetEmail }]
+
+Outputs:
+  GitHubDeployRoleArn:
+    Description: Save this as the AWS_DEPLOY_ROLE_ARN repository secret in GitHub
+    Value: !GetAtt GitHubDeployRole.Arn
+  SesSender:
+    Condition: HasSender
+    Description: Click the verification link AWS emailed to this address
+    Value: !Ref SesSenderEmail
