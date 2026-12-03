@@ -31,3 +31,13 @@
 .photo-errors { border-left: .3rem solid var(--error); padding: .5rem 1rem; background: var(--errorbg); }
 .photo-withdraw { margin-top: 2rem; border-top: 1px solid #ccd7d0; padding-top: 1rem; }
 @media (max-width: 700px) { .photo-review { grid-template-columns: 1fr; } }
+/* Site Dev > Photos: a short upload form above the catalog. */
+.photo-simple { display: grid; gap: .75rem; max-width: 34rem; border-radius: 10px; }
+.photo-simple fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; align-items: center; }
+.photo-simple legend { font-weight: 700; padding: 0; margin-bottom: .25rem; width: 100%; }
+.photo-simple fieldset label { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; margin: 0; font-weight: 400; }
+.photo-simple > label { margin: 0; }
+.photo-simple input[type=text] { min-height: 44px; width: 100%; padding: 0 .75rem; border: 1px solid #8a94a8; border-radius: 8px; font: inherit; }
+.photo-simple button { justify-self: start; }
+.photo-thumb { display: block; padding: 0 !important; }
+.photo-card .chip { margin: 0; }

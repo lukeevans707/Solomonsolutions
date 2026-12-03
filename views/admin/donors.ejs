@@ -12,12 +12,6 @@
 
 <%- include('_flash') %>
 
-<%- include('_stats', { stats: [
-  { value: display.number(stats.donors, '0'), label: 'Donors' },
-  { value: display.money(stats.total, 'USD', '$0.00', 2), label: 'Given, all time' },
-  { value: display.money(stats.thisYear, 'USD', '$0.00', 2), label: 'Given this year' },
-  { value: display.number(stats.followUp, '0'), label: 'Need follow-up' },
-] }) %>
 
 <div class="tools">
   <nav class="seg" aria-label="Donor list">

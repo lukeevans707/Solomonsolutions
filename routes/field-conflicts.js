@@ -211,7 +211,7 @@ router.post('/duplicates/:duplicateId/resolve', async (req, res, next) => {
     if (!await resolveDuplicate(await dbp, req, req.params.duplicateId, ids, decision, keepId)) {
       return renderDuplicate(req, res, 409, 'These records changed or have unresolved versions. Review them again.');
     }
-    return res.redirect('/admin/field-conflicts?resolved=1');
+    return res.redirect('/admin/field-approval');
   } catch (err) { return next(err); }
 });
 
@@ -230,21 +230,8 @@ async function renderDetail(req, res, status = 200, error = null) {
   });
 }
 
-// Queue: all open conflicts and possible duplicates, newest first.
-router.get('/', async (req, res, next) => {
-  try {
-    const dbp = getDb();
-    if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
-    const events = await (await dbp)('field_event as e').leftJoin('fieldentry as h', 'h.fieldentryid', 'e.head_entry_id')
-      .where('e.conflicted', true).orderBy('h.fieldentryreceivedat', 'desc')
-      .select('e.event_id', 'e.revision', 'h.fieldentrydate', 'h.fieldentrylocation', 'h.fieldentrytype');
-    const duplicates = await (await dbp)('field_event_duplicate as d')
-      .join('field_event as e', 'e.event_id', 'd.event_a').join('fieldentry as h', 'h.fieldentryid', 'e.head_entry_id')
-      .whereNull('d.decision').orderBy('h.fieldentryreceivedat', 'desc')
-      .select('d.duplicate_id', 'h.fieldentrydate', 'h.fieldentrylocation', 'h.fieldentrytype');
-    return res.render('admin/field-conflicts', { title: 'Field conflicts', active: 'field-conflicts', events, duplicates, resolved: req.query.resolved === '1', eventTypeLabel });
-  } catch (err) { return next(err); }
-});
+// The queue now lives on Admin > Field approval (routes/field-approval.js).
+router.get('/', (req, res) => res.redirect(302, '/admin/field-approval'));
 
 router.get('/:eventId', async (req, res, next) => {
   try { return await renderDetail(req, res); } catch (err) { return next(err); }
@@ -288,10 +275,13 @@ router.post('/:eventId/resolve', async (req, res, next) => {
     if (!resolved) {
       return await renderDetail(req, res, 409, 'This conflict changed while you were reviewing it. Review all versions again before choosing.');
     }
-    return res.redirect('/admin/field-conflicts?resolved=1');
+    return res.redirect('/admin/field-approval');
   } catch (err) { return next(err); }
 });
 
 module.exports = router;
 module.exports.resolveConflict = resolveConflict;
 module.exports.resolveDuplicate = resolveDuplicate;
+module.exports.addEntryDetails = addEntryDetails;
+module.exports.readPhoto = readPhoto;
+module.exports.validPhotoParams = validPhotoParams;

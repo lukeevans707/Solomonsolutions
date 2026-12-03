@@ -128,7 +128,7 @@ test('migration and concurrent versions retain retries, conflicts, people, conse
     const photos = await db('photo').where('fieldentryphotospath', photo).orderBy('fieldentryid');
     assert.deepEqual(photos.map((p) => p.fieldentryid), versions.map((v) => v.fieldentryid));
     assert.equal((await events.findEntryByClientId(db, initial.clientId)).fieldentryid, first.fieldEntryId);
-    assert.equal(await db('auditlog').whereIn('auditaction', ['field.event_approved', 'field.event_conflict']).count('* as n').first().then((r) => Number(r.n)), 3);
+    assert.equal(await db('auditlog').whereIn('auditaction', ['field.event_submitted', 'field.event_conflict']).count('* as n').first().then((r) => Number(r.n)), 3);
     await assert.rejects(events.saveEvent(db, event({ eventId: randomUUID(), baseRevision: 1 })), (err) => err.status === 404);
     await assert.rejects(events.saveEvent(db, event({ eventId: snapshot.eventId, baseRevision: 999 })), (err) => err.status === 400);
   } finally {

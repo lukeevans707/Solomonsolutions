@@ -15,7 +15,7 @@ test('needs-attention rows are ordered by urgency and skip anything with nothing
     [2, '/admin/inquiries?view=new&age=overdue'],
     [3, '/admin/inquiries?view=new'], // new that are not yet overdue
     [1, '/admin/staff'],
-    [3, '/admin/field-conflicts'],
+    [3, '/admin/field-approval'],
     [1, '/admin/donors?view=follow-up'],
   ]);
   assert.match(rows[0].text, /inquiries have waited/);
@@ -37,19 +37,19 @@ test('the home page greets the person, shows the numbers, and escapes names', as
   assert.match(html, /href="\/admin\/inquiries\/7"/);
   assert.doesNotMatch(html, /<b>Wong/);
   assert.match(html, /1&nbsp;<?\/?[^>]*>?.*new inquiry to answer|new inquiry to answer/);
-  assert.doesNotMatch(html, /Staff access|Audit log|Field conflicts/, 'viewer sees no admin shortcuts');
-  assert.doesNotMatch(html, /Edit website/);
+  assert.doesNotMatch(html, /Staff access|Audit log|Field approval/, 'viewer sees no admin shortcuts');
+  assert.doesNotMatch(html, /Site Dev/);
 });
 
 test('admins get the admin shortcuts; failed lookups show a dash; empty state is friendly', async () => {
   const admin = await render({ currentUser: { role: 'admin', name: 'Ada' }, data: data({ admin: true, conflicts: 2, signups: 1 }), attention: adminHome.attention(data({ conflicts: 2, signups: 1 })) });
-  for (const label of ['Staff access', 'Audit log', 'Field conflicts', 'Edit website']) assert.match(admin, new RegExp(label));
+  for (const label of ['Staff access', 'Audit log', 'Field approval', 'Site Dev']) assert.match(admin, new RegExp(label));
   const none = await render({ currentUser: { role: 'editor', name: '' }, data: { inquiries: null, followUp: null, reportAverage: null, conflicts: null, signups: null, admin: false }, attention: [] });
   assert.match(none, /Welcome</);
   assert.match(none, /You're all caught up/);
   assert.match(none, /No inquiries yet/);
   assert.match(none, /<b>—<\/b>/);
-  assert.match(none, /Photos/, 'editors get Photos');
+  assert.match(none, /Site Dev/, 'editors get Site Dev');
 });
 
 const url = process.env.TEST_DATABASE_URL;

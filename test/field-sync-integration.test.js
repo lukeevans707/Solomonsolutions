@@ -50,7 +50,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     const created = await response.json();
     assert.equal(created.conflict, false);
     const groupId = created.eventId;
-    assert.equal((await db('fieldentry').where('fieldentryid', created.fieldEntryId).first()).fieldentryreviewstatus, 'approved');
+    assert.equal((await db('fieldentry').where('fieldentryid', created.fieldEntryId).first()).fieldentryreviewstatus, 'pending');
     response = await fetch(`${root}/field/api/events`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store');

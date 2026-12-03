@@ -316,6 +316,14 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .atop { background: var(--navy); color: #fff; display: flex; flex-wrap: nowrap; align-items: center; gap: 0 16px; min-height: 60px; }
 .atop .mark { color: #fff; margin-right: 0; flex: none; }
 .atop .mark small { color: #b8c4de; }
+/* The logo sits as far from the left edge as from the top and bottom of the bar
+   ((60 - 41) / 2 ≈ 10px; 14px at 68px tall). The account button mirrors it on the right. */
+.atop.wrap { padding-left: 10px; padding-right: 8px; }
+.mark-logo, .mark-name { color: inherit; text-decoration: none; display: flex; align-items: center; }
+.mark-logo { border-radius: 8px; }
+.mark-logo:hover { background: rgba(255, 255, 255, .12); }
+.mark-name { display: block; }
+.atop > .icon-btn { align-self: center; margin: 0; }
 
 /* Keep portal links in one row; narrow screens can scroll them horizontally. */
 .anav { order: 0; flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; gap: 0 16px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
@@ -324,10 +332,29 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
 @media (min-width: 900px) {
   .atop { min-height: 68px; gap: 0 28px; }
+  .atop.wrap { padding-left: 14px; padding-right: 12px; }
   .anav { gap: 0 28px; }
   .anav a { font-size: 16px; }
 }
 .apage { padding-top: 24px; padding-bottom: 48px; }
+
+/* Grouped sections (Site Dev, Admin): a left sidebar of links, with the page in
+   the space between the top bar and the sidebar. lib/admin-nav.js lists the links. */
+.aside-layout { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 66px); }
+.aside { display: flex; gap: 4px; overflow-x: auto; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+.aside-title { display: none; }
+.aside a { flex: none; padding: 10px 14px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+.aside a:hover { background: var(--mist); }
+.aside a.on { background: var(--mist); color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
+.aside-main { min-width: 0; padding-left: 20px; padding-right: 20px; }
+@media (min-width: 900px) {
+  .aside-layout { grid-template-columns: 220px minmax(0, 1fr); }
+  .aside { flex-direction: column; overflow: visible; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--line); }
+  .aside-title { display: block; margin: 0 14px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+  .aside-main { padding-left: 40px; padding-right: 40px; }
+}
+/* Website editor: the public site, in edit mode, framed inside the Site Dev window. */
+.site-frame { display: block; width: 100%; height: calc(100vh - 130px); min-height: 520px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .ahead { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
 .ahead h1 { font-size: 30px; letter-spacing: -.015em; line-height: 1.1; }
 .ahead p { color: var(--mute); margin-top: 4px; }
@@ -558,3 +585,17 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .history li { display: grid; gap: 2px; padding-left: 12px; border-left: 3px solid var(--line); overflow-wrap: anywhere; }
 .plain-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .chip.warn { background: var(--warnbg); color: var(--warn); }
+
+/* Admin > Field approval: short rows; a row opens the full report in a dialog. */
+.fa-row { cursor: pointer; }
+.fa-row:hover td { background: var(--mist); }
+.fa-open { text-align: right; white-space: nowrap; }
+.fa-dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-radius: 14px; padding: 0 24px 24px; box-shadow: 0 20px 60px rgba(10, 20, 40, .35); }
+.fa-dialog::backdrop { background: rgba(10, 20, 40, .5); }
+.fa-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 12px; background: #fff; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.fa-head h2 { font-size: 22px; }
+.fa-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.fa-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; }
+.fa-answers { list-style: none; padding: 0; margin: 0 0 16px; }
+.fa-answers li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.fa-actions { position: sticky; bottom: -24px; display: flex; justify-content: flex-end; gap: 10px; padding: 16px 0 0; background: #fff; }

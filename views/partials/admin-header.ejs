@@ -2,18 +2,18 @@
 <a class="skip" href="#main">Skip to content</a>
 <%- include('icons') %>
 <% const u = currentUser;
-   const navItems = [['contacts','/admin/contacts','Beneficiaries'],['donors','/admin/donors','Donors'],['inquiries','/admin/inquiries','Inquiries'],['editor','/admin/editor','Stories']];
-   if (u && (u.role === 'admin' || u.role === 'editor')) navItems.push(['photos','/admin/photos','Photos']);
-   if (u && u.role === 'admin') {
-     navItems.unshift(['field-conflicts','/admin/field-conflicts','Field conflicts']);
-     navItems.push(['newsletter','/admin/newsletter','Newsletter'], ['staff','/admin/staff','Staff access'], ['audit','/admin/audit','Audit log'], ['website','/?edit=1','Edit website'], ['history','/site-history','Website history']);
-   } %>
+   const navItems = display.nav.topItems(u, locals.active);
+   const side = display.nav.section(u, locals.active); %>
 <header class="atop wrap">
-  <a class="mark" href="/admin"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg><span>SRCA Admin<small>Staff site</small></span></a>
+  <%# The logo returns to the public (donor) website; the name goes to the staff home page. %>
+  <div class="mark">
+    <a class="mark-logo" href="/" title="Back to the public website" aria-label="Back to the public website"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg></a>
+    <a class="mark-name" href="/admin">SRCA Admin<small>Staff site</small></a>
+  </div>
   <%# All sections remain visible and wrap on narrow screens. %>
   <nav class="anav" aria-label="Admin">
-    <% navItems.forEach(([key, href, label]) => { %>
-      <a href="<%= href %>" class="<%= active === key ? 'on' : '' %>" <%- active === key ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= label %></a>
+    <% navItems.forEach((item) => { %>
+      <a href="<%= item.href %>" class="<%= item.on ? 'on' : '' %>" <%- item.on ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= item.label %></a>
     <% }) %>
   </nav>
 
@@ -41,4 +41,15 @@
   </aside>
 </header>
 <div class="stripe thin"></div>
+<% if (side) { %>
+<div class="aside-layout">
+  <nav class="aside" aria-label="<%= side.label %>">
+    <p class="aside-title"><%= side.label %></p>
+    <% side.links.forEach((link) => { %>
+      <a href="<%= link.href %>" class="<%= side.active === link.key ? 'on' : '' %>" <%- side.active === link.key ? 'aria-current="page"' : '' %>><%= link.label %></a>
+    <% }) %>
+  </nav>
+<main id="main" class="apage aside-main">
+<% } else { %>
 <main id="main" class="apage wrap">
+<% } %>

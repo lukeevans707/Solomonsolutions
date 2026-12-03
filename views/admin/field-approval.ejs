@@ -1,0 +1,66 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<% const who = (r) => [r.stafffirstname, r.stafflastname].filter(Boolean).join(' ') || r.staffemail || 'Unknown'; %>
+<div class="ahead"><div><h1>Field approval</h1></div></div>
+<% if (done) { %><p class="devnote" role="status">Report <%= done %>.</p><% } %>
+<% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>
+
+<div class="tablebox">
+  <table class="fa-table">
+    <thead><tr><th scope="col">Date submitted</th><th scope="col">Submitted by</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
+    <tbody>
+      <% if (!reports.length && !problems.length) { %>
+        <tr><td class="empty-row" colspan="3"><strong>No field reports to review</strong></td></tr>
+      <% } %>
+      <% problems.forEach(p => { %>
+        <tr class="fa-row" data-href="<%= p.href %>">
+          <td><%= p.fieldentryreceivedat ? display.dateTime(p.fieldentryreceivedat) : 'Not recorded' %></td>
+          <td><%= who(p) %></td>
+          <td class="fa-open"><span class="chip rev"><%= p.kind %></span> <a class="btn" href="<%= p.href %>">Review</a></td>
+        </tr>
+      <% }) %>
+      <% reports.forEach(r => { %>
+        <tr class="fa-row" data-dialog="fa-<%= r.fieldentryid %>">
+          <td><%= r.fieldentryreceivedat ? display.dateTime(r.fieldentryreceivedat) : 'Not recorded' %></td>
+          <td><%= who(r) %></td>
+          <td class="fa-open"><button class="btn" type="button" data-open="fa-<%= r.fieldentryid %>">Open</button></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<% reports.forEach(r => { %>
+<dialog class="fa-dialog" id="fa-<%= r.fieldentryid %>" aria-labelledby="fa-<%= r.fieldentryid %>-h">
+  <div class="fa-head">
+    <h2 id="fa-<%= r.fieldentryid %>-h"><%= display.text(eventTypeLabel(r.fieldentrytype), 'Field report') %> — <%= display.text(r.fieldentrylocation, 'No site') %></h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <% if (r.photos.length) { %>
+    <div class="fa-photos"><% r.photos.forEach(ph => { %><img src="/admin/field-approval/<%= r.fieldentryid %>/photos/<%= ph.key %>" alt="Photo from this field report" loading="lazy"><% }) %></div>
+  <% } %>
+  <dl class="dl-grid">
+    <dt>Submitted by</dt><dd><%= who(r) %></dd>
+    <dt>Received</dt><dd><%= r.fieldentryreceivedat ? display.dateTime(r.fieldentryreceivedat) : 'Not recorded' %></dd>
+    <dt>Visit date</dt><dd><%= r.fieldentrydate ? display.date(r.fieldentrydate) : 'Not recorded' %></dd>
+    <dt>Site</dt><dd><%= display.text(r.fieldentrylocation, 'Not recorded') %></dd>
+    <dt>GPS</dt><dd><%= r.fieldentrylatitude == null || r.fieldentrylongitude == null ? 'Not recorded' : r.fieldentrylatitude + ', ' + r.fieldentrylongitude %></dd>
+    <dt>People</dt><dd><%= r.contacts.length ? r.contacts.map(c => [c.beneficiaryfirstname, c.beneficiarylastname].filter(Boolean).join(' ')).join(', ') : 'None linked' %></dd>
+    <dt>Notes</dt><dd><%= display.text(r.fieldentrynotes, 'None') %></dd>
+    <dt>Photo consent</dt><dd><%= r.fieldentryphotoconsent ? 'Yes' : 'No' %><%= r.fieldentryphotoconsentsignature ? ' — ' + r.fieldentryphotoconsentsignature : '' %></dd>
+    <dt>Story consent</dt><dd><%= r.fieldentrystoryconsent ? 'Yes' : 'No' %></dd>
+    <dt>Child shown</dt><dd><%= r.fieldentryincludeschild == null ? 'Not recorded' : r.fieldentryincludeschild ? 'Yes' : 'No' %></dd>
+    <dt>Guardian consent</dt><dd><%= r.fieldentryguardianconsent ? 'Yes' : 'No' %></dd>
+  </dl>
+  <% if (r.answers.length) { %>
+    <h3 class="section-title">Checklist</h3>
+    <ul class="fa-answers"><% r.answers.forEach(a => { %><li><span><%= a.checklistitemprompt %></span><b><%= a.checklistanswer === 'yes' ? 'Yes' : a.checklistanswer === 'no' ? 'No' : 'Not checked' %></b></li><% }) %></ul>
+  <% } %>
+  <div class="fa-actions">
+    <form method="post" action="/admin/field-approval/<%= r.fieldentryid %>/reject"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn" type="submit">Reject</button></form>
+    <form method="post" action="/admin/field-approval/<%= r.fieldentryid %>/approve"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn solid" type="submit">Approve</button></form>
+  </div>
+</dialog>
+<% }) %>
+<script src="/static/js/field-approval.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/admin-footer') %>

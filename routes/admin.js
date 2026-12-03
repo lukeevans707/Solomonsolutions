@@ -49,6 +49,16 @@ router.use('/staff', require('./staff-access'));
 // Admins read the audit log; the mounted route checks that role.
 router.use('/audit', require('./audit'));
 router.use('/field-conflicts', require('./field-conflicts'));
+router.use('/field-approval', require('./field-approval'));
+
+// Site Dev > Website: the public site in edit mode, framed inside the staff
+// page so the top bar and sidebar stay in place. Admins only (routes/site-text.js
+// only accepts saves from admins).
+router.get('/site', (req, res) => {
+  if (req.session.user.role !== 'admin') return res.status(403).render('admin/access-denied', { title: 'Access denied', active: null });
+  const page = typeof req.query.page === 'string' && /^\/[a-z0-9/-]*$/i.test(req.query.page) ? req.query.page : '/';
+  return res.render('admin/site', { title: 'Website', active: 'website', src: `${page}?edit=1` });
+});
 router.use('/donor-corrections', require('./donor-corrections'));
 // Admins manage the weekly newsletter; the mounted route checks that role.
 router.use('/newsletter', require('./newsletter'));
