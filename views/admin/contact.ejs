@@ -31,8 +31,8 @@
           <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">Review</th></tr></thead>
           <tbody>
             <% evs.forEach(e => { %>
-              <tr>
-                <td class="crm-main"><b><%= display.date(e.date) %></b></td>
+              <tr class="row-link" data-dialog="ev-<%= e.id %>">
+                <td class="crm-main"><button class="link-btn" type="button" data-open="ev-<%= e.id %>"><b><%= display.date(e.date) %></b></button></td>
                 <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(eventTypeLabel(e.type), '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Place</span><%= display.text(e.place, '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Review</span><% if (e.status === 'approved') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Approved</span><% } else if (e.status === 'rejected') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Rejected</span><% } else if (e.status === 'conflict') { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Conflict</span><% } else { %><span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Pending review</span><% } %></td>
@@ -40,6 +40,7 @@
             <% }) %>
           </tbody>
         </table></div>
+        <% evs.forEach(e => { %><%- include('_event-dialog', { e, contactId: record.id }) %><% }) %>
         <% if (evs.length >= 50) { %><p class="hint" style="margin-top:8px">Showing the latest 50 events.</p><% } %>
       <% } %>
     </section>
@@ -59,4 +60,5 @@
   </div>
 <% } %>
 
+<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

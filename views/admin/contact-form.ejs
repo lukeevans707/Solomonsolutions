@@ -38,8 +38,8 @@
           <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Place</th><th scope="col">Review</th></tr></thead>
           <tbody>
             <% evs.forEach(e => { %>
-              <tr>
-                <td class="crm-main"><b><%= display.date(e.date) %></b></td>
+              <tr class="row-link" data-dialog="ev-<%= e.id %>">
+                <td class="crm-main"><button class="link-btn" type="button" data-open="ev-<%= e.id %>"><b><%= display.date(e.date) %></b></button></td>
                 <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(eventTypeLabel(e.type), '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Place</span><%= display.text(e.place, '—') %></td>
                 <td><span class="crm-label" aria-hidden="true">Review</span><span class="chip <%= e.status === 'approved' ? 'ok' : 'rev' %>"><svg width="14" height="14" aria-hidden="true"><use href="#<%= e.status === 'approved' ? 'ok' : 'rev' %>"/></svg><%= e.status === 'approved' ? 'Approved' : e.status === 'rejected' ? 'Rejected' : e.status === 'conflict' ? 'Conflict' : 'Pending review' %></span></td>
@@ -47,6 +47,7 @@
             <% }) %>
           </tbody>
         </table></div>
+        <% evs.forEach(e => { %><%- include('_event-dialog', { e, contactId: record.id }) %><% }) %>
       <% } %>
     </section>
   <% } %>
@@ -54,4 +55,5 @@
 <script src="/static/js/phone-input.js?v=<%= assetVersion %>" defer></script>
 <script src="/static/js/beneficiary-date-picker.bundle.js?v=<%= assetVersion %>" defer></script>
 
+<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

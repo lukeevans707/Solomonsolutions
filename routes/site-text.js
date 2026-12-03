@@ -51,45 +51,65 @@ router.get('/site-images/selections', async (req, res) => {
   } catch (err) { return res.sendStatus(503); }
 });
 
-// Admin list of past text changes, 50 per page (we fetch 51 to know if there's more).
+// Site Editor > Version history, laid out like a document's version history:
+// the website in the middle (view only, as it was after the chosen version,
+// with that version's changes highlighted) and the list of versions on the
+// right. Restore makes the website text match the chosen version.
+const VERSION_ID = /^[1-9]\d{0,17}$/;
+const TIME_ZONE = 'Pacific/Guadalcanal';
+const when = (at) => {
+  const d = new Date(at);
+  const day = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: TIME_ZONE });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
+  return `${day}, ${time}`;
+};
+const monthOf = (at) => new Date(at).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: TIME_ZONE });
+
 router.get('/site-history', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Admin access required.');
   res.set('Cache-Control', 'private, no-store');
   if (!req.session.siteTextToken) req.session.siteTextToken = crypto.randomBytes(32).toString('hex');
-  const page = /^\d{1,6}$/.test(req.query.page || '') ? Number(req.query.page) : 0;
   const dbp = getDb();
-  let entries = [];
+  let versions = [];
   let error = '';
   if (dbp) {
     try {
-      entries = await (await dbp)('sitetextrevision').orderBy('revisionid', 'desc').limit(51).offset(page * 50);
+      versions = await history.listVersions(await dbp);
     } catch (err) {
       console.error('site history: could not load:', err.message);
       error = 'Could not load website history. Please try again.';
     }
-  }
+  } else error = 'The database is unavailable. History cannot be loaded.';
+  versions = versions.map((v) => ({ ...v, label: when(v.at), month: monthOf(v.at) }));
+  // Nothing chosen yet: show the current version (restore stays off).
+  const chosen = versions.find((v) => v.id === req.query.v) || versions[0] || null;
+  const isCurrent = !chosen || chosen === versions[0];
+  const pages = [];
+  (chosen ? chosen.keys : []).forEach((k) => { const p = history.pageFor(k); if (!pages.some((x) => x.path === p.path)) pages.push(p); });
+  if (!pages.length) pages.push({ path: '/', label: 'Home' });
+  const page = pages.find((p) => p.path === req.query.page) || pages[0];
   return res.status(error ? 503 : 200).render('admin/site-history', {
-    title: 'Website history', active: 'history', entries: entries.slice(0, 50),
-    hasMore: entries.length > 50, page, dbReady: Boolean(dbp), error,
-    saved: req.query.restored === '1', token: req.session.siteTextToken,
+    title: 'Version history', versions, chosen, isCurrent, pages, page, error,
+    restored: req.query.restored === '1',
+    frameSrc: `${page.path}?history=${chosen ? chosen.id : 0}`,
+    token: req.session.siteTextToken,
   });
 });
 
-// Restore: saves the revision's previous value as a new change, so the restore
+// Restore: saves the chosen version's text as a new version, so the restore
 // itself can be undone too.
 router.post('/site-history/:id/restore', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Admin access required.');
   if (!sameOrigin(req, req.body && req.body.token)) return res.status(403).send('Your editing session expired. Reload the page and try again.');
-  if (!/^[1-9]\d{0,18}$/.test(req.params.id)) return res.status(400).send('Invalid revision.');
+  if (!VERSION_ID.test(req.params.id)) return res.status(400).send('Invalid version.');
   try {
     const dbp = getDb();
     if (!dbp) return res.status(503).send('The database is unavailable. Your change was not saved.');
     const db = await dbp;
-    const revision = await db('sitetextrevision').where({ revisionid: req.params.id }).first();
-    if (!revision || !Object.hasOwn(defaults, revision.textkey)) return res.status(404).send('Revision not found.');
-    const changed = await history.save(db, revision.textkey, revision.previousvalue, req.session.user.email);
-    if (changed) audit.log(req, { action: 'site_text.restore', targetType: 'sitetext', targetId: revision.textkey });
-    return res.redirect('/site-history?restored=1');
+    if (!(await history.versionChanges(db, req.params.id))) return res.status(404).send('Version not found.');
+    const changed = await history.restoreVersion(db, req.params.id, req.session.user.email);
+    changed.forEach((key) => audit.log(req, { action: 'site_text.restore', targetType: 'sitetext', targetId: key, message: `Restored version ${req.params.id}` }));
+    return res.redirect(303, '/site-history?restored=1');
   } catch (err) {
     console.error('site history: could not restore:', err.message);
     return res.status(503).send('The database is unavailable. Your change was not saved.');

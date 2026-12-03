@@ -48,19 +48,18 @@
 <div class="tablebox">
   <table class="crm-table">
     <thead>
-      <tr><th scope="col">Name</th><th scope="col">Village or address</th><th scope="col">Phone</th><th scope="col">Field events</th><% if (canManageContacts) { %><th scope="col"><span class="sr-only">Actions</span></th><% } %></tr>
+      <tr><th scope="col">Name</th><th scope="col">Village or address</th><th scope="col">Phone</th><th scope="col">Field events</th></tr>
     </thead>
     <tbody>
       <% if (contacts.length === 0) { %>
         <tr><td class="empty-row" colspan="5"><% if (filters.q || filters.seen || filters.village) { %><strong>No matching beneficiaries</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No beneficiaries yet</strong>Beneficiaries added here or by field agents will appear here.<% } %></td></tr>
       <% } %>
-      <% contacts.forEach(c => { %>
-        <tr>
-          <td class="crm-main"><a href="/admin/contacts/<%= c.id %>"><b><%= display.text(c.name, 'Name not set') %></b></a><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
+      <% contacts.forEach(c => { const href = '/admin/contacts/' + c.id + (canManageContacts ? '/edit' : ''); %>
+        <tr class="row-link" data-href="<%= href %>">
+          <td class="crm-main"><a href="<%= href %>"><b><%= display.text(c.name, 'Name not set') %></b></a><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Village</span><%= display.text(c.address, '—') %></td>
           <td><span class="crm-label" aria-hidden="true">Phone</span><% if (c.phone) { %><a href="tel:<%= c.phone.replace(/[^+\d]/g, '') %>"><%= c.phone %></a><% } else { %>—<% } %><% if (c.messenger) { %><small>Messenger: <%= c.messenger %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Field events</span><%= c.events %><% if (c.lastEvent) { %><small>Last <%= display.date(c.lastEvent) %></small><% } %></td>
-          <% if (canManageContacts) { %><td class="crm-act"><a class="btn" href="/admin/contacts/<%= c.id %>/edit">Edit<span class="sr-only"> <%= c.name %></span></a></td><% } %>
         </tr>
       <% }) %>
     </tbody>
@@ -71,5 +70,6 @@
 </div>
 
 <script src="/static/js/beneficiary-search.js?v=<%= assetVersion %>" defer></script>
+<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/admin-footer') %>

@@ -34,7 +34,7 @@ test('the home page greets the person, shows the numbers, and escapes names', as
   const d = data();
   const html = await render({ currentUser: { role: 'viewer', name: 'Hana Test' }, data: d, attention: adminHome.attention(d) });
   assert.match(html, /Welcome, Hana/);
-  assert.match(html, /href="\/admin\/inquiries\/7"/);
+  assert.match(html, /href="\/admin\/inquiries\?open=7"/);
   assert.doesNotMatch(html, /<b>Wong/);
   assert.match(html, /1&nbsp;<?\/?[^>]*>?.*new inquiry to answer|new inquiry to answer/);
   assert.doesNotMatch(html, /Staff access|Audit log|Field approval/, 'viewer sees no admin shortcuts');
