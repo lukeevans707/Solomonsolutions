@@ -285,6 +285,7 @@ router.get('/staff/login', (req, res) => {
     message: auth.takeLoginMessage(req),
     next: auth.safeNext(req.query.next, 'staff'),
     configured: auth.config().ready,
+    passwordEnabled: require('../lib/password-login').enabled(),
   });
 });
 

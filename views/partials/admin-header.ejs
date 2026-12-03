@@ -31,7 +31,7 @@
     <ul class="drawer-list">
       <li><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#i-badge"/></svg><%= display.text(u && u.role === 'field' ? 'Field agent' : u && u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : null, 'Staff') %></span></li>
       <%# 2-Step Verification result from this sign-in (lib/mfa.js). Missing on sessions from before the check existed. %>
-      <% if (u && u.mfa) { %><li><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#i-lock"/></svg>2-step: <%= u.mfa === 'confirmed' ? 'on' : u.mfa === 'not-used' ? 'not used' : 'not reported' %></span></li><% } %>
+      <% if (u && u.mfa) { %><li><span class="drawer-row drawer-static"><svg width="24" height="24" aria-hidden="true"><use href="#i-lock"/></svg>2-step: <%= u.mfa === 'confirmed' ? 'on' : (u.mfa === 'not-used' || u.mfa === 'password') ? 'not used' : 'not reported' %></span></li><% } %>
       <li><form method="post" action="/auth/logout"><button class="drawer-row" type="submit"><svg width="24" height="24" aria-hidden="true"><use href="#i-logout"/></svg>Sign out</button></form></li>
     </ul>
     <div class="drawer-foot">

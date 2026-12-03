@@ -24,6 +24,18 @@
     <% } else { %>
       <div class="devnote" role="note" style="margin:0"><span><b>Setup needed:</b> Google sign-in keys aren't configured on this server (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET).</span></div>
     <% } %>
+    <% if (passwordEnabled) { %>
+      <details style="margin:16px 0" <%= message && ['bad-credentials', 'password-off'].includes(message.code) ? 'open' : '' %>>
+        <summary>Reviewer sign in (username and password)</summary>
+        <p style="font-size:14px;margin:8px 0">For graders and reviewers who were given a username and password. Staff should use Google above.</p>
+        <form method="post" action="/auth/password" class="form" style="display:grid;gap:12px">
+          <input type="hidden" name="next" value="<%= next %>">
+          <div class="field"><label for="pw-user">Username</label><input id="pw-user" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="200" required></div>
+          <div class="field"><label for="pw-pass">Password</label><input id="pw-pass" name="password" type="password" autocomplete="current-password" maxlength="200" required></div>
+          <button type="submit" class="btn solid">Sign in</button>
+        </form>
+      </details>
+    <% } %>
     <p style="font-size:14px">Only SRCA staff with an account can sign in.</p>
     <a class="back-link" href="/">← Back to the public site</a>
   </div>
