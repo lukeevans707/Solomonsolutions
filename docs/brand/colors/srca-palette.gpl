@@ -1,0 +1,18 @@
+GIMP Palette
+Name: SRCA Brand
+Columns: 7
+#
+  0  81 186	Flag Blue #0051BA
+ 11  42  91	Navy #0B2A5B
+ 33  91  51	Leaf Green #215B33
+252 209  22	Sun Yellow #FCD116
+ 24  32  47	Ink #18202F
+ 74  84 104	Slate #4A5468
+216 222 233	Line #D8DEE9
+238 242 248	Mist #EEF2F8
+247 249 252	Page #F7F9FC
+255 255 255	White #FFFFFF
+138  75   0	Warning #8A4B00
+253 240 213	Warning Tint #FDF0D5
+163  38  27	Error #A3261B
+251 233 231	Error Tint #FBE9E7
