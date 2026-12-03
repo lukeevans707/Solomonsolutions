@@ -64,17 +64,21 @@
   <% if (people.length === 0) { %>
     <div class="empty"><strong>Leadership profiles coming soon</strong>Names and roles of SRCA's founders and board will appear here when available.</div>
   <% } else { %>
-    <div class="cards">
-      <% people.forEach(person => { %>
-        <div class="person">
-          <div class="avatar" aria-hidden="true"><%= display.initials(person.name) %></div>
-          <div>
-            <h3><%= display.text(person.name, 'Name not provided') %></h3>
-            <p class="role"><%= display.text(person.role, 'Role not provided') %></p>
-            <% if (person.bio) { %><p class="bio"><%= person.bio %></p><% } %>
+    <div class="founders">
+      <figure class="founders-photo">
+        <img src="/static/img/founders.webp" alt="Corey and Janis Lindley smiling side by side, with turquoise water and green islands behind them" width="640" height="640" loading="lazy">
+      </figure>
+      <div class="founders-people">
+        <% people.forEach(person => { %>
+          <div class="person">
+            <div>
+              <h3><%= display.text(person.name, 'Name not provided') %></h3>
+              <p class="role"><%= display.text(person.role, 'Role not provided') %></p>
+              <% if (person.bio) { %><p class="bio"><%= person.bio %></p><% } %>
+            </div>
           </div>
-        </div>
-      <% }) %>
+        <% }) %>
+      </div>
     </div>
   <% } %>
 </section>
