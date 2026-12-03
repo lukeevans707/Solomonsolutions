@@ -16,7 +16,11 @@
       <button id="pin-submit" class="btn solid block" type="submit" disabled>Set PIN</button>
     </form>
     <noscript>JavaScript is required to unlock the field app.</noscript>
+    <% if (agent && agent.mfa === 'password') { %>
+    <p><a href="/field/pin-reset">Forgot PIN? Enter your password to reset it.</a></p>
+    <% } else { %>
     <p><a href="/auth/google?app=field&amp;pin_reset=1">Forgot PIN? Sign in with Google to reset it.</a></p>
+    <% } %>
     <p class="hint">This PIN does not encrypt data stored on this device.</p>
   </div>
 </main>

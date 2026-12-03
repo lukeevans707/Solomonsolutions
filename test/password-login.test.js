@@ -92,10 +92,15 @@ test('password sign-in: roles, lockout, retired accounts, audit', { skip: !url }
     assert.deepEqual({ role: ok.user.role, email: ok.user.email, staffId: ok.user.staffId }, { role: 'viewer', email: 'viewer@example.test', staffId: viewerId });
 
     // Every kind of refusal looks the same.
-    for (const [u, p] of [['viewer@example.test', 'wrong'], ['nobody@example.test', 'Right-pass-1'], ['field@example.test', 'Right-pass-1'],
+    for (const [u, p] of [['viewer@example.test', 'wrong'], ['nobody@example.test', 'Right-pass-1'],
       ['off@example.test', 'Right-pass-1'], ['removed@example.test', 'Right-pass-1'], ['nohash@example.test', 'anything'], ['', ''], ['viewer@example.test', 'x'.repeat(500)]]) {
       assert.deepEqual(await run(u, p), { ok: false, code: 'bad-credentials' }, u);
     }
+
+    // Field agents can sign in with a password too (the route decides which app they enter).
+    const field = await run('field@example.test', 'Right-pass-1');
+    assert.equal(field.ok, true);
+    assert.equal(field.user.role, 'field');
 
     // Lockout: wrong passwords up to the limit, then even the right one is refused.
     for (let i = 0; i < login.MAX_FAILURES; i += 1) await run('viewer@example.test', 'bad');

@@ -81,8 +81,7 @@ test('sign-up waits for approval, never touches existing accounts, and passwords
     assert.equal((await signup('google@example.test')).created, false);
     assert.equal((await db('staffaccount').where({ staffid: g.staffid }).first()).passwordhash, null);
 
-    // Approval needs a staff role, then sign-in works with that role.
-    await assert.rejects(() => accounts.approve(db, made.staffId, 'field', req), /Choose a staff role/);
+    // Approval needs a real role, then sign-in works with that role.
     await assert.rejects(() => accounts.approve(db, made.staffId, 'root', req));
     // Email being set up must not block approval: the admin's approval is the only gate.
     process.env.SES_FROM_EMAIL = 'noreply@srca.test';

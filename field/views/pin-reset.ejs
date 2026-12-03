@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<body class="login">
+<%- include('partials/icons') %>
+<div class="stripe"></div>
+<main>
+  <svg width="72" height="81" aria-hidden="true"><use href="#logo-rev"/></svg>
+  <h1>Reset your PIN</h1>
+  <p>Enter your password to set a new PIN for this device.</p>
+  <% if (message) { %>
+    <div class="devnote" role="alert" style="border-left-color:#a3261b"><%= message.text %></div>
+  <% } %>
+  <form method="post" action="/auth/password" style="display:grid;gap:12px">
+    <input type="hidden" name="area" value="field">
+    <input type="hidden" name="pin_reset" value="1">
+    <input type="hidden" name="username" value="<%= email %>">
+    <p>Signed in as <%= email %></p>
+    <div class="field"><label for="pw-pass">Password</label><input id="pw-pass" name="password" type="password" autocomplete="current-password" maxlength="200" required></div>
+    <button type="submit" class="btn solid block">Continue</button>
+  </form>
+  <p><a href="/field/home">Back</a></p>
+</main>
+</body>
+</html>

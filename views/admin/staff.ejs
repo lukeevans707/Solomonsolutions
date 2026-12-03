@@ -91,11 +91,11 @@
                 <% if (a.pendingapproval) { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
                   <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form" style="margin-top:8px;display:flex;gap:8px;align-items:center">
-                    <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= a.loginemail %></label>
+                    <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
                     <select id="approve-role-<%= a.staffid %>" name="role">
-                      <% ['viewer', 'editor', 'admin'].forEach(r => { %><option value="<%= r %>"><%= r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
+                      <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
                     </select>
-                    <button class="btn solid" type="submit" style="min-height:44px;padding:0 12px" aria-label="Approve <%= a.loginemail %>">Approve</button>
+                    <button class="btn solid" type="submit" style="min-height:44px;padding:0 12px" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
                   </form>
                 <% } else if (a.isactive) { %>
                   <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Access on</span>
@@ -109,13 +109,13 @@
                     <% } else if (!a.isactive) { %>
                       <form method="post" action="/admin/staff/<%= a.staffid %>/access<%= actionQuery %>">
                         <input type="hidden" name="active" value="on">
-                        <button class="btn" type="submit" aria-label="Turn on access for <%= a.loginemail %>">Turn on</button>
+                        <button class="btn" type="submit" aria-label="Turn on access for <%= display.text(a.loginemail, 'this staff member') %>">Turn on</button>
                       </form>
                     <% } %>
                     <details>
-                      <summary class="btn staff-remove" aria-label="Remove <%= a.loginemail %>">Remove</summary>
+                      <summary class="btn staff-remove" aria-label="Remove access for <%= display.text(a.loginemail, 'this staff member') %>">Remove</summary>
                       <form method="post" action="/admin/staff/<%= a.staffid %>/remove<%= actionQuery %>">
-                        <label class="check"><input type="checkbox" name="confirm" value="yes" required> Confirm removing access for <%= a.loginemail %></label>
+                        <label class="check"><input type="checkbox" name="confirm" value="yes" required> Confirm removing access for <%= display.text(a.loginemail, 'this staff member') %></label>
                         <button class="btn staff-remove" type="submit">Remove account</button>
                       </form>
                     </details>

@@ -10,7 +10,7 @@ const outreach = require('../lib/outreach');
 const url = process.env.TEST_DATABASE_URL;
 const env = { SES_FROM_EMAIL: 'srca@example.test', APP_BASE_URL: 'https://example.test', SESSION_SECRET: 's' };
 
-test('confirmations, 7-day follow-ups and the weekly newsletter each send once', { skip: !url }, async () => {
+test('confirmations, five business day follow-ups and the weekly newsletter each send once', { skip: !url }, async () => {
   const schema = `outreach_test_${randomBytes(8).toString('hex')}`;
   const admin = knex({ client: 'pg', connection: url });
   const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 4 } });
@@ -34,11 +34,13 @@ test('confirmations, 7-day follow-ups and the weekly newsletter each send once',
       { loginemail: 'boss@example.test', accessrole: 'admin', isactive: true },
       { loginemail: 'viewer@example.test', accessrole: 'viewer', isactive: true },
     ]);
+    const today = db.raw("(now() at time zone 'Pacific/Guadalcanal')::date");
+    const overdue = db.raw("(now() at time zone 'Pacific/Guadalcanal')::date - 8");
     const [fresh, old, oldSpam, oldDone] = await db('inquiry').insert([
-      { inquiryemail: 'Ada@Example.test', inquiryfirstname: 'Ada', inquirynewsletteroptin: true },
+      { inquiryemail: 'Ada@Example.test', inquiryfirstname: 'Ada', inquirydate: today, inquirynewsletteroptin: true },
       { inquiryemail: 'old@example.test', inquiryreceivedat: db.raw("now() - interval '8 days'") },
-      { inquiryemail: 'spam@example.test', inquiryreceivedat: db.raw("now() - interval '8 days'"), inquiryaispam: 'high' },
-      { inquiryemail: 'done@example.test', inquiryreceivedat: db.raw("now() - interval '9 days'"), inquirystatus: 'contacted' },
+      { inquiryemail: 'spam@example.test', inquirydate: overdue, inquiryaispam: 'high' },
+      { inquiryemail: 'done@example.test', inquirydate: overdue, inquirystatus: 'contacted' },
     ]).returning('inquiryid');
     await db('donor').insert([
       { donoremail: 'ada@example.test', donoremailnewsletteroptin: true },
@@ -62,7 +64,7 @@ test('confirmations, 7-day follow-ups and the weekly newsletter each send once',
     sent.length = 0;
     assert.deepEqual(await outreach.followUpOverdue(db, { send, env }), [old.inquiryid]);
     assert.deepEqual(await outreach.followUpOverdue(db, { send, env }), []);
-    assert.deepEqual(sent.map((m) => m.to), ['boss@example.test']);
+    assert.deepEqual(sent.map((m) => m.to), ['srcaadmin@gmail.com']);
     assert.ok(!sent[0].text.includes(`/inquiries/${oldSpam.inquiryid}`) && !sent[0].text.includes(`/inquiries/${oldDone.inquiryid}`));
 
     // Newsletter: one copy per opted-in address, only published stories, once a week.
