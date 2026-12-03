@@ -63,13 +63,13 @@ test('a failed confirmation is logged without the address and never thrown', asy
   }
 });
 
-test('the 7-day reminder goes to each admin once, listing links only', async () => {
+test('the five business day reminder goes only to the SRCA admin inbox', async () => {
   const sent = [];
   const db = fakeDb({ 'inquiry:update': [{ inquiryid: 9 }, { inquiryid: 4 }], staffaccount: [{ loginemail: 'a@srca.org' }, { loginemail: 'b@srca.org' }] });
   const ids = await outreach.followUpOverdue(db, { send: async (m) => sent.push(m), env });
   assert.deepEqual(ids, [4, 9]);
-  assert.deepEqual(sent.map((m) => m.to), ['a@srca.org', 'b@srca.org']);
-  assert.match(sent[0].subject, /2 inquiries have waited 7 days/);
+  assert.deepEqual(sent.map((m) => m.to), ['srcaadmin@gmail.com']);
+  assert.match(sent[0].subject, /2 inquiries have waited 5 business days/);
   assert.ok(sent[0].text.includes('https://example.org/admin/inquiries/4'));
   assert.ok(sent[0].text.includes('https://example.org/admin/inquiries/9'));
 });
