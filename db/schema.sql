@@ -73,7 +73,7 @@ CREATE TABLE Inquiry (
     InquiryIsSpam BOOLEAN,
     InquiryTriagedBy INTEGER,  -- foreign key added at the end of this file (Staff is created later)
     InquiryTriagedAt TIMESTAMPTZ,
-    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'replied', 'closed')),
+    CONSTRAINT inquiry_status_ck CHECK (InquiryStatus IN ('new', 'contacted', 'in_conversation', 'partner_donor', 'closed')),
     CONSTRAINT inquiry_triage_ck CHECK (
       (InquiryAiStatus IS NULL OR InquiryAiStatus IN ('pending', 'done', 'failed', 'skipped'))
       AND (InquiryAiType IS NULL OR InquiryAiType IN ('donate', 'volunteer', 'partner', 'other'))
@@ -350,3 +350,43 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER inquiryreply_protect_trg
     BEFORE UPDATE OR DELETE ON InquiryReply
     FOR EACH ROW EXECUTE FUNCTION inquiryreply_protect();
+
+-- Added by migration 025 (CRM notes and extra contacts for donors and inquiries).
+CREATE TABLE CrmNote (
+    NoteID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    DonorID INTEGER REFERENCES Donor(DonorID),
+    InquiryID INTEGER REFERENCES Inquiry(InquiryID),
+    NoteBody TEXT NOT NULL,
+    NoteAuthorEmail TEXT,
+    NoteCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT crmnote_one_parent_ck CHECK ((DonorID IS NOT NULL)::int + (InquiryID IS NOT NULL)::int = 1),
+    CONSTRAINT crmnote_body_ck CHECK (length(btrim(NoteBody)) > 0)
+);
+CREATE INDEX crmnote_donor_idx ON CrmNote (DonorID, NoteCreatedAt DESC);
+CREATE INDEX crmnote_inquiry_idx ON CrmNote (InquiryID, NoteCreatedAt DESC);
+
+CREATE TABLE CrmContact (
+    CrmContactID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    DonorID INTEGER REFERENCES Donor(DonorID),
+    InquiryID INTEGER REFERENCES Inquiry(InquiryID),
+    CrmContactName TEXT NOT NULL,
+    CrmContactRole TEXT,
+    CrmContactEmail TEXT,
+    CrmContactPhone TEXT,
+    CrmContactCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT crmcontact_one_parent_ck CHECK ((DonorID IS NOT NULL)::int + (InquiryID IS NOT NULL)::int = 1),
+    CONSTRAINT crmcontact_name_ck CHECK (length(btrim(CrmContactName)) > 0)
+);
+CREATE INDEX crmcontact_donor_idx ON CrmContact (DonorID);
+CREATE INDEX crmcontact_inquiry_idx ON CrmContact (InquiryID);
+
+CREATE OR REPLACE FUNCTION crm_extras_append_only() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'Notes and extra contacts are never edited or deleted';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER crmnote_append_only_trg BEFORE UPDATE OR DELETE ON CrmNote
+    FOR EACH ROW EXECUTE FUNCTION crm_extras_append_only();
+CREATE TRIGGER crmcontact_append_only_trg BEFORE UPDATE OR DELETE ON CrmContact
+    FOR EACH ROW EXECUTE FUNCTION crm_extras_append_only();

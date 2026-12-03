@@ -14,7 +14,7 @@
 
 <div class="tools">
   <nav class="seg" aria-label="Inquiry status">
-    <% [['new','New'],['replied','Replied'],['closed','Closed'],['all','All']].forEach(([v, label]) => { %>
+    <% [...statuses.map((s) => [s.value, s.label]), ['all', 'All']].forEach(([v, label]) => { %>
       <a href="/admin/inquiries<%= qs({ view: v === 'new' ? '' : v, page: 1 }) %>" class="<%= filters.view === v ? 'on' : '' %>" <%- filters.view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
     <% }) %>
   </nav>
@@ -36,7 +36,7 @@
     <% if (!aiTriageAvailable) { %><small id="triage-unavailable">AI is unavailable. You can still filter earlier suggestions.</small><% } %></div>
   <div class="field"><label for="f-age">Received</label>
     <select id="f-age" name="age">
-      <% [['', 'Any time'], ['overdue', 'Overdue (new, over ' + overdueDays + ' days)'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
+      <% [['', 'Any time'], ['overdue', 'Overdue (new, ' + overdueDays + '+ business days)'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
     </select></div>
   <div class="field"><label for="f-sort">Sort by</label>
     <select id="f-sort" name="sort">
