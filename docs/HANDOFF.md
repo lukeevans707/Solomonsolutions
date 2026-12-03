@@ -53,7 +53,7 @@ All AWS resources are defined in one CloudFormation template, [`infra/srca-stack
 | Photo storage | Amazon S3 | Private, encrypted, versioned. Kept even if the stack is deleted. |
 | Secrets | AWS Secrets Manager: `srca-0203/app` (API keys, session secret) and the generated DB secret | The app receives only the secret ARNs. |
 | Domain and HTTPS | `solomonrise.2-03.is404.net` with an ACM certificate | This domain belongs to the BYU course. See section 8. |
-| Sign-in | Google OAuth (`google-auth-library`) | The `StaffAccount` table decides who gets in and with which role. |
+| Sign-in | Google OAuth (`google-auth-library`) | The `StaffAccount` table decides who gets in and with which role. MFA is Google's 2-Step Verification; the app records whether Google confirmed it on each sign-in and can require it for staff with `STAFF_MFA=require` (see README, Sign-in). |
 | AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
 | Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
 | Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |

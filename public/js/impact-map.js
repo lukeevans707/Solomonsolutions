@@ -1,3 +1,9 @@
+// Impact map, loaded only when the visitor presses "Load map". Leaflet and the
+// map tiles are a few hundred KB, too much to download on every visit over slow
+// 3G. The list of areas on the page works without the map.
+// Libraries come from unpkg with integrity hashes (Subresource Integrity), so
+// the browser refuses them if the CDN copy was ever tampered with. Tiles are
+// OpenStreetMap. Each file gets 15 seconds; after that a clear error shows instead of hanging.
 (() => {
   const button = document.getElementById('load-impact-map');
   if (!button) return;

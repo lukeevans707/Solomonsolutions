@@ -1,3 +1,9 @@
+// In-page website editor for admins (open any page with ?edit=1).
+//
+// Admins can change selected headings and paragraphs (the list in
+// lib/site-text.js) and swap photos in fixed slots. Every save keeps the
+// previous value (lib/site-text-history.js), so /site-history can restore it,
+// and every change goes to the audit log.
 const express = require('express');
 const { getDb } = require('../lib/db');
 const audit = require('../lib/audit');
@@ -8,10 +14,12 @@ const images = require('../lib/site-images');
 const photos = require('../lib/photos');
 const { UUID_RE } = require('../field/events');
 
+// Only admins can edit the public website.
 function isAdmin(req) {
   return req.session && req.session.user && req.session.user.role === 'admin';
 }
 
+// CSRF check for the editor's JSON requests: our own origin plus the session token.
 function sameOrigin(req, token) {
   return req.get('origin') === `${req.protocol}://${req.get('host')}` &&
     req.session.siteTextToken && token === req.session.siteTextToken;
@@ -20,6 +28,7 @@ function sameOrigin(req, token) {
 
 const router = express.Router();
 
+// Public: the photo an admin chose for a slot. 404 means the page uses its default.
 router.get('/site-image/:slot', async (req, res) => {
   if (!Object.hasOwn(images.slots, req.params.slot)) return res.sendStatus(404);
   try {
@@ -30,6 +39,7 @@ router.get('/site-image/:slot', async (req, res) => {
     return res.redirect(`/media/${encodeURIComponent(row.photoid)}`);
   } catch (err) { console.error('site image: unavailable:', err.message); return res.sendStatus(503); }
 });
+// Admin only: which photo is in each slot, for the editor.
 router.get('/site-images/selections', async (req, res) => {
   if (!isAdmin(req)) return res.sendStatus(403);
   res.set('Cache-Control', 'private, no-store');
@@ -41,6 +51,7 @@ router.get('/site-images/selections', async (req, res) => {
   } catch (err) { return res.sendStatus(503); }
 });
 
+// Admin list of past text changes, 50 per page (we fetch 51 to know if there's more).
 router.get('/site-history', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Admin access required.');
   res.set('Cache-Control', 'private, no-store');
@@ -64,6 +75,8 @@ router.get('/site-history', async (req, res) => {
   });
 });
 
+// Restore: saves the revision's previous value as a new change, so the restore
+// itself can be undone too.
 router.post('/site-history/:id/restore', async (req, res) => {
   if (!isAdmin(req)) return res.status(403).send('Admin access required.');
   if (!sameOrigin(req, req.body && req.body.token)) return res.status(403).send('Your editing session expired. Reload the page and try again.');
@@ -82,6 +95,9 @@ router.post('/site-history/:id/restore', async (req, res) => {
     return res.status(503).send('The database is unavailable. Your change was not saved.');
   }
 });
+// Save all edits on a page at once. Everything is validated first (known keys,
+// 1-2000 characters, no control characters, approved photo IDs), then saved
+// in one transaction: either every change is saved or none is.
 router.post('/site-text/batch', express.json({ limit: '256kb' }), async (req, res) => {
   if (!isAdmin(req)) return res.status(403).json({ error: 'Admin access required.' });
   if (!sameOrigin(req, req.get('x-site-text-token'))) return res.status(403).json({ error: 'Your editing session expired. Reload the page and try again.' });
@@ -117,6 +133,7 @@ router.post('/site-text/batch', express.json({ limit: '256kb' }), async (req, re
   }
 });
 
+// Single-field save with the same rules. The editor page now uses /site-text/batch.
 router.post('/site-text', express.json({ limit: '12kb' }), async (req, res) => {
   const user = req.session && req.session.user;
   if (!isAdmin(req)) {

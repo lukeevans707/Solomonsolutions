@@ -1,3 +1,11 @@
+// Beneficiary list: search as you type. Without JavaScript the filter form
+// still works with its Apply button.
+//   * Waits 300 ms after typing stops, so we don't send a request per key.
+//   * Cancels the previous request (AbortController) and ignores late answers
+//     (the revision counter), so results never jump back to an older search.
+//   * Fetches the same server-rendered page and swaps in the results, so there
+//     is one source of truth for filtering (the server).
+//   * Announces the result count to screen readers through a status region.
 (function () {
   const form = document.getElementById('beneficiary-filters');
   const results = document.getElementById('beneficiary-results');

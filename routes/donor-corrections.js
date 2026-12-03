@@ -1,3 +1,10 @@
+// Gift corrections (mounted under /admin/donor-corrections).
+//
+// Donation records are financial history, so nobody edits a gift directly. A
+// staff member REQUESTS a correction with a reason; an admin APPROVES or
+// REJECTS it. This "maker-checker" split means one person can't quietly change
+// the numbers on their own, and every step is written to the audit log in the
+// same transaction as the change.
 const crypto = require('crypto');
 const express = require('express');
 const { getDb } = require('../lib/db');
@@ -6,14 +13,21 @@ const crm = require('../lib/crm');
 const audit = require('../lib/audit');
 
 const router = express.Router();
+// Positive whole numbers only (max 9 digits), checked before any database call.
 const idValid = (id) => /^[1-9]\d{0,8}$/.test(String(id));
+// Who may request a correction; approving needs 'donors:approve' (routes below).
 router.use(requirePermission('donors:correct'));
+// Pages show donor money details: never let a shared computer's cache keep them.
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
+// CSRF protection: a random token kept in the session and put in each form.
+// A form posted from another website won't have it.
 function token(req) {
   if (!req.session.donorCorrectionToken) req.session.donorCorrectionToken = crypto.randomBytes(32).toString('hex');
   return req.session.donorCorrectionToken;
 }
+// Accepts a post only from our own site (Origin header) with the session's token.
+// timingSafeEqual compares without leaking how many characters matched.
 function validToken(req) {
   const value = req.body && req.body.csrfToken;
   return req.get('origin') === `${req.protocol}://${req.get('host')}` &&
@@ -21,6 +35,9 @@ function validToken(req) {
     typeof req.session.donorCorrectionToken === 'string' &&
     crypto.timingSafeEqual(Buffer.from(value, 'hex'), Buffer.from(req.session.donorCorrectionToken, 'hex'));
 }
+// The gift as the person saw it when they opened the form. If it has changed
+// by the time they submit or an admin approves (someone else edited it), we
+// refuse instead of overwriting the other change ("optimistic locking").
 function snapshot(gift) {
   return JSON.stringify([gift.date, gift.amount, gift.note]);
 }
@@ -28,9 +45,12 @@ function giftQuery(db, donorId, giftId) {
   return db('donation').where({ donorid: donorId, donationid: giftId })
     .select('donationid as id', 'donorid', db.raw('donationdate::text as date'), 'donationamount as amount', 'donationnote as note');
 }
+// Open requests with the requester's name, oldest first, for the admin queue.
 const pendingRequests = (db) => db('donation_correction as c').leftJoin('staff as s', 's.staffid', 'c.requested_by')
   .where('c.status', 'pending').select('c.*', 's.stafffirstname', 's.stafflastname').orderBy('c.requested_at');
 
+// Saves a correction request. Returns 'saved', 'missing' or 'stale'.
+// forUpdate() locks the gift row so two requests can't race each other.
 async function requestCorrection(db, req, donorId, giftId, original, values, reason) {
   return db.transaction(async (trx) => {
     const gift = await giftQuery(trx, donorId, giftId).forUpdate().first();
@@ -47,6 +67,9 @@ async function requestCorrection(db, req, donorId, giftId, original, values, rea
   });
 }
 
+// Approves or rejects a request. On approve, the UPDATE only matches if the gift
+// still has its original values and no other correction was approved since, so
+// an approval based on old numbers can never overwrite newer ones.
 async function reviewCorrection(db, req, id, decision) {
   return db.transaction(async (trx) => {
     const correction = await trx('donation_correction').where({ id }).forUpdate().first();
@@ -69,12 +92,14 @@ async function reviewCorrection(db, req, id, decision) {
   });
 }
 
+// Sends a clear 503 page when the database isn't configured; returns null then.
 async function dbOrUnavailable(res) {
   const db = getDb();
   if (!db) { res.status(503).send('Database unavailable. Please try again when it is connected.'); return null; }
   return db;
 }
 
+// Form to request a correction for one gift.
 router.get('/new/:donorId/:giftId', async (req, res, next) => {
   try {
     if (!idValid(req.params.donorId) || !idValid(req.params.giftId)) return res.sendStatus(404);
@@ -85,6 +110,7 @@ router.get('/new/:donorId/:giftId', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
+// Submit a request: validate on the server, re-show the form with errors if needed.
 router.post('/new/:donorId/:giftId', async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Your session expired. Reload and try again.');
@@ -106,6 +132,7 @@ router.post('/new/:donorId/:giftId', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
+// Admin queue of pending requests.
 router.get('/', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     const db = await dbOrUnavailable(res); if (!db) return;
@@ -114,6 +141,7 @@ router.get('/', requirePermission('donors:approve'), async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
+// Admin decision: /:id/approve or /:id/reject. 409 if the gift changed meanwhile.
 router.post('/:id/:decision', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Your session expired. Reload and try again.');
