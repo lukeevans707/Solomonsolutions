@@ -300,6 +300,42 @@
       return saveContacts(body.contacts, body.at).then(function () { return body.contacts.length; });
     });
   }
+
+  function allEvents() {
+    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).getAll(); });
+  }
+  function getEvent(eventId) {
+    return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).get(eventId); });
+  }
+  function downloadEvents() {
+    return fetch('/field/api/events', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) throw { signin: true };
+      if (!res.ok) throw new Error('Events ' + res.status);
+      return res.json();
+    }).then(function (body) {
+      if (!Array.isArray(body.events) || !Array.isArray(body.conflictedEventIds)) throw new Error('Invalid events');
+      if (body.events.some(function (event) {
+        return !event || typeof event.eventId !== 'string' || !Number.isSafeInteger(event.revision) ||
+          event.revision < 1 || !event.summary || typeof event.summary !== 'object';
+      })) throw new Error('Invalid event');
+      return body.events;
+    });
+  }
+  function downloadEvent(eventId) {
+    return fetch('/field/api/events/' + encodeURIComponent(eventId), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (res) {
+        if (res.status === 401) throw { signin: true };
+        if (!res.ok) throw new Error('Event ' + res.status);
+        return res.json();
+      }).then(function (body) {
+        var event = body.event;
+        if (!event || event.eventId !== eventId || !Number.isSafeInteger(event.revision) ||
+            event.revision < 1 || !event.data || typeof event.data !== 'object') throw new Error('Invalid event');
+        return withTransaction([EVENTS], 'readwrite', function (tx) {
+          tx.objectStore(EVENTS).put(event);
+        }).then(function () { return event; });
+      });
+  }
   function clearResolvedConflicts() {
     return conflicts().then(function (rows) {
       var ids = rows.map(function (row) { return row.clientId; }).filter(function (id) {
@@ -350,10 +386,14 @@
           if (err && err.signin) up.signin = true;
           up.contactsFailed = true;
         }),
+        downloadEvents().then(function (events) { up.events = events; }, function (err) {
+          if (err && err.signin) up.signin = true;
+          up.eventsFailed = true;
+        }),
         clearResolvedConflicts().catch(function (err) { if (err && err.signin) up.signin = true; }),
       ]).then(function () { return up; });
     }).then(function (r) {
-      if (r.ok && !r.signin && !r.contactsFailed) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
+      if (r.ok && !r.signin && !r.contactsFailed && !r.eventsFailed) return setMeta('lastSync', new Date().toISOString()).then(function () { return r; });
       return r;
     });
   }
@@ -361,6 +401,7 @@
   root.SRCAOutbox = {
     newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, conflicts: conflicts, notify: notify,
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
+    allEvents: allEvents, getEvent: getEvent, downloadEvent: downloadEvent,
     getMeta: getMeta, setMeta: setMeta,
   };
 })(self);

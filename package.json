@@ -10,7 +10,8 @@
     "db:migrate": "node db/migrate.js",
     "staff:add": "node --env-file-if-exists=.env scripts/add-staff.js",
     "sample:load": "node --env-file-if-exists=.env scripts/sample-data.js load",
-    "sample:remove": "node --env-file-if-exists=.env scripts/sample-data.js remove"
+    "sample:remove": "node --env-file-if-exists=.env scripts/sample-data.js remove",
+    "build:beneficiary-date-picker": "node scripts/build-beneficiary-date-picker.js"
   },
   "engines": {
     "node": ">=20"
@@ -30,5 +31,15 @@
     "google-auth-library": "^9.15.1",
     "knex": "^3.3.0",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^7.3.11",
+    "@mui/x-date-pickers": "^8.29.6",
+    "dayjs": "^1.11.23",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

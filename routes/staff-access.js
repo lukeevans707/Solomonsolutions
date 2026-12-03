@@ -143,6 +143,7 @@ router.post('/:id/access', async (req, res) => {
     if (req.body.active !== 'on' && req.body.active !== 'off') throw new access.AccessError('Choose whether to turn access on or off.');
     if (!turnOn && req.body.confirm !== 'yes') throw new access.AccessError('Confirm that you want to turn off access.');
     await access.setActive(conn, id, turnOn, req);
+    if (turnOn) notice(req, 'ok', 'Access restored.');
   } catch (err) {
     auditRefusal(req, err);
     if (!(err instanceof access.AccessError)) console.error('Staff access: on/off failed:', err.message);

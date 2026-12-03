@@ -53,7 +53,7 @@ All AWS resources are defined in one CloudFormation template, [`infra/srca-stack
 | Photo storage | Amazon S3 | Private, encrypted, versioned. Kept even if the stack is deleted. |
 | Secrets | AWS Secrets Manager: `srca-0203/app` (API keys, session secret) and the generated DB secret | The app receives only the secret ARNs. |
 | Domain and HTTPS | `solomonrise.2-03.is404.net` with an ACM certificate | This domain belongs to the BYU course. See section 8. |
-| Sign-in | Google OAuth (`google-auth-library`) | The `StaffAccount` table decides who gets in and with which role. MFA is Google's 2-Step Verification; the app records whether Google confirmed it on each sign-in and can require it for staff with `STAFF_MFA=require` (see README, Sign-in). |
+| Sign-in | Google OAuth (`google-auth-library`) | `StaffAccount` decides access. Google owns 2-Step Verification; `lib/mfa.js` checks Google's optional `amr` claim. `STAFF_MFA` defaults to `record`; `require` refuses admin/editor/viewer unless Google confirms MFA, including when Google omits the claim. Field-only accounts are exempt. Google may omit `amr` until the project is published, verified, and Authentication strength claims are enabled. Enable `require` only after every admin shows confirmed in the audit log; otherwise all staff, including admins, can be locked out. |
 | AI | Claude API (`@anthropic-ai/sdk`) through `lib/ai.js` only | Inquiry triage, reply drafts, story drafts. A person approves everything. |
 | Spam protection | ALTCHA proof-of-work challenge (`lib/captcha.js`), self-hosted | The app secret still has a `TURNSTILE_SECRET_KEY` field from the original plan; the current code does not use Cloudflare Turnstile. |
 | Map | Leaflet + OpenStreetMap tiles on `/impact-map` | No API key needed. |
@@ -80,7 +80,7 @@ npm run dev                 # http://localhost:3000
 - Put your own email in `ADMIN_EMAILS` to sign in as the first admin locally.
 - Leave `ANTHROPIC_API_KEY` empty and the AI features switch themselves off.
 - **Sample data:** `npm run sample:load` fills the database with made-up, tagged rows for demos; `npm run sample:remove` deletes exactly those rows. **Run `sample:remove` on production before SRCA enters real data.**
-- **Tests:** there is no `npm test` script. Run `node --test` from the repo root. Tests named `*-postgres.test.js` skip unless `TEST_DATABASE_URL` points at a throwaway database.
+- **Tests/build:** there is no `npm test` script. Run focused tests with `node --test path/to/test.js`; PostgreSQL tests skip unless `TEST_DATABASE_URL` points at a throwaway database. Build the optional beneficiary date-picker bundle with `npm run build:beneficiary-date-picker`.
 
 ---
 
@@ -120,15 +120,18 @@ Everyone signs in with a Google account. Google proves who the person is; SRCA's
 
 | Role | Can use |
 |---|---|
-| `admin` | Everything, including Staff access, the audit log and CSV export |
-| `editor` | Staff portal; can create, edit and publish stories; can view contacts, donors and inquiries |
-| `viewer` | Staff portal, read only (all form posts are blocked) |
-| `field` | Field app only, with a 30-day session for offline work |
+| `admin` | All staff-portal permissions, including Staff access, audit, exports, website editing, donor-correction approval, and field duplicate/conflict review |
+| `editor` | Manage contacts, donors, inquiries, and stories; request donor corrections. No admin-only approvals, exports, audit, staff access, website editing, or field-conflict review |
+| `viewer` | Read contacts, donors, inquiries, and stories; form posts are blocked |
+| `field` | Field app only, with a 30-day session for offline work; admin also passes the field-area check |
 
 - **Add or change a person:** an admin opens **Staff access** (`/admin/staff`), enters email, name and role. Access can be turned off but is never deleted.
 - **Safeguards:** at least one active admin must always exist; admins can't change their own access; a role change signs that person out immediately.
 - **First admin on a new install:** put the email in `ADMIN_EMAILS`, sign in once, then remove it.
-- **Field PIN:** each field phone sets a PIN after Google sign-in. It is a screen lock, not encryption, so phones should not be shared between officers.
+- **Field PIN:** each field phone sets a local screen-lock PIN after Google sign-in. It is not encryption or server authentication; browser-profile data remains accessible to someone with that profile. Reset requires same-account Google sign-in.
+Field events and photo blobs stay in the browser's offline queue until sync is confirmed. Client IDs make retries idempotent. Stale edits and likely duplicate events are preserved for admin review at `/admin/field-conflicts`; ordinary synced events are auto-approved. Do not clear browser storage or switch profiles while uploads remain queued.
+
+Beneficiary birth dates use MUI X with the native date input as a no-JavaScript fallback. Build the committed bundle with `npm run build:beneficiary-date-picker`.
 
 ---
 
@@ -163,7 +166,7 @@ From the README's requirements table and the code's `TODO(database)` / `TODO(aut
 | Email (SES) | **Not enabled.** Inquiry notifications and AI reply drafts work, but replies are copied and sent by hand. To turn on: set `EnableSes` to `true` with SRCA's domain, add the DKIM records, request SES production access, set `SES_FROM_EMAIL`. |
 | Role permissions | Built; each role still needs checking with a real account. |
 | Field app on real phones | Offline save, sync, photo upload with consent and GPS were tested in a desktop browser at phone width; they need a test on a signed-in Android phone in the field. |
-| Field record approval | Synced events are approved automatically; possible duplicates are flagged for review. A full manual approval screen is future work. |
+| Field record review | Ordinary synced events are auto-approved; stale edits and candidate duplicates are preserved for admin review at `/admin/field-conflicts`. Verify sync and review on a signed-in phone before operational use. |
 | Story version history | Drafts and publishing work; full version history needs checking. |
 | Staff notifications and overdue flags | Overdue flag (2 days) built; notifications wait on SES. |
 | Accessibility | All public pages scored 100 on Lighthouse; signed-in staff and field pages still need an audit. |

@@ -60,3 +60,41 @@ test('event cannot save while selected photos are being processed', async () => 
   form.listeners.submit({ preventDefault() {} });
   assert.equal(saved, true);
 });
+
+test('editing a selected shared event submits its loaded revision', async () => {
+  const nodes = {};
+  function node() {
+    return { listeners: {}, value: '', hidden: false, disabled: false, files: [], addEventListener(name, fn) { this.listeners[name] = fn; }, querySelector() { return null; }, querySelectorAll() { return []; }, append() {}, appendChild() {}, setAttribute() {}, focus() {} };
+  }
+  const get = (id) => nodes[id] || (nodes[id] = node());
+  const form = get('event-form');
+  const values = { date: '2025-01-02' };
+  const type = { value: 'home_checkin', getAttribute: () => '', parentNode: { textContent: 'Home check-in' }, addEventListener() {} };
+  let submitted;
+  form.elements = Object.fromEntries(['date', 'site', 'note', 'lat', 'lng', 'consentBy', 'consentDate', 'photoConsent', 'guardianConsent', 'includesChild'].map((key) => [key, node()]));
+  form.querySelector = (selector) => selector === 'input[name="eventType"]:checked' ? type : null;
+  form.querySelectorAll = (selector) => selector === 'input[name="eventType"]' ? [type] : [];
+  const response = { eventId: 'event-1', revision: 4, data: { eventType: 'home_checkin', date: values.date, answers: {}, contactIds: [] } };
+  let savedCopy;
+  const outbox = {
+    newId: () => 'new-client-id',
+    allContacts: async () => [],
+    downloadEvent: async () => { savedCopy = response; return savedCopy; },
+    getEvent: async () => savedCopy,
+    add: (data) => { submitted = data; return Promise.resolve(); },
+  };
+  const event = await outbox.downloadEvent('event-1');
+  const document = { getElementById: get, createElement: () => node() };
+  const window = { indexedDB: {}, SRCAOutbox: outbox, Blob, isSecureContext: true };
+  const context = {
+    window, document, navigator: { onLine: false }, SRCAOutbox: outbox,
+    location: { search: '?edit=event-1', assign() {} }, URLSearchParams, Date, Promise, Blob,
+    FormData: function () { this.get = (key) => values[key] || null; },
+    URL: { createObjectURL: () => 'blob:photo', revokeObjectURL() {} }, setTimeout, clearTimeout,
+  };
+  vm.runInNewContext(fs.readFileSync('field/public/event.js', 'utf8'), context);
+  await new Promise((resolve) => setImmediate(resolve));
+  form.listeners.submit({ preventDefault() {} });
+  assert.equal(submitted.eventId, event.eventId);
+  assert.equal(submitted.baseRevision, event.revision);
+});

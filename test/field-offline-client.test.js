@@ -104,7 +104,7 @@ test('upgrade removes shared copies and private contact fields without touching 
   assert.deepEqual(stores.get('contacts').get(1), { id: 1, name: 'Old Name' });
   assert.equal(stores.get('outbox').get('pending').data.note, 'Keep');
   await api.fullSync();
-  assert.deepEqual(requests, ['/field/api/contacts']);
+  assert.deepEqual(requests, ['/field/api/contacts', '/field/api/events']);
   assert.deepEqual(stores.get('contacts').get(2), { id: 2, name: 'New Name' });
   assert.equal((await api.searchContacts('village')).length, 0);
 });
@@ -185,4 +185,32 @@ test('late upload cannot overwrite or remove a replacement queue item', async ()
   const [entry] = await api.all();
   assert.equal(entry.data.note, 'corrected');
   assert.equal(entry.sent, false);
+});
+test('shared event downloads keep the previous copy when fetch fails', async () => {
+  const old = { eventId: 'event-1', revision: 1, data: { eventType: 'home_checkin', note: 'Saved' } };
+  let fail = true;
+  const { api, stores } = offlineClient(async (url) => {
+    if (url === '/field/api/events/event-1') return fail
+      ? response({ error: 'unavailable' }, 503)
+      : response({ event: { eventId: 'event-1', revision: 2, data: { eventType: 'home_checkin', note: 'Updated' } } });
+    throw new Error(url);
+  });
+  stores.get('events').set(old.eventId, old);
+  await assert.rejects(api.downloadEvent(old.eventId));
+  assert.deepEqual(stores.get('events').get(old.eventId), old);
+  fail = false;
+  const event = await api.downloadEvent(old.eventId);
+  assert.equal(event.revision, 2);
+  assert.equal((await api.getEvent(old.eventId)).data.note, 'Updated');
+});
+
+test('sync metadata remains readable after saving', async () => {
+  const { api } = offlineClient(async (url) => {
+    if (url === '/field/api/contacts') return response({ contacts: [], at: '2025-12-03T00:00:00.000Z' });
+    throw new Error('Unexpected request: ' + url);
+  });
+  await api.setMeta('lastSync', '2025-12-03T01:00:00.000Z');
+  await api.downloadContacts();
+  assert.equal(await api.getMeta('lastSync'), '2025-12-03T01:00:00.000Z');
+  assert.equal(await api.getMeta('contactsAt'), '2025-12-03T00:00:00.000Z');
 });

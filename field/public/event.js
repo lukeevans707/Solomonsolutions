@@ -418,18 +418,16 @@
       });
   });
 
-  // Keep the original queue item until a replacement is saved.
-  if (editId && !fixId) {
-    document.getElementById('save-btn').disabled = true;
-    showErrors(['Shared events cannot be edited on this phone.']);
-  } else if (fixId) {
+  // Keep the original queue item or shared copy until a replacement is saved.
+  if (fixId || editId) {
     var saveButton = document.getElementById('save-btn');
     photoInput.disabled = true;
     saveButton.disabled = true;
-    SRCAOutbox.take(fixId).then(function (item) {
-      if (!item || item.sent || item.data.eventId) throw new Error('missing');
+    (fixId ? SRCAOutbox.take(fixId) : SRCAOutbox.getEvent(editId)).then(function (item) {
+      if (!item || (fixId && item.sent)) throw new Error('missing');
       var d = item.data;
       base = Object.assign({}, d);
+      if (editId) { base.eventId = item.eventId; base.baseRevision = item.revision; }
       if (fixId) clientIdInput.value = d.clientId;
       legacyChecks = d.checks || [];
       var eventType = d.eventType || (legacyChecks.length ? 'visit' : '');
@@ -466,9 +464,9 @@
       renderChosen();
       showChecklist();
       if (fixId) showErrors(item.errors || []);
-      document.getElementById('event-heading').textContent = 'Fix event';
+      document.getElementById('event-heading').textContent = editId ? 'Edit shared event' : 'Fix event';
       var info = document.getElementById('edit-info');
-      info.textContent = 'The original stays on this phone until you save your changes.';
+      info.textContent = editId ? 'Editing the copy saved on this phone. Another update may need staff review.' : 'The original stays on this phone until you save your changes.';
       info.hidden = false;
       saveButton.disabled = false;
     }).catch(function () {

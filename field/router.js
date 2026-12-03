@@ -174,6 +174,33 @@ api.post(['/events', '/visits'], async (req, res) => {
   }
 });
 
+api.get('/events', async (req, res) => {
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(await events.listEvents(await dbp));
+  } catch (err) {
+    console.error('Loading shared field events failed:', err);
+    res.status(500).json({ error: 'Could not load events' });
+  }
+});
+
+api.get('/events/:eventId', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!events.UUID_RE.test(req.params.eventId)) return res.status(400).json({ error: 'Bad event ID' });
+  const dbp = getDb();
+  if (!dbp) return res.status(503).json({ error: 'Database not connected' });
+  try {
+    const event = await events.getEvent(await dbp, req.params.eventId.toLowerCase());
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+    res.json({ event });
+  } catch (err) {
+    if (!err.status) console.error('Loading a shared field event failed:', err);
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Could not load event' });
+  }
+});
+
 api.post('/conflicts/status', async (req, res) => {
   const ids = req.body && req.body.clientIds;
   if (!Array.isArray(ids) || ids.length > 100 || ids.some((id) => typeof id !== 'string' || !events.UUID_RE.test(id))) {
