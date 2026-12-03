@@ -4,10 +4,6 @@
 //
 // TYPES and PILLARS come from what SRCA told us: the three program pillars
 // (data/site-content.js) and the three ways to get involved on the site.
-//
-// OWNERS are PLACEHOLDER team roles. SRCA hasn't told us who handles what, so
-// these are sensible names for a small nonprofit, not real people or jobs.
-// TODO(client): replace with SRCA's real roles or staff once they confirm them.
 const TYPES = [
   { value: 'donate', label: 'Donate', hint: 'Wants to give money or goods, or asks how to give or sponsor.' },
   { value: 'volunteer', label: 'Volunteer', hint: 'Offers time or skills, or asks how to help in person or from afar.' },
@@ -22,16 +18,8 @@ const PILLARS = [
   { value: 'none', label: 'None or unclear' },
 ];
 
-const OWNERS = [
-  { value: 'donor_relations', label: 'Donor relations' },
-  { value: 'volunteer_coordination', label: 'Volunteer coordination' },
-  { value: 'partnerships', label: 'Partnerships' },
-  { value: 'programs', label: 'Programs team' },
-  { value: 'general', label: 'General inbox' },
-];
-
 const SPAM_LEVELS = ['low', 'medium', 'high'];
 
 const labelOf = (list, value) => (list.find((x) => x.value === value) || {}).label || null;
 
-module.exports = { TYPES, PILLARS, OWNERS, SPAM_LEVELS, labelOf };
+module.exports = { TYPES, PILLARS, SPAM_LEVELS, labelOf };

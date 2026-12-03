@@ -37,7 +37,7 @@ All three call Claude through one file, `lib/ai.js`.
 
 ## Measuring accuracy (for the AI documentation)
 
-- **Triage:** `InquiryAi*` columns hold the suggestion and `InquiryType/Pillar/Owner/IsSpam` hold the staff decision. The audit log says "kept the AI suggestion" or "changed type, owner". Agreement rate = confirmations that kept the suggestion / all confirmations.
+- **Triage:** `InquiryAi*` columns hold the suggestion and `InquiryType/Pillar/Owner/IsSpam` hold the staff decision. The audit log says "kept the AI suggestion" or "changed type, pillar". Agreement rate = confirmations that kept the suggestion / all confirmations.
 - **Replies:** `ReplyAiBody` is the AI's original; `ReplyBody` is what was approved. The audit log says "unchanged", "edited after the AI draft" or "written by hand".
 - **Stories:** `StoryDraft` keeps the AI's text and `DraftEditedBeforePublish`.
 
@@ -53,7 +53,7 @@ Until the key is set, all three features show "switched off" and everything work
 ## Known limits (say these out loud; judges like honesty)
 
 - Tested with a fake Claude. The real API still needs one live check.
-- Suggested owners are placeholder roles until SRCA names real ones.
+- Triage does not suggest who should handle a message; SRCA hasn't told us its roles. The owner columns stay in the database, unused, so it can be added back.
 - The fact checker finds numbers, links, emails and capitalised names that aren't in the source. It cannot prove a sentence is true, and a name that starts a sentence can slip past it. The human check is the real safeguard.
 - SES (email) isn't set up, so nothing is sent.
 

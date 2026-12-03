@@ -114,7 +114,7 @@ test('status enhancement updates actions and only navigates after a successful c
 test('unavailable AI retains earlier suggestions and manual reply without a spam warning', () => {
   const inquiry = {
     id: 1, name: 'Visitor', message: 'Hello', matches: [], status: 'new', statusLabel: 'New',
-    triage: { confirmed: null, spamLikely: true, ai: { status: 'done', summary: 'Earlier suggestion', type: 'other', pillar: 'none', owner: 'general', spam: 'high' } },
+    triage: { confirmed: null, spamLikely: true, ai: { status: 'done', summary: 'Earlier suggestion', type: 'other', pillar: 'none', spam: 'high' } },
   };
   const locals = {
     title: 'Inquiry', inquiry, display, triageCfg: cfg, statuses: inquiries.STATUSES,
