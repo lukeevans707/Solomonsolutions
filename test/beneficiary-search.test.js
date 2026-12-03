@@ -90,7 +90,6 @@ test('debounces input, requests the server with filters and resets pagination', 
   assert.equal(request.url.searchParams.get('village'), 'Auki');
   assert.equal(request.url.searchParams.get('sort'), 'events');
   assert.equal(request.url.searchParams.has('page'), false);
-  // The matching row was not in the initial page; the server returns it here.
   respond(request, ['Alice from server', 'server next page link'], 'Showing 1–25 of 30 beneficiaries');
   await settle();
   assert.deepEqual(p.results.childNodes, ['Alice from server', 'server next page link']);

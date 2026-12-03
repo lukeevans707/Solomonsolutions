@@ -33,5 +33,6 @@ test('history describes restoring the previous value without a publication claim
   });
   assert.match(html, /Replace current website text with previous text/);
   assert.match(html, /action="\/site-history\/1\/restore"/);
+  assert.match(html, /onsubmit="return confirm\('Replace current website text with previous text\?'\)"/);
   assert.doesNotMatch(html, /Restoring publishes the previous text immediately/);
 });

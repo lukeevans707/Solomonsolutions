@@ -87,10 +87,10 @@ test('field agents can sign in from either entry without gaining staff access', 
     response = await login('staff', '/field/sync');
     assert.equal(response.headers.get('location'), '/field/sync?field_auth=1');
 
-    response = await fetch(`${base}/auth/google?app=field&pin_reset=1`, { redirect: 'manual' });
-    assert.equal(response.headers.get('location'), '/field/login');
     const reset = async (signedInCookie) => {
-      const start = await fetch(`${base}/auth/google?app=field&pin_reset=1`, { redirect: 'manual', headers: { cookie: signedInCookie } });
+      const start = await fetch(`${base}/auth/google?app=field&pin_reset=1`, {
+        redirect: 'manual', headers: signedInCookie ? { cookie: signedInCookie } : {},
+      });
       const google = new URL(start.headers.get('location'));
       assert.equal(google.searchParams.get('prompt'), 'login');
       assert.equal(google.searchParams.get('max_age'), '0');
@@ -99,23 +99,31 @@ test('field agents can sign in from either entry without gaining staff access', 
         redirect: 'manual', headers: { cookie: cookie(start) || signedInCookie },
       });
     };
-    response = await reset(fieldCookie);
+    response = await reset();
     assert.equal(response.headers.get('location'), '/field/home?pin_reset=1&field_auth=1');
     const resetCookie = cookie(response);
-    const consume = (origin) => fetch(`${base}/field/api/pin-reset`, {
-      method: 'POST', headers: { cookie: resetCookie, origin },
+    const consume = (origin, userCookie = resetCookie) => fetch(`${base}/field/api/pin-reset`, {
+      method: 'POST', headers: { cookie: userCookie, origin },
     });
     assert.equal((await consume('https://untrusted.example')).status, 403);
     assert.equal((await consume(base)).status, 200);
     assert.equal((await consume(base)).status, 403);
+    response = await reset(fieldCookie);
+    const boundResetCookie = cookie(response);
     account = { ...account, staffid: 43, loginemail: 'different@example.test' };
-    response = await reset(resetCookie);
+    response = await reset(boundResetCookie);
     assert.equal(response.headers.get('location'), '/field/home?pin_reset_failed=1');
     account = { ...account, staffid: 42, loginemail: 'agent@example.test' };
     authTimeOffset = -3600;
-    response = await reset(resetCookie);
+    response = await reset(fieldCookie);
     assert.equal(response.headers.get('location'), '/field/login');
     authTimeOffset = 0;
+    // A reset intent without a field session must not authorize a cross-origin or repeat grant.
+    response = await reset();
+    const noOriginCookie = cookie(response);
+    assert.equal((await consume('https://untrusted.example', noOriginCookie)).status, 403);
+    assert.equal((await consume(base, noOriginCookie)).status, 200);
+    assert.equal((await consume(base, noOriginCookie)).status, 403);
 
     account = { ...account, isactive: false };
     response = await login('staff', '/admin');

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../public/js/site-text.js'), 'utf8');
 
-function page(storage) {
+function page(storage, fetchImpl = async () => ({ ok: true, json: async () => ({}) })) {
   const element = (text = '', key = '') => ({
     textContent: text, dataset: key ? { siteText: key } : {}, attributes: {}, handlers: {},
     setAttribute(name, value) { this.attributes[name] = value; },
@@ -35,9 +35,11 @@ function page(storage) {
     setItem: (key, value) => storage.set(key, value),
     removeItem: (key) => storage.delete(key),
   };
-  const window = { addEventListener() {}, confirm: () => true };
-  vm.runInNewContext(script, { document, sessionStorage, window, location: { href: 'https://example.test/', origin: 'https://example.test' }, URL });
-  return { main, footer, header, ids };
+  const windowHandlers = {};
+  const window = { addEventListener(name, handler) { windowHandlers[name] = handler; }, confirm: () => true };
+  const location = { href: 'https://example.test/', origin: 'https://example.test', reload() {} };
+  vm.runInNewContext(script, { document, sessionStorage, window, location, URL, fetch: (...args) => fetchImpl(...args) });
+  return { main, footer, header, ids, windowHandlers, location };
 }
 
 test('website editing changes and previews main text only across pages', () => {
@@ -57,4 +59,40 @@ test('website editing changes and previews main text only across pages', () => {
   assert.equal(next.header.textContent, 'Navigation');
   assert.equal(next.footer.attributes.role, undefined);
   assert.equal(next.header.attributes.role, undefined);
+});
+test('beforeunload warns only for in-flight or unsafe pending changes', async () => {
+  let finishRequest;
+  const request = new Promise((resolve) => { finishRequest = resolve; });
+  const editor = page(new Map(), () => request);
+  editor.main.handlers.click({ preventDefault() {} });
+  editor.ids['site-text-input'].value = 'Updated';
+  editor.ids['site-text-form'].handlers.submit({ preventDefault() {} });
+
+  const event = () => ({ prevented: false, preventDefault() { this.prevented = true; } });
+  const safelyStored = event();
+  editor.windowHandlers.beforeunload(safelyStored);
+  assert.equal(safelyStored.prevented, false);
+
+  const saving = editor.ids['site-text-save'].handlers.click();
+  const inFlight = event();
+  editor.windowHandlers.beforeunload(inFlight);
+  assert.equal(inFlight.prevented, true);
+  assert.equal(inFlight.returnValue, '');
+
+  finishRequest({ ok: true, json: async () => ({ ok: true }) });
+  await saving;
+  const afterSave = event();
+  editor.windowHandlers.beforeunload(afterSave);
+  assert.equal(afterSave.prevented, false);
+
+  const unavailableStorage = new Map();
+  unavailableStorage.set = () => { throw new Error('Storage unavailable'); };
+  const unavailable = page(unavailableStorage);
+  unavailable.main.handlers.click({ preventDefault() {} });
+  unavailable.ids['site-text-input'].value = 'Updated';
+  unavailable.ids['site-text-form'].handlers.submit({ preventDefault() {} });
+  const storageUnavailable = event();
+  unavailable.windowHandlers.beforeunload(storageUnavailable);
+  assert.equal(storageUnavailable.prevented, true);
+  assert.equal(storageUnavailable.returnValue, '');
 });

@@ -145,6 +145,6 @@
     else if (pending()) { try { sessionStorage.removeItem(draftKey); } catch (_) {} }
   });
   window.addEventListener('beforeunload', (event) => {
-    if (saving || (storageUnavailable && pending())) { event.preventDefault(); event.returnValue = ''; }
+    if (pending() && (saving || storageUnavailable)) { event.preventDefault(); event.returnValue = ''; }
   });
 })();

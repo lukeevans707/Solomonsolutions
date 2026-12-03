@@ -326,7 +326,7 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
       stats: { new: 0, overdue: 0, oldest: null, week: 0 },
     });
     res.render('admin/inquiries', {
-      title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS,
+      title: 'Inquiries', active: 'inquiries', filters, qs: list.makeQs(filters), interests: inquiries.INTEREST_LABELS, statuses: inquiries.STATUSES,
       overdueDays: inquiries.OVERDUE_DAYS, triageCfg, aiTriageAvailable, ...data, flash: takeFlash(req),
     });
   } catch (err) { next(err); }

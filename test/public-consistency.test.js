@@ -5,6 +5,29 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ejs = require('ejs');
 const display = require('../lib/display');
+const { defaults } = require('../lib/site-text');
+const { pillars } = require('../data/site-content');
+
+test('about pillars render editable text and preserve factual counts', async () => {
+  const html = await ejs.renderFile(path.join(__dirname, '../views/public/about.ejs'), {
+    title: 'About', assetVersion: 'test', active: 'about', siteTextEditing: false,
+    siteText: (key) => key.startsWith('about.pillar.') ? `Edited ${key}` : defaults[key] || key,
+    siteTextLink: (href) => href, siteImage: (_key, fallback) => fallback, display, pillars, leaders: [],
+  });
+  for (const pillar of pillars) {
+    const keys = [
+      `about.pillar.${pillar.slug}.name`,
+      `about.pillar.${pillar.slug}.fact`,
+      `about.pillar.${pillar.slug}.summary`,
+      ...pillar.points.map((_, index) => `about.pillar.${pillar.slug}.point${index + 1}`),
+    ];
+    for (const key of keys) assert.ok(html.includes(`data-site-text="${key}">Edited ${key}`), `missing rendered marker or text: ${key}`);
+    assert.ok(html.includes(display.number(pillar.fact.value)), `missing factual count for ${pillar.slug}`);
+  }
+  assert.ok(html.includes('data-site-text="about.pillar.education.name">Edited about.pillar.education.name</h3>'));
+  assert.ok(html.includes('data-site-text="about.pillar.education.point1">Edited about.pillar.education.point1</li>'));
+  assert.ok(html.includes('<a class="btn ghost" href="#projects">Explore our projects</a>'));
+});
 
 test('gift cart updates quantities, exact totals and checkout state', () => {
   const elements = {};

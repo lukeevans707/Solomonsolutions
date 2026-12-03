@@ -1,20 +1,17 @@
 .home-layout .wrap { max-width: 1440px; margin-inline: auto; }
-.home-layout .about-hero { background: var(--navy); }
-.home-layout .about-hero img { width: 100%; max-width: 1440px; height: auto; margin-inline: auto; object-fit: contain; }
 .home-layout .band { gap: 16px; padding-top: 24px; padding-bottom: 24px; }
 .home-layout .intro { gap: 10px; padding-top: 28px; padding-bottom: 12px; }
-.home-layout .pillar { gap: 20px; padding: 24px 20px; border: 0; }
+.home-layout .pillar { gap: 20px; padding: 24px 20px; border: 0; border-radius: 14px; }
 .home-layout .pillar:nth-child(3n + 1) { background: var(--mist); }
-.home-layout .pillar:nth-child(3n + 2) { background: #fff8dc; }
-.home-layout .pillar:nth-child(3n) { background: #e7f1e9; }
+.home-layout .pillar:nth-child(3n + 2) { background: var(--warnbg); }
+.home-layout .pillar:nth-child(3n) { background: var(--page); }
+.home-layout .pillar .btn { margin-top: 12px; }
 .home-layout .pair img { aspect-ratio: 4 / 3; }
 .home-layout section.block { padding-top: 28px; padding-bottom: 28px; }
-@media (max-width: 899px) {
-  .home-layout .about-hero img { height: clamp(240px, 60vw, 360px); object-fit: cover; }
-}
 @media (min-width: 900px) {
-  .home-layout .band { gap: 32px; padding-top: 32px; padding-bottom: 32px; }
-  .home-layout .intro { gap: 32px; padding-top: 36px; }
-  .home-layout .intro h2 { font-size: 34px; }
-  .home-layout .pillar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; padding: 28px 32px; }
+  .home-layout .band { display: block; padding-top: 32px; padding-bottom: 32px; }
+  .home-layout .band .acts { margin-top: 20px; }
+  .home-layout .intro { display: block; padding-top: 36px; }
+  .home-layout .intro h2 { font-size: 34px; margin-bottom: 12px; }
+  .home-layout .pillar { grid-template-columns: 1fr; gap: 24px; padding: 28px 32px; }
 }
