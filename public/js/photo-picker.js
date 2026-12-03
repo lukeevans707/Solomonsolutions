@@ -1,3 +1,6 @@
+// Runs inside the picker iframe (see public/js/story-photo.js). Clicking a photo
+// or pressing Escape sends a message to the parent page, addressed to our own
+// origin only, so no other site can receive it.
 'use strict';
 document.addEventListener('click', (event) => {
   const button = event.target.closest('.photo-select');

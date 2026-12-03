@@ -1,3 +1,7 @@
+// Phone fields: as the person types, keep only digits (max 13, enough for
+// +677 and international numbers), spaces, brackets and dashes. The cursor is
+// put back where it was so editing the middle of a number still works.
+// The server validates the number again; this is only a convenience.
 'use strict';
 
 document.querySelectorAll('input[type="tel"][name="phone"]').forEach((input) => {

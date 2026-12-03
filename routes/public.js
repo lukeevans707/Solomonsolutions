@@ -51,6 +51,9 @@ function validateInquiry(v) {
   return errors;
 }
 
+// The inquiry form's text fields. Anything else posted is ignored. Free-text
+// fields are trimmed; the dropdown values are kept exactly as sent and checked
+// by length.
 const INQUIRY_FIELDS = ['interest', 'orgType', 'organization', 'name', 'email', 'phone', 'message', 'sourcePage'];
 function inquiryValues(body) {
   const b = body || {};
@@ -64,6 +67,9 @@ function inquiryValues(body) {
   return values;
 }
 
+// At most 20 posts a minute from one IP, on top of the ALTCHA spam check.
+// Over the limit, the form is shown again with the visitor's words kept, not a
+// bare error page, so a real person on a shared connection doesn't lose them.
 const inquiryLimit = rateLimit({
   windowMs: 60 * 1000,
   limit: 20,
@@ -87,6 +93,7 @@ router.get('/', (req, res) => {
   });
 });
 
+// Public stories: only published and not withdrawn (stories.list publicOnly).
 router.get('/stories', async (req, res, next) => {
   try {
     const db = await getDb();
@@ -98,6 +105,7 @@ router.get('/stories', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Unknown, unpublished or withdrawn stories fall through to the 404 page.
 router.get('/stories/:id', async (req, res, next) => {
   try {
     const db = await getDb();
@@ -136,6 +144,8 @@ function budgetSlices(budget) {
   const shown = cats.length > SLICE_COLOURS.length ? cats.slice(0, SLICE_COLOURS.length - 1) : cats;
   const rest = cats.slice(shown.length);
   if (rest.length) shown.push({ name: 'Other', budgeted: rest.reduce((s, c) => s + c.budgeted, 0) });
+  //   Whole-number percentages that always add up to exactly 100 (the largest
+  //   remainder method), so the legend never says 99% or 101%.
   const shares = shown.map((c) => c.budgeted / total * 100);
   const cents = shares.map(Math.floor);
   const order = shares.map((share, i) => ({ i, remainder: share - cents[i] }))
@@ -144,6 +154,7 @@ function budgetSlices(budget) {
     cents[order[i].i]++;
   }
   let angle = 0;
+  //   Each slice is an SVG path: a point on a circle of radius 90 around (100,100).
   const point = (a) => [100 + 90 * Math.sin(a), 100 - 90 * Math.cos(a)].map((n) => n.toFixed(2)).join(' ');
   return shown.map((c, i) => {
     const share = c.budgeted / total;
@@ -156,6 +167,7 @@ function budgetSlices(budget) {
   });
 }
 
+// Both loads run in parallel; each returns empty values if the database is down.
 router.get('/impact', async (req, res, next) => {
   try {
     const [impactData, finance] = await Promise.all([loadImpact(), loadAccountability()]);
@@ -184,6 +196,7 @@ router.get('/accountability', (req, res) => res.redirect(301, '/impact#donations
 const PUBLIC_ORIGIN = `https://${(process.env.CANONICAL_HOST || 'solomonrise.2-03.is404.net').toLowerCase()}`;
 const PUBLIC_PATHS = ['/', '/stories', '/impact', '/impact-map', '/get-involved', '/privacy', '/cookies'];
 
+// Search engines: index the public pages only, never staff, field or sign-in URLs.
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(
   `User-agent: *\nDisallow: /admin\nDisallow: /staff\nDisallow: /field\nDisallow: /auth\nDisallow: /checkout\nSitemap: ${PUBLIC_ORIGIN}/sitemap.xml\n`
 ));
@@ -213,6 +226,12 @@ router.get('/get-involved', (req, res) => {
   res.render('public/get-involved', formLocals({}, []));
 });
 
+// Inquiry form submit. Order matters:
+//   1. validate on the server (browser checks are only a convenience);
+//   2. inside ONE transaction, check the ALTCHA proof and save, so a message is
+//      never saved without a valid check (lib/captcha.js);
+//   3. thank the visitor, then run AI triage and the staff email in the
+//      background, so neither can slow down or break the visitor's request.
 router.post('/get-involved', inquiryLimit, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const b = req.body || {};

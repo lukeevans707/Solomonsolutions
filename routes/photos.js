@@ -1,3 +1,11 @@
+// Photo library for the website and stories.
+//
+// Two routers:
+//   admin  /admin/photos   staff upload, review consent and withdraw photos
+//   media  /media/:id      the public URL for a photo; it serves the image only
+//                          while lib/photos.js isUsable() says consent is valid
+// Consent is checked again on every public request, so withdrawing a photo
+// takes it off the site at once, without waiting for a cache to expire.
 const crypto = require('crypto');
 const express = require('express');
 const { getDb } = require('../lib/db');
@@ -9,8 +17,10 @@ const audit = require('../lib/audit');
 
 const admin = express.Router();
 const media = express.Router();
+// 3 MB: big enough for a phone photo, small enough for slow connections.
 const MAX = 3 * 1024 * 1024;
 
+// CSRF token for the photo forms (see routes/donor-corrections.js).
 function token(req) {
   if (!req.session.photoToken) req.session.photoToken = crypto.randomBytes(32).toString('hex');
   return req.session.photoToken;
@@ -18,6 +28,7 @@ function token(req) {
 function csrf(req, value) {
   return req.get('origin') === `${req.protocol}://${req.get('host')}` && typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) && typeof req.session.photoToken === 'string' && crypto.timingSafeEqual(Buffer.from(value, 'hex'), Buffer.from(req.session.photoToken, 'hex'));
 }
+// Throws a 503 error (handled by the error handlers below) if there's no database.
 async function database() {
   const db = getDb();
   if (!db) { const err = new Error('Database unavailable. Please try again.'); err.status = 503; throw err; }
@@ -51,6 +62,8 @@ function multipart(req) {
   return fields;
 }
 
+// Admins and editors only. frame-ancestors / X-Frame-Options stop another site
+// loading these pages in a hidden frame (clickjacking).
 admin.use(requireStaff, requirePermission('stories:write'));
 admin.use((req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
@@ -59,6 +72,8 @@ admin.use((req, res, next) => {
   next();
 });
 
+// Library list. importCandidates() first pulls in photos from approved field
+// visits. The picker view (used by the story editor) shows only usable photos.
 async function listing(req, res, next) {
   try {
     const db = await database();
@@ -71,6 +86,9 @@ async function listing(req, res, next) {
 }
 admin.get(['/', '/picker'], listing);
 
+// Upload. The file is checked by its first bytes (sniffImage), not by its name
+// or the browser's claimed type, so a renamed script can't get in. If saving the
+// database row fails, the stored file is deleted again so nothing is orphaned.
 admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb' }), async (req, res, next) => {
   try {
     const form = multipart(req);
@@ -93,6 +111,7 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
   } catch (err) { next(err); }
 });
 
+// Staff-only preview, including photos not yet approved for public use.
 admin.get('/:id/preview', async (req, res, next) => {
   try {
     if (!validId(req.params.id)) return res.sendStatus(404);
@@ -106,6 +125,7 @@ admin.get('/:id/preview', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Review page: shows the photo with any consent recorded on its field visit.
 async function detail(req, res, next, errors = [], values = null, status = 200) {
   try {
     if (!validId(req.params.id)) return res.sendStatus(404);
@@ -117,6 +137,9 @@ async function detail(req, res, next, errors = [], values = null, status = 200) 
   } catch (err) { return next(err); }
 }
 admin.get('/:id', detail);
+// Approve a photo for public use. A photo from a field visit also needs that
+// visit to be the current, approved, conflict-free version with photo consent
+// (and guardian consent if a child is shown).
 admin.post('/:id/review', async (req, res, next) => {
   try {
     if (!csrf(req, req.body.csrfToken)) return res.status(403).send('Your session expired. Reload and try again.');
@@ -141,6 +164,7 @@ admin.post('/:id/review', async (req, res, next) => {
     return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
 });
+// Withdraw consent: every library row for the same file is withdrawn too.
 admin.post('/:id/withdraw', async (req, res, next) => {
   try {
     if (!csrf(req, req.body.csrfToken)) return res.status(403).send('Your session expired. Reload and try again.');
@@ -157,6 +181,7 @@ admin.post('/:id/withdraw', async (req, res, next) => {
     return res.redirect(`/admin/photos/${req.params.id}${req.body.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
 });
+// Error handler: friendly messages instead of a stack trace.
 admin.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err.status === 413) return res.status(413).send('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
@@ -170,6 +195,8 @@ admin.use((err, req, res, next) => {
   });
 });
 
+// Public photo URL. isUsable() is checked again after reading the file, in case
+// consent was withdrawn while the file was loading.
 media.get('/media/:id', async (req, res, next) => {
   try {
     res.set('Cache-Control', 'no-store');

@@ -1,3 +1,13 @@
+// Admin review of field app sync problems (mounted at /admin/field-conflicts).
+//
+// Field agents work offline and sync later, so two things can go wrong:
+//   * CONFLICT: two versions of the same event (same client-made event ID)
+//     were edited on different phones. An admin picks which version is right.
+//   * POSSIBLE DUPLICATE: two different events look like the same visit (for
+//     example two agents recorded one family on one day). An admin says
+//     "same visit" (keep one) or "different visits".
+// Nothing is deleted: the losing versions are kept with status 'superseded'
+// or 'duplicate', and every decision goes to the audit log.
 const crypto = require('crypto');
 const fs = require('fs/promises');
 const path = require('path');
@@ -8,15 +18,18 @@ const audit = require('../lib/audit');
 const { eventTypeLabel } = require('../lib/crm');
 
 const router = express.Router();
+// Event IDs are UUIDs made on the phone; entry and duplicate IDs are numbers.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^[1-9][0-9]*$/;
 
+// Admins only (lib/admin-access.js); pages hold family details, so no caching.
 router.use(requirePermission('field-conflicts:review'));
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
 
+// CSRF token for the decision forms (same pattern as routes/donor-corrections.js).
 function tokenFor(req) {
   if (!req.session.fieldConflictToken) req.session.fieldConflictToken = crypto.randomBytes(32).toString('hex');
   return req.session.fieldConflictToken;
@@ -29,6 +42,10 @@ function validToken(req) {
   return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(supplied, 'hex'));
 }
 
+// Makes chosenId the current version of the event. Returns false (the page
+// then shows "this changed, review again") if the event's revision moved on,
+// or if the set of versions isn't exactly the one the admin was looking at.
+// That stops a decision made on an out-of-date screen.
 async function resolveConflict(db, req, eventId, revision, visibleIds, chosenId) {
   return db.transaction(async (trx) => {
     const group = await trx('field_event').where({ event_id: eventId }).forUpdate().first();
@@ -49,6 +66,8 @@ async function resolveConflict(db, req, eventId, revision, visibleIds, chosenId)
   });
 }
 
+// Adds people, checklist answers and photos to each entry so the admin can
+// compare versions side by side. Three queries in parallel, not one per entry.
 async function addEntryDetails(db, entries) {
   const ids = entries.map((entry) => entry.fieldentryid);
   if (!ids.length) return entries;
@@ -69,6 +88,7 @@ async function addEntryDetails(db, entries) {
   return entries;
 }
 
+// One conflicted event and all of its competing versions.
 async function loadConflict(db, eventId) {
   const group = await db('field_event').where({ event_id: eventId, conflicted: true }).first();
   if (!group) return null;
@@ -77,6 +97,7 @@ async function loadConflict(db, eventId) {
   return { group, entries };
 }
 
+// One unresolved duplicate pair and the current version of each event.
 async function loadDuplicate(db, duplicateId) {
   const duplicate = await db('field_event_duplicate').where({ duplicate_id: duplicateId }).whereNull('decision').first();
   if (!duplicate) return null;
@@ -86,6 +107,9 @@ async function loadDuplicate(db, duplicateId) {
   return { duplicate, groups, entries };
 }
 
+// Records the admin's decision on a possible duplicate. 'duplicate' marks the
+// other event as a copy of keepId; 'distinct' keeps both. Then each event's
+// status is recalculated, because one event can be in several duplicate pairs.
 async function resolveDuplicate(db, req, duplicateId, visibleIds, decision, keepId) {
   return db.transaction(async (trx) => {
     const pair = await trx('field_event_duplicate').where({ duplicate_id: duplicateId }).forUpdate().first();
@@ -119,6 +143,7 @@ async function resolveDuplicate(db, req, duplicateId, visibleIds, decision, keep
   });
 }
 
+// Shared by the GET page and a failed POST (status 409 with an error message).
 async function renderDuplicate(req, res, status = 200, error = null) {
   if (!ID.test(req.params.duplicateId) || !Number.isSafeInteger(Number(req.params.duplicateId))) return res.sendStatus(404);
   const dbp = getDb();
@@ -130,6 +155,7 @@ async function renderDuplicate(req, res, status = 200, error = null) {
   });
 }
 
+// Photos live in S3 on AWS and in .local-uploads/ on a developer's machine.
 async function readPhoto(key) {
   if (process.env.S3_BUCKET) {
     const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
@@ -139,6 +165,9 @@ async function readPhoto(key) {
   return fs.readFile(path.join(__dirname, '..', '.local-uploads', key));
 }
 
+// The photo key travels in the URL base64url-encoded. Decode it and allow only
+// the exact field photo path format, so a crafted URL can't read other files
+// (path traversal like ../../).
 function validPhotoParams(entryId, photoKey) {
   if (!ID.test(entryId) || !Number.isSafeInteger(Number(entryId)) || !/^[A-Za-z0-9_-]+$/.test(photoKey)) return null;
   const key = Buffer.from(photoKey, 'base64url').toString('utf8');
@@ -149,6 +178,7 @@ router.get('/duplicates/:duplicateId', async (req, res, next) => {
   try { return await renderDuplicate(req, res); } catch (err) { return next(err); }
 });
 
+// Photo for a duplicate review, served only if it belongs to an entry in that pair.
 router.get('/duplicates/:duplicateId/photos/:entryId/:photoKey', async (req, res, next) => {
   try {
     const { duplicateId, entryId, photoKey } = req.params;
@@ -164,6 +194,7 @@ router.get('/duplicates/:duplicateId/photos/:entryId/:photoKey', async (req, res
   } catch (err) { return next(err); }
 });
 
+// Validate every field strictly before touching the database.
 router.post('/duplicates/:duplicateId/resolve', async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Invalid or expired form. Reload the page and try again.');
@@ -184,6 +215,7 @@ router.post('/duplicates/:duplicateId/resolve', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
+// Shared by the conflict GET page and a failed POST.
 async function renderDetail(req, res, status = 200, error = null) {
   if (!UUID.test(req.params.eventId)) return res.status(404).render('admin/not-found', { title: 'Page not found', active: 'field-conflicts' });
   const dbp = getDb();
@@ -198,6 +230,7 @@ async function renderDetail(req, res, status = 200, error = null) {
   });
 }
 
+// Queue: all open conflicts and possible duplicates, newest first.
 router.get('/', async (req, res, next) => {
   try {
     const dbp = getDb();
@@ -217,6 +250,7 @@ router.get('/:eventId', async (req, res, next) => {
   try { return await renderDetail(req, res); } catch (err) { return next(err); }
 });
 
+// Photo for a conflict review, served only if it belongs to a version under review.
 router.get('/:eventId/photos/:entryId/:photoKey', async (req, res, next) => {
   try {
     const { eventId, entryId, photoKey } = req.params;
@@ -236,6 +270,7 @@ router.get('/:eventId/photos/:entryId/:photoKey', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
+// Admin picks one version; revision + visibleIds make the decision safe to retry.
 router.post('/:eventId/resolve', async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Invalid or expired form. Reload the page and try again.');

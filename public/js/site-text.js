@@ -1,3 +1,7 @@
+// In-page website editor for admins (pages opened with ?edit=1).
+// Edits are kept as a draft in sessionStorage until the admin presses Save,
+// then sent in one request to /site-text/batch (routes/site-text.js) with the
+// session's CSRF token in a header.
 'use strict';
 
 (() => {

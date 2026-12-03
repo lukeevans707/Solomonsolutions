@@ -1,3 +1,7 @@
+// Story editor: "Choose photo" opens the photo library picker in a dialog
+// (an iframe of /admin/photos/picker). The picker tells us which photo was
+// chosen with postMessage; we accept the message only from our own origin and
+// our own iframe, and only if the ID looks like a photo ID.
 'use strict';
 
 const dialog = document.getElementById('story-photo-dialog');

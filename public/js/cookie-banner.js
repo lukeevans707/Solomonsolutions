@@ -1,3 +1,6 @@
+// Cookie banner enhancement. Without JavaScript the banner's buttons are plain
+// forms that post to /cookies and reload the page (lib/cookies.js). With it, we
+// post in the background and hide the banner, so the visitor keeps their place.
 (() => {
   const banner = document.querySelector('.cookie-banner');
   if (!banner || !window.fetch) return;

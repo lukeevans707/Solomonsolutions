@@ -29,6 +29,9 @@ router.use((req, res, next) => {
   res.locals.dbReady = Boolean(getDb());
   next();
 });
+// Every /admin page needs a signed-in staff member (lib/admin-access.js). Each
+// route below then names the permission it needs, e.g. requirePermission(
+// 'donors:write'), so the role rules live in one table, not in each route.
 router.use(requireStaff);
 
 router.get('/', (req, res) => res.redirect('/admin/contacts'));
@@ -120,6 +123,9 @@ router.get('/contacts/:id/edit', requirePermission('contacts:write'), async (req
   } catch (err) { next(err); }
 });
 
+// One handler for add (POST /contacts) and edit (POST /contacts/:id). Validate on
+// the server, and on errors show the form again with what the person typed.
+// After saving, redirect (303) so refreshing the page doesn't post it twice.
 router.post(['/contacts', '/contacts/:id'], requirePermission('contacts:write'), async (req, res, next) => {
   const editing = Boolean(req.params.id);
   const { values, errors } = crm.validateContact(req.body);
@@ -280,6 +286,7 @@ router.get('/donors/:id/edit', requirePermission('donors:write'), async (req, re
   } catch (err) { next(err); }
 });
 
+// Add or edit a donor; same pattern as contacts above.
 router.post(['/donors', '/donors/:id'], requirePermission('donors:write'), async (req, res, next) => {
   const editing = Boolean(req.params.id);
   const { values, errors } = crm.validateDonor(req.body);
@@ -419,6 +426,9 @@ router.post('/inquiries/:id/reply/approve', requirePermission('inquiries:write')
   return r.ok ? 'Reply approved. It has not been sent: copy it into your email.' : r.error;
 }));
 
+// Change an inquiry's pipeline status. Works as a normal form post or, with
+// JavaScript, as a JSON request from the inquiry page (public/js/inquiry-status.js).
+// The session token is the CSRF check.
 router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async (req, res, next) => {
   const wantsJson = req.get('Accept') === 'application/json';
   const fail = (code, message) => {
@@ -520,6 +530,8 @@ router.get('/editor/:id/edit', requirePermission('stories:write'), async (req, r
     res.render('admin/editor-story', { title: 'Edit story', active: 'editor', post, pillars: stories.PILLARS, errors: [] });
   } catch (err) { next(err); }
 });
+// Unpublish a live story, or delete a draft. Needs a ticked confirmation, and the
+// change and its audit record are saved in one transaction.
 router.post('/editor/:id/:action(unpublish|delete)', requirePermission('stories:write'), async (req, res, next) => {
   try {
     const db = await getDb();
@@ -543,6 +555,13 @@ router.post('/editor/:id/:action(unpublish|delete)', requirePermission('stories:
 });
 
 
+// Save a story. One form, several buttons (req.body.action):
+//   draft    save without consent details (they're kept from the saved story)
+//   publish  check everything except consent, then show the confirmation page
+//   confirm  the confirmation page: consent must now be complete; then publish
+//   edit     go back from the confirmation page to the editor
+// A story that started as an AI draft also needs the editor to tick that they
+// checked every fact (lib/story-assist.js), because a person approves all AI text.
 router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), async (req, res, next) => {
   const post = stories.values(req.body);
   post.id = req.params.id;
