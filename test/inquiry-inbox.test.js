@@ -42,7 +42,8 @@ function memoryDb() {
       limit() { return query; },
       async offset() { return [...rows.values()].map((row) => ({ ...row, agedays: 0 })); },
       then(resolve, reject) {
-        return Promise.resolve(grouped ? [{ inquirystatus: 'new', n: rows.size }] : []).then(resolve, reject);
+        // The CRM board awaits its query directly (lib/inquiries.js board()).
+        return Promise.resolve(grouped ? [{ inquirystatus: 'new', n: rows.size }] : [...rows.values()].map((row) => ({ ...row, agedays: 0, rank: 1 }))).then(resolve, reject);
       },
     };
     return query;
@@ -170,9 +171,10 @@ test('submission fails closed, keeps inputs, and inbox requires staff', async (t
   const storedViewer = await fetch(`${base}/admin/inquiries`, { headers: { 'x-test-role': 'viewer' } });
   assert.equal(storedViewer.status, 200);
   const inbox = await storedViewer.json();
-  assert.equal(inbox.counts.new, 1);
-  assert.equal(inbox.inquiries[0].name, 'Ada Example');
-  assert.equal(inbox.inquiries[0].organization, form.organization);
+  const uncontacted = inbox.columns.find((c) => c.value === 'new');
+  assert.equal(uncontacted.total, 1);
+  assert.equal(uncontacted.cards[0].name, 'Ada Example');
+  assert.equal(uncontacted.cards[0].organization, form.organization);
   const simple = new URLSearchParams({ name: 'Simple Visitor', email: 'simple@example.org', message: 'Hello', privacyConsent: 'yes', altcha: 'proof' });
   const simpleResponse = await fetch(`${base}/get-involved`, { method: 'POST', body: simple });
   assert.equal(simpleResponse.status, 200);

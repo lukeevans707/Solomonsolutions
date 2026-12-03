@@ -9,25 +9,25 @@ const adminHome = require('../lib/admin-home');
 const display = require('../lib/display');
 
 test('needs-attention rows are ordered by urgency and skip anything with nothing to do', () => {
-  assert.deepEqual(adminHome.attention({ inquiries: { new: 0, overdue: 0 }, followUp: 0, conflicts: 0, signups: 0 }), []);
-  const rows = adminHome.attention({ inquiries: { new: 5, overdue: 2 }, followUp: 1, conflicts: 3, signups: 1 });
+  assert.deepEqual(adminHome.attention({ inquiries: { new: 0, overdue: 0 }, toConvert: 0, conflicts: 0, signups: 0 }), []);
+  const rows = adminHome.attention({ inquiries: { new: 5, overdue: 2 }, toConvert: 1, conflicts: 3, signups: 1 });
   assert.deepEqual(rows.map((r) => [r.count, r.href]), [
     [2, '/admin/inquiries?view=new&age=overdue'],
     [3, '/admin/inquiries?view=new'], // new that are not yet overdue
     [1, '/admin/staff'],
     [3, '/admin/field-approval'],
-    [1, '/admin/donors?view=follow-up'],
+    [1, '/admin/inquiries'],
   ]);
   assert.match(rows[0].text, /inquiries have waited/);
   assert.match(adminHome.attention({ inquiries: { new: 1, overdue: 1 } })[0].text, /^inquiry has waited/);
   // A failed lookup (null) just hides that row.
-  assert.deepEqual(adminHome.attention({ inquiries: null, followUp: null, conflicts: null, signups: null }), []);
+  assert.deepEqual(adminHome.attention({ inquiries: null, toConvert: null, conflicts: null, signups: null }), []);
 });
 
 const render = (locals) => ejs.renderFile(join(__dirname, '../views/admin/home.ejs'), { title: 'Home', active: 'home', assetVersion: 't', display, flash: null, dbReady: true, ...locals });
 const data = (extra = {}) => ({
   inquiries: { new: 2, overdue: 1, latest: [{ id: 7, name: 'Jamie <b>Wong', organization: '', interestLabel: 'Partner', statusLabel: 'New', overdue: false, receivedAt: new Date('2026-12-01T00:00:00Z'), date: null }] },
-  followUp: 3, reportAverage: 0.3, conflicts: null, signups: null, admin: false, ...extra,
+  toConvert: 3, reportAverage: 0.3, conflicts: null, signups: null, admin: false, ...extra,
 });
 
 test('the home page greets the person, shows the numbers, and escapes names', async () => {
@@ -38,18 +38,18 @@ test('the home page greets the person, shows the numbers, and escapes names', as
   assert.doesNotMatch(html, /<b>Wong/);
   assert.match(html, /1&nbsp;<?\/?[^>]*>?.*new inquiry to answer|new inquiry to answer/);
   assert.doesNotMatch(html, /Staff access|Audit log|Field approval/, 'viewer sees no admin shortcuts');
-  assert.doesNotMatch(html, /Site Dev/);
+  assert.doesNotMatch(html, /Site Editor/);
 });
 
 test('admins get the admin shortcuts; failed lookups show a dash; empty state is friendly', async () => {
   const admin = await render({ currentUser: { role: 'admin', name: 'Ada' }, data: data({ admin: true, conflicts: 2, signups: 1 }), attention: adminHome.attention(data({ conflicts: 2, signups: 1 })) });
-  for (const label of ['Staff access', 'Audit log', 'Field approval', 'Site Dev']) assert.match(admin, new RegExp(label));
-  const none = await render({ currentUser: { role: 'editor', name: '' }, data: { inquiries: null, followUp: null, reportAverage: null, conflicts: null, signups: null, admin: false }, attention: [] });
+  for (const label of ['Staff access', 'Audit log', 'Field approval', 'Site Editor']) assert.match(admin, new RegExp(label));
+  const none = await render({ currentUser: { role: 'editor', name: '' }, data: { inquiries: null, toConvert: null, reportAverage: null, conflicts: null, signups: null, admin: false }, attention: [] });
   assert.match(none, /Welcome</);
   assert.match(none, /You're all caught up/);
   assert.match(none, /No inquiries yet/);
   assert.match(none, /<b>—<\/b>/);
-  assert.match(none, /Site Dev/, 'editors get Site Dev');
+  assert.match(none, /Site Editor/, 'editors get Site Editor');
 });
 
 const url = process.env.TEST_DATABASE_URL;
@@ -63,7 +63,7 @@ test('home numbers come from the database and admin-only counts are skipped for 
     await db('inquiry').insert([
       { inquiryemail: 'a@x.test', inquiryfirstname: 'Old', inquirystatus: 'new', inquirydate: db.raw("current_date - 30") },
       { inquiryemail: 'b@x.test', inquiryfirstname: 'Fresh', inquirystatus: 'new', inquirydate: db.raw('current_date') },
-      { inquiryemail: 'c@x.test', inquiryfirstname: 'Done', inquirystatus: 'closed', inquirydate: db.raw("current_date - 40") },
+      { inquiryemail: 'c@x.test', inquiryfirstname: 'Done', inquirystatus: 'not_interested', inquirydate: db.raw("current_date - 40") },
     ]);
     const [s] = await db('staff').insert({ staffemail: 'p@x.test', staffrole: 'Viewer' }).returning('staffid');
     await db('staffaccount').insert({ staffid: s.staffid, loginemail: 'p@x.test', accessrole: 'viewer', isactive: false, pendingapproval: true });
@@ -73,7 +73,7 @@ test('home numbers come from the database and admin-only counts are skipped for 
     assert.equal(asAdmin.inquiries.new, 2);
     assert.equal(asAdmin.inquiries.overdue, 1);
     assert.equal(asAdmin.inquiries.latest.length, 3);
-    assert.equal(asAdmin.followUp, 1);
+    assert.equal(asAdmin.toConvert, 0);
     assert.equal(asAdmin.signups, 1);
     assert.equal(asAdmin.conflicts, 0);
     const asViewer = await adminHome.load(db, 'viewer');

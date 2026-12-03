@@ -7,23 +7,20 @@ const display = require('../lib/display');
 const common = { title: 'Admin', active: '', currentUser: { role: 'admin' }, assetVersion: 'test', display };
 const render = (name, locals) => ejs.renderFile(path.join(__dirname, '../views/admin', name + '.ejs'), { ...common, ...locals });
 
-test('inquiry filter remains usable for earlier suggestions when AI is off', async () => {
-  const locals = {
-    stats: { new: 0, overdue: 0, oldest: null, week: 0 },
-    counts: { new: 0, contacted: 0, in_conversation: 0, partner_donor: 0, closed: 0, all: 0 },
-    statuses: require('../lib/inquiries').STATUSES,
-    filters: { view: 'new', q: '', interest: '', triage: 'spam', age: '', sort: '' },
-    interests: {}, overdueDays: 7, inquiries: [], dbReady: true,
-    pager: { total: 0, pages: 1 }, qs: () => '',
-  };
-  for (const available of [false, true]) {
-    const html = await render('inquiries', { ...locals, aiTriageAvailable: available });
-    const select = html.match(/<select id="f-triage"[^>]*>[\s\S]*?<\/select>/)[0];
-    assert.doesNotMatch(select, /disabled/);
-    assert.match(select, /value="spam" selected/);
-    assert.equal(html.includes('AI is unavailable.'), !available);
-    assert.equal(select.includes('aria-describedby="triage-unavailable"'), !available);
-  }
+test('inquiry board shows one column per stage with name and type only', async () => {
+  const { STATUSES } = require('../lib/inquiries');
+  const columns = STATUSES.map((st) => ({ ...st, total: 0, cards: [] }));
+  columns[0].cards.push({ id: 1, name: 'Ada Example', email: 'ada@example.org', interestLabel: 'Volunteer', message: 'Long message text', donorId: null });
+  columns[0].total = 1;
+  const html = await render('inquiries', {
+    columns, statuses: STATUSES, filters: { q: '', interest: '', age: '' }, interests: { volunteer: 'Volunteer' },
+    methods: { call: 'Call' }, token: 't', isAdmin: true, canManageInquiries: true, flash: null,
+  });
+  for (const st of STATUSES) assert.match(html, new RegExp(`<h2 id="col-${st.value}">${st.label}</h2>`));
+  assert.match(html, /Ada Example/);
+  assert.match(html, /Volunteer/);
+  assert.doesNotMatch(html, /Long message text/);
+  assert.doesNotMatch(html, /class="stats/);
 });
 
 test('history describes restoring the previous value without a publication claim', async () => {

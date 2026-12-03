@@ -13,7 +13,6 @@
       <div><span>Total given</span><b><%= display.money(record.given, 'USD', '$0.00', 2) %></b></div>
       <div><span>Gifts</span><b><%= record.gifts || 0 %></b></div>
       <div><span>Last gift</span><b><%= display.date(record.lastGift, 'Never') %></b></div>
-      <div><span>Follow-up</span><b><%= record.needsFollowUp ? 'Needed' : 'Not needed' %></b></div>
     </div>
   <% } %>
   <form class="formbox form" method="post" action="/admin/donors<%= mode === 'edit' ? '/' + record.id : '' %>" style="max-width:none">
@@ -40,7 +39,6 @@
       <div class="field"><label for="role">Role at the organization</label><input id="role" name="role" type="text" maxlength="100" autocomplete="off" value="<%= record.role %>"></div>
     </div>
     <label class="check"><input type="checkbox" name="newsletter" value="yes" <%= record.newsletter ? 'checked' : '' %>>Gets SRCA's email newsletter</label>
-    <p class="hint">Donors can't be deleted. Total given is worked out from their gifts, so it isn't edited here.</p>
     <div class="form-actions">
       <button class="btn solid" type="submit"><%= mode === 'add' ? 'Add donor' : 'Save changes' %></button>
       <a class="btn" href="/admin/donors">Cancel</a>
@@ -48,6 +46,9 @@
   </form>
 
   <% if (mode === 'edit') { %>
+    <form class="remove-donor" method="post" action="/admin/donors/<%= record.id %>/remove" onsubmit="return confirm('Remove this donor from the CRM? Their gifts stay on record.')">
+      <button class="btn danger" type="submit">Remove donor</button>
+    </form>
     <section style="margin-top:28px" aria-labelledby="gifts-h">
       <h2 id="gifts-h" class="section-title">Gifts</h2>
       <% const gifts = display.list(record.donations); %>

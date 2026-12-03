@@ -5,83 +5,77 @@
 
 <%- include('_flash') %>
 
-<%- include('_stats', { stats: [
-  { value: display.number(stats.new, '0'), label: 'New' },
-  { value: display.number(stats.overdue, '0'), label: 'Overdue' },
-  { value: stats.oldest === null ? '—' : stats.oldest + (stats.oldest === 1 ? ' day' : ' days'), label: 'Longest wait' },
-  { value: display.number(stats.week, '0'), label: 'Received, last 7 days' },
-] }) %>
-
-<div class="tools">
-  <nav class="seg" aria-label="Inquiry status">
-    <% [...statuses.map((s) => [s.value, s.label]), ['all', 'All']].forEach(([v, label]) => { %>
-      <a href="/admin/inquiries<%= qs({ view: v === 'new' ? '' : v, page: 1 }) %>" class="<%= filters.view === v ? 'on' : '' %>" <%- filters.view === v ? 'aria-current="page"' : '' %>><%= label %> <%= counts[v] %></a>
-    <% }) %>
-  </nav>
-</div>
-
-<form class="filters" method="get" action="/admin/inquiries" role="search" aria-label="Search and filter inquiries">
-  <% if (filters.view !== 'new') { %><input type="hidden" name="view" value="<%= filters.view %>"><% } %>
+<form class="filters filters-row" method="get" action="/admin/inquiries" role="search" aria-label="Search and filter inquiries">
   <div class="field filters-q">
     <label for="f-q">Search</label>
     <div class="search"><svg width="18" height="18" aria-hidden="true"><use href="#search"/></svg><input id="f-q" type="search" name="q" value="<%= filters.q %>" placeholder="Name, email, organization or message" enterkeyhint="search"></div>
   </div>
-  <div class="field"><label for="f-interest">Type of message</label>
-    <select id="f-interest" name="interest"><option value="">Anything</option>
+  <div class="field"><label for="f-interest">Type</label>
+    <select id="f-interest" name="interest"><option value="">Any</option>
       <% Object.entries(interests).forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.interest === v ? 'selected' : '' %>><%= label %></option><% }) %></select></div>
-  <div class="field"><label for="f-triage">AI suggestions</label>
-    <select id="f-triage" name="triage" <% if (!aiTriageAvailable) { %>aria-describedby="triage-unavailable"<% } %>>
-      <% [['', 'All'], ['check', 'AI suggested, not yet checked'], ['spam', 'Likely spam']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.triage === v ? 'selected' : '' %>><%= label %></option><% }) %>
-    </select>
-    <% if (!aiTriageAvailable) { %><small id="triage-unavailable">AI is unavailable. You can still filter earlier suggestions.</small><% } %></div>
   <div class="field"><label for="f-age">Received</label>
     <select id="f-age" name="age">
-      <% [['', 'Any time'], ['overdue', 'Overdue (new, ' + overdueDays + '+ business days)'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
+      <% [['', 'Any time'], ['week', 'Last 7 days'], ['month', 'Last 30 days']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.age === v ? 'selected' : '' %>><%= label %></option><% }) %>
     </select></div>
-  <div class="field"><label for="f-sort">Sort by</label>
-    <select id="f-sort" name="sort">
-      <% [['', 'Newest first'], ['oldest', 'Oldest first']].forEach(([v, label]) => { %><option value="<%= v %>" <%= filters.sort === v ? 'selected' : '' %>><%= label %></option><% }) %>
-    </select></div>
-  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/inquiries<%= filters.view !== 'new' ? '?view=' + filters.view : '' %>">Clear</a></div>
+  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/inquiries">Clear</a></div>
 </form>
 
-<% const ageLabels = { overdue: 'Overdue', week: 'Last 7 days', month: 'Last 30 days' };
-   const triageLabels = { check: 'AI suggested, not yet checked', spam: 'Likely spam' };
-   const hasFilters = Boolean(filters.q || filters.interest || filters.age || filters.triage); %>
-<%- include('_active-filters', { clearHref: '/admin/inquiries' + (filters.view !== 'new' ? '?view=' + filters.view : ''), active: [
-  ...(filters.q ? [{ label: 'Search: ' + filters.q, href: '/admin/inquiries' + qs({ q: '', page: 1 }) }] : []),
-  ...(filters.interest ? [{ label: 'Interested in: ' + interests[filters.interest], href: '/admin/inquiries' + qs({ interest: '', page: 1 }) }] : []),
-  ...(filters.triage ? [{ label: 'AI suggestions: ' + triageLabels[filters.triage], href: '/admin/inquiries' + qs({ triage: '', page: 1 }) }] : []),
-  ...(filters.age ? [{ label: ageLabels[filters.age], href: '/admin/inquiries' + qs({ age: '', page: 1 }) }] : []),
-] }) %>
-
-<div class="tablebox">
-  <table class="crm-table">
-    <thead><tr><th scope="col">From</th><th scope="col">Type</th><th scope="col">Message</th><th scope="col">Received</th><th scope="col">Status</th></tr></thead>
-    <tbody>
-      <% if (inquiries.length === 0) { %>
-        <tr><td class="empty-row" colspan="5"><% if (hasFilters) { %><strong>No matching inquiries</strong>Try removing a filter.<% } else if (filters.view === 'new') { %><strong>No new inquiries</strong>You're all caught up.<% } else { %><strong>No inquiries here</strong>Try another status.<% } %></td></tr>
-      <% } %>
-      <% inquiries.forEach(i => { %>
-        <tr>
-          <td class="crm-main"><a href="/admin/inquiries/<%= i.id %>"><b><%= display.text(i.name, i.email || 'No name') %></b></a><% if (i.organization) { %><small><%= i.organization %></small><% } %></td>
-          <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(i.interestLabel, '—') %>
-            <% if (i.triage.typeIsAi) { %><small>AI suggestion</small><% } %>
-            <% if (i.triage.pillarLabel && i.triage.pillar !== 'none') { %><small><%= i.triage.pillarLabel %></small><% } %>
-            </td>
-          <td class="crm-msg"><span class="crm-label" aria-hidden="true">Message</span><%= i.message && i.message.length > 140 ? i.message.slice(0, 140) + '…' : display.text(i.message, '—') %><% if (i.triage.ai.status === 'done' && i.triage.ai.summary) { %><small>AI summary: <%= i.triage.ai.summary %></small><% } %></td>
-          <td><span class="crm-label" aria-hidden="true">Received</span><%= display.date(i.date) %><% if (i.status === 'new' && i.ageDays !== null) { %><small><%= i.ageDays === 0 ? 'Today' : i.ageDays + (i.ageDays === 1 ? ' day ago' : ' days ago') %></small><% } %></td>
-          <td><span class="crm-label" aria-hidden="true">Status</span>
-            <% if (i.overdue) { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Overdue</span>
-            <% } else { %><span class="chip <%= i.status === 'new' ? 'info' : 'ok' %>"><%= i.statusLabel %></span><% } %>
-            <% if (i.triage.spamLikely) { %><span class="chip rev" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Likely spam</span>
-            <% } else if (i.triage.needsCheck) { %><span class="chip info" style="margin-top:4px"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg>Check AI suggestion</span><% } %></td>
-        </tr>
-      <% }) %>
-    </tbody>
-  </table>
+<div class="board" id="crm-board" data-token="<%= token %>" data-can-write="<%= canManageInquiries ? '1' : '' %>" data-admin="<%= isAdmin ? '1' : '' %>">
+  <% columns.forEach(col => { %>
+    <section class="board-col" data-status="<%= col.value %>" aria-labelledby="col-<%= col.value %>">
+      <header class="board-head board-<%= col.value %>">
+        <h2 id="col-<%= col.value %>"><%= col.label %></h2>
+        <span class="board-count"><%= col.total %></span>
+      </header>
+      <ul class="board-cards">
+        <% col.cards.forEach(c => { %>
+          <li class="board-card" data-id="<%= c.id %>" <%- canManageInquiries ? 'draggable="true"' : '' %>>
+            <button type="button" class="board-open">
+              <b><%= display.text(c.name, c.email || 'No name') %></b>
+              <span><%= display.text(c.interestLabel, 'Other') %></span>
+              <% if (c.donorId) { %><span class="chip ok">Donor</span><% } %>
+            </button>
+          </li>
+        <% }) %>
+      </ul>
+      <% if (!col.cards.length) { %><p class="board-empty">Empty</p><% } %>
+    </section>
+  <% }) %>
 </div>
 
-<%- include('_pager', { basePath: '/admin/inquiries', noun: 'inquiries' }) %>
+<dialog class="crm-dialog" id="crm-card" aria-labelledby="crm-card-name">
+  <div class="crm-dialog-head">
+    <div><h2 id="crm-card-name"></h2><p class="crm-card-type"></p></div>
+    <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <p class="crm-error" role="alert" hidden></p>
+  <dl class="dl-grid crm-facts"></dl>
+  <blockquote class="crm-note"></blockquote>
+  <div class="crm-row">
+    <label for="crm-stage">Stage</label>
+    <select id="crm-stage" <%- canManageInquiries ? '' : 'disabled' %>>
+      <% statuses.forEach(st => { %><option value="<%= st.value %>"><%= st.label %></option><% }) %>
+    </select>
+    <a class="btn crm-full" href="#">Full record</a>
+  </div>
+  <div class="crm-convert" hidden>
+    <% if (isAdmin) { %><button class="btn solid" type="button" data-convert>Convert to donor</button><% } else { %><span class="chip info">Waiting for an admin to convert to donor</span><% } %>
+  </div>
+  <a class="btn crm-donor" href="#" hidden>Open donor record</a>
+  <% if (canManageInquiries) { %>
+    <button class="btn" type="button" data-add-contact>+ Add contact</button>
+    <form class="crm-log-form" hidden>
+      <fieldset><legend class="sr-only">How did you contact them?</legend>
+        <% Object.entries(methods).forEach(([v, label], i) => { %><label><input type="radio" name="method" value="<%= v %>" <%= i === 0 ? 'checked' : '' %>> <%= label %></label><% }) %>
+      </fieldset>
+      <label class="sr-only" for="crm-log-note">Notes</label>
+      <textarea id="crm-log-note" name="note" rows="3" maxlength="2000" required placeholder="Notes"></textarea>
+      <div class="crm-row"><button class="btn solid" type="submit">Save</button><button class="btn" type="button" data-cancel>Cancel</button></div>
+    </form>
+  <% } %>
+  <h3 class="section-title">Contact history</h3>
+  <ol class="crm-log"></ol>
+</dialog>
 
+<script src="/static/js/crm-board.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

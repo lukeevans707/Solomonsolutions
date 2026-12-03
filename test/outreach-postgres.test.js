@@ -23,7 +23,7 @@ test('confirmations, 7-day follow-ups and the weekly newsletter each send once',
         inquirynewsletteroptin BOOLEAN NOT NULL DEFAULT FALSE, inquiryisspam BOOLEAN, inquiryaispam TEXT, inquirytriagedat TIMESTAMPTZ);
       CREATE TABLE staffaccount (loginemail TEXT, accessrole TEXT, isactive BOOLEAN, removedat TIMESTAMPTZ);
       CREATE TABLE donor (donorid INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY, donoremail TEXT,
-        donoremailnewsletteroptin BOOLEAN NOT NULL DEFAULT FALSE);
+        donoremailnewsletteroptin BOOLEAN NOT NULL DEFAULT FALSE, donorremovedat TIMESTAMPTZ);
       CREATE TABLE stories (storyid SERIAL PRIMARY KEY, title TEXT, summary TEXT, pillar TEXT, published BOOLEAN,
         consentwithdrawnat TIMESTAMPTZ, updatedat TIMESTAMPTZ DEFAULT now());`);
     const migration = readFileSync(join(__dirname, '../db/migrations/028_email_outreach.sql'), 'utf8');

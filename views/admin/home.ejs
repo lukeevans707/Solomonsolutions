@@ -13,7 +13,7 @@
 <%- include('_stats', { stats: [
   { value: inq ? display.number(inq.new, '0') : dash, label: 'New inquiries' },
   { value: inq ? display.number(inq.overdue, '0') : dash, label: 'Overdue replies' },
-  { value: data.followUp == null ? dash : display.number(data.followUp, '0'), label: 'Donors due a follow-up' },
+  { value: data.toConvert == null ? dash : display.number(data.toConvert, '0'), label: 'Signed, ready to become donors' },
   { value: data.reportAverage == null ? dash : display.number(data.reportAverage), label: 'Field reports per day (7-day average)' },
 ] }) %>
 
@@ -62,10 +62,10 @@
       <% const role = currentUser && currentUser.role;
          const links = [
            ['/admin/contacts', 'Beneficiaries', 'People SRCA serves and their field reports'],
-           ['/admin/donors', 'Donors', 'Giving history and follow-ups'],
-           ['/admin/inquiries', 'Inquiries', 'Messages from the website'],
+           ['/admin/donors', 'Donors', 'Donor records and giving history'],
+           ['/admin/inquiries', 'CRM', 'Inquiries board, newsletter and donors'],
          ];
-         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Dev', 'Website, stories, version history and photos']);
+         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Editor', 'Website, stories, version history and photos']);
          else links.push(['/admin/editor', 'Stories', 'Read published stories']);
          if (role === 'admin') links.push(
            ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
