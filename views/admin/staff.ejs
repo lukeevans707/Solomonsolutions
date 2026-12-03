@@ -18,8 +18,10 @@
   <% } %>
 
   <%
+    const access_filters = [{ value: 'admin', label: 'Admins' }, { value: 'editor', label: 'Editors' }, { value: 'viewer', label: 'Viewers' }, { value: 'field', label: 'Field agents' }, { value: 'pending', label: 'Waiting for approval' }, { value: 'off', label: 'Turned off' }];
     const listParams = new URLSearchParams();
     if (search) listParams.set('q', search);
+    if (filter) listParams.set('role', filter);
     const pageUrl = (number) => {
       const params = new URLSearchParams(listParams);
       if (number > 1) params.set('page', number);
@@ -32,15 +34,21 @@
     <section class="staff-directory" aria-labelledby="staff-directory-heading">
     <div class="staff-directory-head">
       <h2 id="staff-directory-heading">People</h2>
-      <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search ? ' found' : '' %></p><% } %>
+      <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
     </div>
     <form class="staff-search" method="get" action="/admin/staff" role="search">
       <label for="staff-search">Search by name or email</label>
       <div class="staff-search-fields">
         <input id="staff-search" name="q" type="search" value="<%= search %>">
         <button class="btn solid" type="submit">Search</button>
-        <a class="btn" href="/admin/staff">Reset search</a>
+        <a class="btn" href="/admin/staff">Reset</a>
       </div>
+      <%# Applies as soon as it changes; the Search button covers no-JavaScript. %>
+      <label for="staff-filter">Show</label>
+      <select id="staff-filter" name="role" onchange="this.form.submit()">
+        <option value="">Everyone</option>
+        <% access_filters.forEach((f) => { %><option value="<%= f.value %>"<%= filter === f.value ? ' selected' : '' %>><%= f.label %></option><% }); %>
+      </select>
     </form>
     <div class="tablebox">
       <table class="staff-table">
@@ -50,7 +58,7 @@
         <tbody>
           <% const rows = display.list(accounts); %>
           <% if (rows.length === 0) { %>
-            <tr><td class="empty-row" colspan="4"><strong><%= search ? 'No matching staff accounts' : 'No staff accounts to show' %></strong><%= search ? 'Try a different name or email.' : 'Accounts will appear here when added.' %></td></tr>
+            <tr><td class="empty-row" colspan="4"><strong><%= search || filter ? 'No matching staff accounts' : 'No staff accounts to show' %></strong><%= search || filter ? 'Try a different name, email or filter.' : 'Accounts will appear here when added.' %></td></tr>
           <% } %>
           <% rows.forEach(a => {
                const name = [a.stafffirstname, a.stafflastname].filter(Boolean).join(' ');
