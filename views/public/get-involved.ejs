@@ -4,11 +4,52 @@
 <div class="stripe"></div>
 <section class="phead phead-compact wrap">
   <h1 data-site-text="involved.heading"><%= siteText('involved.heading') %></h1>
+  <p>Choose how you would like to help and we will take it from there.</p>
 </section>
 
-<section class="block wrap" aria-labelledby="inquiry">
-    <div>
-      <h2 class="sec-title" id="inquiry">Send us a message</h2>
+<section class="block wrap" aria-labelledby="paths-heading">
+  <h2 class="sec-title involved-title" id="paths-heading">How would you like to help?</h2>
+  <div class="path-cards">
+    <% Object.entries(paths).forEach(([slug, path]) => { %>
+      <%# Opens a popup; without JavaScript it goes straight to the form with this type chosen. %>
+      <a class="path-card tone-<%= path.tone %>" href="/get-involved?type=<%= path.interest %>#inquiry" data-involved-popup="involved-<%= slug %>">
+        <span class="path-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <% if (slug === 'donors') { %><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/><% } else if (slug === 'universities') { %><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><% } else { %><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/><% } %>
+          </svg>
+        </span>
+        <b><%= path.label %></b>
+        <span><%= path.lead %></span>
+        <span class="path-card-go">How you can help <span aria-hidden="true">&rarr;</span></span>
+      </a>
+    <% }) %>
+  </div>
+  <p class="involved-other">Volunteering, or something else? <a href="/get-involved?type=other#inquiry" data-involved-start="other">Write to us</a>.</p>
+</section>
+
+<% Object.entries(paths).forEach(([slug, path]) => { %>
+  <dialog class="pillar-dialog involved-dialog tone-<%= path.tone %>" id="involved-<%= slug %>" aria-labelledby="involved-<%= slug %>-title">
+    <div class="pillar-dialog-header">
+      <h2 id="involved-<%= slug %>-title"><%= path.title %></h2>
+      <form method="dialog"><button class="pillar-dialog-close" aria-label="Close"><span aria-hidden="true">&times;</span></button></form>
+    </div>
+    <div class="pillar-dialog-content">
+      <p class="involved-lead"><%= path.lead %></p>
+      <ul class="path-points">
+        <% path.points.forEach((point) => { %><li><%= point %></li><% }) %>
+      </ul>
+      <p class="path-actions">
+        <a class="btn solid" href="/get-involved?type=<%= path.interest %>#inquiry" data-involved-start="<%= path.interest %>">Send us a message</a>
+        <% if (path.more) { %><a class="btn" href="<%= path.more.href %>"><%= path.more.text %></a><% } %>
+      </p>
+    </div>
+  </dialog>
+<% }) %>
+
+<%# Hidden until a card (or the link below the cards) is chosen. Errors and a chosen type keep it open. %>
+<section class="block wrap involved-layout" id="involved-section" aria-labelledby="inquiry" <%- (!values.interest && !errors.length) ? 'hidden' : '' %>>
+    <div class="formbox involved-form" id="involved-form">
+      <h2 class="sec-title involved-title" id="inquiry">Send us a message</h2>
       <p class="sec-lead">Fields marked <span class="req">*</span> are required. We only use your details to reply to you.</p>
       <% if (!inquiryStorageConfigured) { %>
         <p class="devnote">Messages cannot be sent right now. Please try again later.</p>
@@ -18,14 +59,15 @@
         'Enter your name.': 'name',
         'Enter a valid email address.': 'email',
         'Write a short message.': 'message',
+        'Enter your country or state.': 'country',
         'Agree to the privacy policy.': 'privacyConsent',
         'Complete the verification again before sending your inquiry.': 'verification',
       };
-      for (const [label, field, limit] of [['Name', 'name', 200], ['Email', 'email', 200], ['Message', 'message', 5000]]) {
+      for (const [label, field, limit] of [['Name', 'name', 200], ['Email', 'email', 200], ['Country or state', 'country', 200], ['Message', 'message', 5000]]) {
         errorTargets[`${label} must be ${limit} characters or fewer.`] = field;
         errorTargets[`${label} contains an invalid character.`] = field;
       }
-      const firstInvalid = ['name', 'email', 'message', 'privacyConsent', 'verification'].find(field => errors.some(error => errorTargets[error] === field));
+      const firstInvalid = ['name', 'email', 'country', 'message', 'privacyConsent', 'verification'].find(field => errors.some(error => errorTargets[error] === field));
       %>
       <% if (errors.length) { %>
         <div id="inquiry-errors" class="errors" role="alert" tabindex="-1" <%- firstInvalid ? '' : 'autofocus' %> style="margin-bottom:18px"><b>Please fix the following:</b><ul><% errors.forEach(e => { %><li><a href="#<%= errorTargets[e] || 'inquiry-errors' %>"><%= e %></a></li><% }) %></ul></div>
@@ -36,7 +78,37 @@
           <div class="field"><label for="name">Name <span class="req">*</span></label><input id="name" name="name" type="text" autocomplete="name" maxlength="200" required <%- firstInvalid === 'name' ? 'autofocus' : '' %> value="<%= values.name || '' %>"></div>
           <div class="field"><label for="email">Email <span class="req">*</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="200" required <%- firstInvalid === 'email' ? 'autofocus' : '' %> value="<%= values.email || '' %>"></div>
         </div>
-        <div class="field"><label for="message">Message <span class="req">*</span></label><textarea id="message" name="message" maxlength="5000" required <%- firstInvalid === 'message' ? 'autofocus' : '' %>><%= values.message || '' %></textarea></div>
+        <div class="grid-2">
+          <div class="field"><label for="interest">I am a</label>
+            <select id="interest" name="interest">
+              <option value="">Choose one</option>
+              <% interestOptions.forEach((o) => { %><option value="<%= o.value %>" <%- values.interest === o.value ? 'selected' : '' %>><%= o.label %></option><% }) %>
+            </select>
+          </div>
+          <div class="field"><label for="country">Country or state <span class="req">*</span></label><input id="country" name="country" type="text" autocomplete="country-name" maxlength="200" required <%- firstInvalid === 'country' ? 'autofocus' : '' %> value="<%= values.country || '' %>"></div>
+        </div>
+
+        <%# Extra questions for one type. Without JavaScript every group shows and the labels say who they are for. %>
+        <div class="grid-2 interest-group" data-for="donate">
+          <div class="field"><label for="givingRange">Giving range</label>
+            <select id="givingRange" name="givingRange">
+              <option value="">Not sure yet</option>
+              <% ['Under $500', '$500 to $2,500', '$2,500 to $10,000', '$10,000 or more'].forEach((r) => { %><option <%- values.givingRange === r ? 'selected' : '' %>><%= r %></option><% }) %>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2 interest-group" data-for="university">
+          <div class="field"><label for="university">University</label><input id="university" name="university" type="text" maxlength="200" value="<%= values.university || '' %>"></div>
+          <div class="field"><label for="program">Program or course</label><input id="program" name="program" type="text" maxlength="200" value="<%= values.program || '' %>"></div>
+        </div>
+        <div class="grid-2 interest-group" data-for="partner">
+          <div class="field"><label for="organization">Business or organization</label><input id="organization" name="organization" type="text" maxlength="200" value="<%= values.organization || '' %>"></div>
+          <div class="field"><label for="role">Your role</label><input id="role" name="role" type="text" maxlength="200" value="<%= values.role || '' %>"></div>
+        </div>
+
+        <input type="hidden" name="sourcePage" value="<%= values.sourcePage || '/get-involved' %>">
+
+        <div class="field"><label for="message">Message <span class="req">*</span></label><p class="hint" id="message-hint">Tell us which area you are interested in (education, basic needs or job creation) and how you would like to help, such as funding, student projects, mentoring, expertise or in-kind support.</p><textarea id="message" name="message" maxlength="5000" required aria-describedby="message-hint" <%- firstInvalid === 'message' ? 'autofocus' : '' %>><%= values.message || '' %></textarea></div>
 
         <div class="field">
           <label class="check" for="newsletter"><input id="newsletter" name="newsletter" type="checkbox" value="yes" <%- values.newsletter ? 'checked' : '' %>> <span>Send me SRCA's weekly newsletter (optional). You can unsubscribe at any time.</span></label>
@@ -57,6 +129,17 @@
         <div><button class="btn solid" type="submit">Send message</button></div>
       </form>
     </div>
+    <aside class="involved-aside" aria-labelledby="next-h">
+      <h2 id="next-h">What happens next</h2>
+      <ol>
+        <li><b>We read your message.</b> A real person at SRCA reviews every one.</li>
+        <li><b>We reply within five business days.</b> We aim to answer sooner.</li>
+        <li><b>We talk it through.</b> Together we find the right way for you to help.</li>
+      </ol>
+      <p class="hint">We only use your details to reply to you.</p>
+    </aside>
 </section>
 
+<script src="/static/js/interest-fields.js?v=<%= assetVersion %>" defer></script>
+<script src="/static/js/involved-popup.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/public-footer') %>

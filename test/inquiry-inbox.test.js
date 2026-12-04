@@ -64,7 +64,7 @@ function memoryDb() {
 
 const form = {
   interest: 'volunteer', orgType: 'University or school', organization: 'School',
-  name: 'Ada  Example', email: 'ada@example.org', phone: '+677 12345', message: 'I can help.',
+  name: 'Ada  Example', email: 'ada@example.org', phone: '+677 12345', country: 'Solomon Islands', message: 'I can help.',
   sourcePage: '/get-involved', newsletter: true, consent: true,
 };
 
@@ -175,7 +175,7 @@ test('submission fails closed, keeps inputs, and inbox requires staff', async (t
   assert.equal(uncontacted.total, 1);
   assert.equal(uncontacted.cards[0].name, 'Ada Example');
   assert.equal(uncontacted.cards[0].organization, form.organization);
-  const simple = new URLSearchParams({ name: 'Simple Visitor', email: 'simple@example.org', message: 'Hello', privacyConsent: 'yes', altcha: 'proof' });
+  const simple = new URLSearchParams({ name: 'Simple Visitor', email: 'simple@example.org', country: 'Fiji', message: 'Hello', privacyConsent: 'yes', altcha: 'proof' });
   const simpleResponse = await fetch(`${base}/get-involved`, { method: 'POST', body: simple });
   assert.equal(simpleResponse.status, 200);
   assert.equal((await simpleResponse.json()).duplicate, false);

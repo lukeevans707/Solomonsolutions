@@ -872,3 +872,38 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .attn-row b { font-size: 28px; color: var(--navy); min-width: 2ch; }
 .attn-row span:nth-child(2) { flex: 1; }
 .attn-row:hover, .attn-row:focus-visible { border-color: var(--blue); }
+/* Get involved: one card per audience, each leading to its own short page. */
+.path-cards { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 800px) { .path-cards { grid-template-columns: repeat(3, 1fr); } }
+.path-card { --tone: var(--blue); --tone-bg: #eaf1fb; display: flex; flex-direction: column; gap: 8px; padding: 22px 20px 20px; min-height: 44px; background: var(--tone-bg); border: 1.5px solid transparent; border-top: 6px solid var(--tone); border-radius: 12px; color: var(--ink); text-decoration: none; }
+.tone-sun { --tone: var(--sun); --tone-bg: #fff8d6; }
+.tone-blue { --tone: var(--blue); --tone-bg: #eaf1fb; }
+.tone-green { --tone: var(--green); --tone-bg: #e8f3ea; }
+.path-card b { font-size: 22px; color: var(--navy); }
+.path-card span { color: var(--ink); font-weight: 400; }
+.path-card .path-card-go { margin-top: auto; padding-top: 8px; color: var(--navy); font-weight: 700; }
+.path-card:hover, .path-card:focus-visible { border-color: var(--tone); box-shadow: 0 4px 14px rgba(11, 42, 91, .12); }
+.involved-dialog { border-top: 8px solid var(--tone); background: var(--tone-bg); }
+.involved-dialog .pillar-dialog-header, .involved-dialog .pillar-dialog-content { background: var(--tone-bg); }
+.involved-dialog .pillar-dialog-close { border-color: var(--tone); }
+.involved-dialog .involved-lead { font-size: 18px; }
+.path-points { display: grid; gap: 12px; padding-left: 22px; margin: 16px 0 0; font-size: 17px; }
+.path-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.interest-group[hidden] { display: none; }
+
+/* Get involved polish: smaller section titles, icons on the cards, a form card that takes on the chosen type's color. */
+.involved-title { font-size: 26px; margin-bottom: 14px; }
+@media (min-width: 900px) { .involved-title { font-size: 30px; } }
+.path-icon { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--tone); color: var(--navy); margin-bottom: 4px; }
+.tone-blue .path-icon, .tone-green .path-icon { color: #fff; }
+.involved-layout { display: grid; gap: 28px; align-items: start; }
+@media (min-width: 980px) { .involved-layout { grid-template-columns: minmax(0, 780px) minmax(240px, 1fr); } }
+.involved-form { border-top: 6px solid var(--tone, var(--blue)); padding: 26px; box-shadow: 0 2px 10px rgba(11, 42, 91, .06); }
+.involved-form .form { max-width: none; }
+.involved-aside { background: var(--mist); border-radius: 12px; padding: 22px 24px; }
+.involved-aside h2 { font-size: 21px; color: var(--navy); margin-bottom: 12px; }
+.involved-aside ol { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.involved-aside li::marker { font-weight: 800; color: var(--navy); }
+.involved-aside .hint { margin-top: 16px; color: var(--mute); font-size: 14px; }
+.involved-layout[hidden] { display: none; }
+.involved-other { margin-top: 16px; }
