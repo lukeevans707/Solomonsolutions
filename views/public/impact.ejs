@@ -29,8 +29,6 @@
 <%# ---------- 1. Results for families ---------- %>
 <section class="block wrap" aria-labelledby="results">
   <h2 class="sec-title" id="results" data-site-text="impact.results"><%= siteText('impact.results') %></h2>
-  <p class="sec-intro" data-site-text="impact.resultsSummary"><%= siteText('impact.resultsSummary') %></p>
-  <p><a class="btn" href="#where">Explore the impact map</a></p>
   <% if (impact.status === 'error') { %>
     <div class="devnote" role="status"><span>Results are temporarily unavailable. Please check back soon.</span></div>
   <% } else if (impact.status === 'not-configured') { %>
