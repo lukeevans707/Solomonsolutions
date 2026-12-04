@@ -30,6 +30,9 @@ button, input, select, textarea { font: inherit; }
 .wrap { padding-left: 20px; padding-right: 20px; }
 @media (min-width: 900px) { .wrap { padding-left: max(64px, 5vw); padding-right: max(64px, 5vw); } }
 .stripe { display: none; }
+/* Reading column for text pages (story, privacy, cookies): centred, about 65-75 characters wide.
+   content-box so the side padding from .wrap sits outside the max width and phones are unaffected. */
+.page-narrow { box-sizing: content-box; max-width: 760px; margin-inline: auto; }
 
 /* Brand mark */
 .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--blue); text-decoration: none; line-height: 1.1; }

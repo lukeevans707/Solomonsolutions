@@ -6,25 +6,24 @@
 <section class="phead phead-compact wrap">
   <h1>Stories</h1>
 </section>
-<section class="block wrap" aria-labelledby="stories-heading">
-  <h2 class="sec-title" id="stories-heading" data-site-text="home.stories"><%= siteText('home.stories') %></h2>
+<section class="block wrap stories-list" aria-labelledby="stories-heading">
+  <h2 class="sec-title stories-sub" id="stories-heading" data-site-text="home.stories"><%= siteText('home.stories') %></h2>
   <% const published = display.list(stories); %>
   <% if (published.length === 0) { %>
     <div class="empty"><strong>No stories published yet</strong>Stories from families and crews will appear here when they are published.</div>
   <% } else { %>
     <div class="cards three">
       <% published.forEach(story => { %>
-        <article class="story card card-link">
-          <% if (story.photoId) { %><img class="story-card-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>" loading="lazy"><% } %>
-          <div class="body">
-            <span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg><%= display.text(story.pillar, 'SRCA') %></span>
-            <h3><a class="card-link-target" href="/stories/<%= story.storyid %>"><%= display.text(story.title, 'Untitled story') %></a></h3>
-            <p><%= display.text(story.summary, '') %></p>
-          </div>
-        </article>
+        <%- include('../partials/story-card', { story }) %>
       <% }) %>
     </div>
   <% } %>
+</section>
+<%# Closing prompt so the page ends on a next step, not just a list. %>
+<section class="stories-cta wrap" aria-labelledby="stories-cta-heading">
+  <h2 id="stories-cta-heading">Help write the next story</h2>
+  <p>Every story here began with someone choosing to get involved.</p>
+  <a class="btn sun" href="<%= siteTextLink('/get-involved#inquiry') %>">Get involved</a>
 </section>
 
 <%- include('../partials/public-footer') %>

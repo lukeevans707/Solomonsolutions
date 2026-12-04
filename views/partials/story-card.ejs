@@ -1,0 +1,10 @@
+<%# One story card, shared by /stories and the 'More stories' row on a story page. %>
+<article class="story card card-link" data-pillar="<%= display.text(story.pillar, 'SRCA').toLowerCase().replace(/[^a-z]+/g, '-') %>">
+  <% if (story.photoId) { %><img class="story-card-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>" loading="lazy"><% } %>
+  <div class="body">
+    <span class="chip info"><svg width="14" height="14" aria-hidden="true"><use href="#info"/></svg><%= display.text(story.pillar, 'SRCA') %></span>
+    <h3><a class="card-link-target" href="/stories/<%= story.storyid %>"><%= display.text(story.title, 'Untitled story') %></a></h3>
+    <p><%= display.text(story.summary, '') %></p>
+    <span class="story-more" aria-hidden="true">Read the story &rarr;</span>
+  </div>
+</article>
