@@ -48,3 +48,10 @@
 .story-article .story-body { font-size: 18px; }
 .story-image { border-radius: 12px; background: var(--mist); }
 .story-end { margin-top: 32px; }
+/* Single story: same pillar colour as its card on /stories, as a short bar above the text and a tinted chip. */
+.story-article { --pillar: var(--blue); margin-top: 24px; }
+.story-article[data-pillar="basic-needs"] { --pillar: var(--green); }
+.story-article[data-pillar="job-creation"] { --pillar: var(--sun); }
+.story-article::before { content: ''; display: block; width: 96px; height: 8px; border-radius: 4px; background: var(--pillar); }
+.story-article[data-pillar="basic-needs"] .chip { background: #e3f2e9; color: var(--green); }
+.story-article[data-pillar="job-creation"] .chip { background: #fff6cc; color: var(--navy); }

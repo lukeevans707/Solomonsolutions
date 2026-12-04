@@ -1,7 +1,7 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/public-header') %>
 <link rel="stylesheet" href="/static/css/stories.css">
-<article class="wrap page-narrow story-article">
+<article class="wrap page-narrow story-article" data-pillar="<%= String(story.pillar || "").toLowerCase().replace(/[^a-z]+/g, "-") %>">
   <a class="back-link" href="/stories">&larr; All stories</a>
   <p class="story-pillar"><span class="chip info"><%= story.pillar %></span></p>
   <h1><%= story.title %></h1>
