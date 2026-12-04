@@ -1,4 +1,4 @@
-<%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/gift-cart.css?v=${encodeURIComponent(assetVersion)}">` }) %>
+<%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/gift-cart.css?v=${encodeURIComponent(assetVersion)}"><link rel="stylesheet" href="/static/css/impact-map.css?v=${encodeURIComponent(assetVersion)}">` }) %>
 <%- include('../partials/public-header') %>
 
 <%
@@ -30,7 +30,7 @@
 <section class="block wrap" aria-labelledby="results">
   <h2 class="sec-title" id="results" data-site-text="impact.results"><%= siteText('impact.results') %></h2>
   <p class="sec-intro" data-site-text="impact.resultsSummary"><%= siteText('impact.resultsSummary') %></p>
-  <p><a class="btn" href="/impact-map">Explore the impact map</a></p>
+  <p><a class="btn" href="#where">Explore the impact map</a></p>
   <% if (impact.status === 'error') { %>
     <div class="devnote" role="status"><span>Results are temporarily unavailable. Please check back soon.</span></div>
   <% } else if (impact.status === 'not-configured') { %>
@@ -204,6 +204,7 @@
     <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
     <noscript><p>JavaScript is required to select gifts. Please contact us using the link above.</p></noscript>
   </div>
+  <%- include('../partials/impact-map', { locations, mapUnavailable, assetVersion }) %>
 
 
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>

@@ -93,7 +93,7 @@ test('impact hides small family counts and offers an inquiry instead of card col
       jobs: { reached: count, percent: count >= 5 ? 50 : null },
     },
     finance: { status: 'ok', currency: 'USD', funding: { donationCount: 0, total: null, byYear: [] }, budget: null },
-    slices: [], givingOptions: [], reports: [], governanceDocs: [], locations: [], mapStatus: null,
+    slices: [], givingOptions: [], reports: [], governanceDocs: [], locations: [], mapUnavailable: true,
   });
   for (const count of [0, 1, 4]) {
     const html = await render(count);

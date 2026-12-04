@@ -1,24 +1,14 @@
-<%- include('../partials/head', { title, extraHead: '<link rel="stylesheet" href="/static/css/impact-map.css?v=' + assetVersion + '">' }) %>
-<%- include('../partials/public-header') %>
-
 <%
   // Group projects at the same rounded location into one accessible marker.
   const areas = new Map();
   locations.forEach(({ lat, lng, title }) => {
-    const y = lat;
-    const x = lng;
-    const key = `${y},${x}`;
-    if (!areas.has(key)) areas.set(key, { lat: y, lng: x, titles: new Set() });
+    const key = `${lat},${lng}`;
+    if (!areas.has(key)) areas.set(key, { lat, lng, titles: new Set() });
     areas.get(key).titles.add(title || 'Unnamed project');
   });
   const mapAreas = Array.from(areas.values());
 %>
-<div class="stripe"></div>
-<section class="phead wrap">
-  <h1>Where we work</h1>
-  <p>Explore approved SRCA project locations across the Solomon Islands.</p>
-</section>
-<section class="block wrap impact-map" aria-labelledby="map-heading">
+<section class="impact-map" id="where" aria-labelledby="map-heading">
   <h2 class="sec-title" id="map-heading">Project locations</h2>
   <p>Locations are rounded to protect privacy. Markers show approximate areas, not exact addresses. Projects at the same location share a marker.</p>
   <% if (mapUnavailable) { %>
@@ -40,7 +30,5 @@
     <div class="empty">Approved project locations will appear here when available.</div>
     <% } %>
   <% } %>
-  <p><a class="back-link" href="/impact">Back to impact</a></p>
 </section>
 <script src="/static/js/impact-map.js?v=<%= assetVersion %>" defer></script>
-<%- include('../partials/public-footer') %>
