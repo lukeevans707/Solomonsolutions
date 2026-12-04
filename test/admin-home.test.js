@@ -26,7 +26,7 @@ test('needs-attention rows are ordered by urgency and skip anything with nothing
 
 const render = (locals) => ejs.renderFile(join(__dirname, '../views/admin/home.ejs'), { title: 'Home', active: 'home', assetVersion: 't', display, flash: null, dbReady: true, ...locals });
 const data = (extra = {}) => ({
-  inquiries: { new: 2, overdue: 1, latest: [{ id: 7, name: 'Jamie <b>Wong', organization: '', interestLabel: 'Partner', statusLabel: 'New', overdue: false, receivedAt: new Date('2026-12-01T00:00:00Z'), date: null }] },
+  inquiries: { new: 2, overdue: 1, donors: 4, donorsWeek: 1, latest: [{ id: 7, name: 'Jamie <b>Wong', organization: '', interestLabel: 'Partner', statusLabel: 'New', overdue: false, receivedAt: new Date('2026-12-01T00:00:00Z'), date: null }] },
   toConvert: 3, reportAverage: 0.3, conflicts: null, signups: null, admin: false, ...extra,
 });
 
@@ -41,16 +41,16 @@ test('the home page greets the person, shows the numbers, and escapes names', as
   assert.doesNotMatch(html, /Site Editor/);
 });
 
-test('admins get the admin shortcuts; failed lookups show a dash; empty state is friendly', async () => {
+test('shows both key results; failed lookups show a dash; empty state is friendly', async () => {
   const admin = await render({ currentUser: { role: 'admin', name: 'Ada' }, data: data({ admin: true, conflicts: 2, signups: 1 }), attention: adminHome.attention(data({ conflicts: 2, signups: 1 })) });
-  for (const label of ['Staff access', 'Audit log', 'Field approval', 'Site Editor']) assert.match(admin, new RegExp(label));
+  assert.match(admin, /Donor inquiries/);
+  assert.match(admin, /Field reports per day/);
+  assert.doesNotMatch(admin, /Go to/, 'the top tabs are the way to other pages');
   const none = await render({ currentUser: { role: 'editor', name: '' }, data: { inquiries: null, toConvert: null, reportAverage: null, conflicts: null, signups: null, admin: false }, attention: [] });
   assert.match(none, /Welcome</);
   assert.match(none, /You're all caught up/);
   assert.match(none, /No inquiries yet/);
   assert.match(none, /<b>—<\/b>/);
-  assert.match(none, /Field approval/, 'editors review field reports');
-  assert.doesNotMatch(none, /Site Editor|Staff access|Audit log/, 'only admins get Site Editor, staff and audit');
 });
 
 const url = process.env.TEST_DATABASE_URL;
