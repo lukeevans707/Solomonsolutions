@@ -55,8 +55,8 @@
       </div>
     </details>
 
-    <%# Education, water and sanitation: share of families meeting the standard at their latest visit. %>
-    <% ['education', 'water', 'sanitation'].forEach((key) => { const m = measure(key); %>
+    <%# Education, water and basic needs: share of families meeting the standard at their latest visit. %>
+    <% ['education', 'water', 'basic-needs'].forEach((key) => { const m = measure(key); if (!m) return; %>
     <details class="istat">
       <summary>
         <span class="istat-label"><%= m.label %></span>

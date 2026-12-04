@@ -269,7 +269,7 @@ CREATE INDEX session_expire_idx ON session (expire);
 -- ---------------------------------------------------------------------------
 CREATE TABLE ChecklistItem (
     ChecklistItemCode TEXT PRIMARY KEY,
-    ChecklistName TEXT NOT NULL CHECK (ChecklistName IN ('WASH', 'Schooling')),
+    ChecklistName TEXT NOT NULL CHECK (ChecklistName IN ('WASH', 'Schooling', 'Family')),
     ChecklistItemPrompt TEXT NOT NULL,
     ChecklistItemSortOrder INTEGER NOT NULL
 );

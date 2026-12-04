@@ -1,8 +1,9 @@
 // Gift corrections (mounted under /admin/donor-corrections).
 //
 // Donation records are financial history, so nobody edits a gift directly. A
-// staff member REQUESTS a correction with a reason; an admin APPROVES or
-// REJECTS it. This "maker-checker" split means one person can't quietly change
+// staff member REQUESTS a correction with a reason; an editor or admin APPROVES or
+// REJECTS it; the person who asked can't approve their own request (editors
+// and admins both review, so this keeps a second pair of eyes). This "maker-checker" split means one person can't quietly change
 // the numbers on their own, and every step is written to the audit log in the
 // same transaction as the change.
 const crypto = require('crypto');
@@ -75,6 +76,7 @@ async function reviewCorrection(db, req, id, decision) {
     const correction = await trx('donation_correction').where({ id }).forUpdate().first();
     if (!correction) return 'missing';
     if (correction.status !== 'pending') return 'reviewed';
+    if (decision === 'approved' && correction.requested_by && correction.requested_by === req.session.user.staffId) return 'own';
     if (decision === 'approved') {
       const gift = await trx('donation').where({ donationid: correction.donationid, donorid: correction.donorid }).forUpdate().first();
       if (!gift) return 'stale';
@@ -130,12 +132,12 @@ router.post('/new/:donorId/:giftId', async (req, res, next) => {
     const result = await requestCorrection(db, req, Number(req.params.donorId), Number(req.params.giftId), original, values, values.reason);
     if (result === 'missing') return res.sendStatus(404);
     if (result === 'stale') return res.status(409).send('This gift changed while you were editing. Go back and start a new request.');
-    req.session.flash = 'Gift correction requested. An administrator must review it.';
+    req.session.flash = 'Gift correction requested. Another editor or admin must review it.';
     return res.redirect(303, `/admin/donors/${req.params.donorId}`);
   } catch (err) { return next(err); }
 });
 
-// Admin queue of pending requests.
+// Review queue of pending requests (editors and admins).
 router.get('/', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     const db = await dbOrUnavailable(res); if (!db) return;
@@ -144,7 +146,7 @@ router.get('/', requirePermission('donors:approve'), async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
-// Admin decision: /:id/approve or /:id/reject. 409 if the gift changed meanwhile.
+// Review decision: /:id/approve or /:id/reject. 409 if the gift changed meanwhile.
 router.post('/:id/:decision', requirePermission('donors:approve'), async (req, res, next) => {
   try {
     if (!validToken(req)) return res.status(403).send('Your session expired. Reload and try again.');
@@ -152,9 +154,10 @@ router.post('/:id/:decision', requirePermission('donors:approve'), async (req, r
     const db = await dbOrUnavailable(res); if (!db) return;
     const result = await reviewCorrection(db, req, Number(req.params.id), req.params.decision === 'approve' ? 'approved' : 'rejected');
     if (result === 'missing') return res.sendStatus(404);
-    if (result === 'stale' || result === 'reviewed') {
+    if (result === 'stale' || result === 'reviewed' || result === 'own') {
       const rows = await pendingRequests(db);
-      return res.status(409).render('admin/donor-corrections', { title: 'Gift correction requests', active: 'donors', rows, csrfToken: token(req), message: result === 'stale' ? 'The gift has changed since this request. Reject it and ask for a new request.' : 'This request has already been reviewed.' });
+      const message = { stale: 'The gift has changed since this request. Reject it and ask for a new request.', reviewed: 'This request has already been reviewed.', own: 'You asked for this correction, so someone else needs to approve it.' }[result];
+      return res.status(409).render('admin/donor-corrections', { title: 'Gift correction requests', active: 'donors', rows, csrfToken: token(req), message });
     }
     return res.redirect(303, '/admin/donor-corrections');
   } catch (err) { return next(err); }

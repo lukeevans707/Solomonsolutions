@@ -14,7 +14,7 @@ test('inquiry board shows one column per stage with name and type only', async (
   columns[0].total = 1;
   const html = await render('inquiries', {
     columns, statuses: STATUSES, filters: { q: '', interest: '', age: '' }, interests: { volunteer: 'Volunteer' },
-    methods: { call: 'Call' }, token: 't', isAdmin: true, canManageInquiries: true, flash: null,
+    methods: { call: 'Call' }, token: 't', isAdmin: true, canConvert: true, canManageInquiries: true, flash: null,
   });
   for (const st of STATUSES) assert.match(html, new RegExp(`<h2 id="col-${st.value}">${st.label}</h2>`));
   assert.match(html, /Ada Example/);

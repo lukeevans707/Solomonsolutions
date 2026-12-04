@@ -49,7 +49,8 @@ test('admins get the admin shortcuts; failed lookups show a dash; empty state is
   assert.match(none, /You're all caught up/);
   assert.match(none, /No inquiries yet/);
   assert.match(none, /<b>—<\/b>/);
-  assert.match(none, /Site Editor/, 'editors get Site Editor');
+  assert.match(none, /Field approval/, 'editors review field reports');
+  assert.doesNotMatch(none, /Site Editor|Staff access|Audit log/, 'only admins get Site Editor, staff and audit');
 });
 
 const url = process.env.TEST_DATABASE_URL;

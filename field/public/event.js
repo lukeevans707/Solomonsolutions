@@ -353,6 +353,7 @@
       includesChild: fd.get('includesChild') || '',
       photoCount: photos.length,
       recordedAt: base && base.recordedAt || new Date().toISOString(),
+      form: 2, // has the family check (field/events.js)
     };
     if (base && base.eventId) { data.eventId = base.eventId; data.baseRevision = base.baseRevision; }
     if (t && t.value === 'visit') data.checks = legacyChecks.slice();

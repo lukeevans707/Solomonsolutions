@@ -34,7 +34,7 @@ test('photo uploads report storage failures and clean up after database failure'
   const routes = require('../routes/photos');
   const app = express();
   app.use((req, res, next) => {
-    req.session = { user: { role: 'editor' }, photoToken: 'a'.repeat(64) };
+    req.session = { user: { role: 'admin' }, photoToken: 'a'.repeat(64) };
     next();
   });
   app.use('/admin/photos', routes.admin);

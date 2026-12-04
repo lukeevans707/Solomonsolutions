@@ -8,22 +8,24 @@ const display = require('../lib/display');
 const { defaults } = require('../lib/site-text');
 const { pillars } = require('../data/site-content');
 
-test('about pillars render editable text and preserve factual counts', async () => {
+test('about pillars render editable text and figures from field reports', async () => {
   const html = await ejs.renderFile(path.join(__dirname, '../views/public/about.ejs'), {
     title: 'About', assetVersion: 'test', active: 'about', siteTextEditing: false,
     siteText: (key) => key.startsWith('about.pillar.') ? `Edited ${key}` : defaults[key] || key,
     siteTextLink: (href) => href, siteImage: (_key, fallback) => fallback, display, pillars, leaders: [],
+    metrics: { education: 1234, 'basic-needs': 56, 'job-creation': 146374 }, money: (n) => `SBD ${display.number(n)}`,
   });
   for (const pillar of pillars) {
     const keys = [
       `about.pillar.${pillar.slug}.name`,
-      `about.pillar.${pillar.slug}.fact`,
+      `about.pillar.${pillar.slug}.metric`,
       `about.pillar.${pillar.slug}.summary`,
       ...pillar.points.map((_, index) => `about.pillar.${pillar.slug}.point${index + 1}`),
     ];
     for (const key of keys) assert.ok(html.includes(`data-site-text="${key}">Edited ${key}`), `missing rendered marker or text: ${key}`);
-    assert.ok(html.includes(display.number(pillar.fact.value)), `missing factual count for ${pillar.slug}`);
   }
+  // Each pillar's figure comes from field reports (lib/pillar-metrics.js).
+  for (const figure of ['1,234', '56', 'SBD 146,374']) assert.ok(html.includes(`${figure} <span`), `missing pillar figure ${figure}`);
   assert.ok(html.includes('data-site-text="about.pillar.education.name">Edited about.pillar.education.name</h3>'));
   assert.ok(html.includes('data-site-text="about.pillar.education.point1">Edited about.pillar.education.point1</li>'));
   assert.ok(html.includes('<a class="btn ghost" href="#projects">Explore our projects</a>'));
@@ -85,7 +87,7 @@ test('impact hides small family counts and offers an inquiry instead of card col
     siteText: (key) => key, siteTextLink: (href) => href, display,
     impact: {
       status: 'ok', minGroup: 5, people: null, visits: null, villages: null, islands: null, lastUpdated: null,
-      measures: ['education', 'water', 'sanitation'].map((key) => ({
+      measures: ['education', 'water', 'basic-needs'].map((key) => ({
         key, label: key, standard: 'Standard', families: count, percent: count >= 5 ? 50 : null, trend: null,
       })),
       jobs: { reached: count, percent: count >= 5 ? 50 : null },

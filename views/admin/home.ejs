@@ -65,12 +65,13 @@
            ['/admin/donors', 'Donors', 'Donor records and giving history'],
            ['/admin/inquiries', 'Inquiries', 'Inquiries board, from first message to signed donor'],
          ];
-         if (role === 'admin' || role === 'editor') links.push(['/admin/editor', 'Site Editor', 'Website, stories, version history, photos and businesses']);
-         else links.push(['/admin/editor', 'Stories', 'Read published stories']);
-         if (role === 'admin') links.push(
-           ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
-           ['/admin/business-reports', 'Business reports', 'Approve or reject labor days from the businesses'],
+         if (role === 'admin' || role === 'editor') links.push(
            ['/admin/partners', 'Partners', 'Partner organizations shown on the home page'],
+           ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
+           ['/admin/business-reports', 'Business reports', 'Approve or reject labor days from the businesses']
+         );
+         if (role === 'admin') links.push(
+           ['/admin/site', 'Site Editor', 'Website, stories, version history, photos and businesses'],
            ['/admin/staff', 'Staff access', 'Add people and approve sign-ups'],
            ['/admin/audit', 'Audit log', 'Who did what and when']
          ); %>

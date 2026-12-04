@@ -106,7 +106,11 @@
           }
         } else {
           var left = (entry.photos || []).filter(function (p) { return !p.uploaded; }).length;
-          li.appendChild(chip('rev', entry.conflict ? 'Conflict: photos uploading (' + left + ' left)' : entry.sent ? 'Uploading photos (' + left + ' left)' : 'Waiting for signal'));
+          var isPaused = SRCAOutbox.isPaused() || !navigator.onLine;
+          var state = isPaused
+            ? (entry.sent ? 'Paused: ' + left + ' photo' + (left === 1 ? '' : 's') + ' left; resumes when you have signal' : 'Paused; resumes when you have signal')
+            : (entry.sent ? 'Uploading photos (' + left + ' left)' : 'Waiting to upload');
+          li.appendChild(chip('rev', entry.conflict ? 'Conflict: ' + state.charAt(0).toLowerCase() + state.slice(1) : state));
         }
         list.appendChild(li);
       });
