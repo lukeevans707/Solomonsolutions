@@ -838,10 +838,11 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .sort-status { min-height: 1.4em; color: var(--mute); }
 .sort-status.is-error { color: #b42318; font-weight: 600; }
 /* Stories rows */
-.story-sort-item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.story-sort-item { display: grid; grid-template-columns: 96px 1fr auto auto; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px; color: inherit; text-decoration: none; }
+.story-sort-item img, .story-sort-item .biz-admin-noimg { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--mist); display: block; }
 .story-sort-item h2 { font-size: 18px; margin: 0; }
 .story-sort-item small { color: var(--mute); }
-@media (max-width: 640px) { .story-sort-item { grid-template-columns: 1fr auto; } .story-sort-item .chip { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 640px) { .story-sort-item { grid-template-columns: 64px 1fr auto; } .story-sort-item img, .story-sort-item .biz-admin-noimg { width: 64px; height: 48px; } .story-sort-item .chip { grid-column: 2 / -1; justify-self: start; } }
 /* "Select photo" fields (views/admin/_photo-select.ejs) and the picker popup. */
 .photo-select-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-select-preview { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--mist); }
@@ -924,3 +925,12 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .confirm-delete .when-open, .confirm-delete[open] .when-closed { display: none; }
 .confirm-delete[open] .when-open { display: inline; }
 .confirm-delete form { display: inline-flex; margin: 0; }
+
+/* Admin > Field events: the actions stay a table cell (so row lines line up);
+   the buttons sit in a flex row inside it. */
+.field-event-actions .form-actions { align-items: center; }
+.field-events-table td { white-space: normal; }
+/* Edit field event: grouped checklist and consent boxes. */
+.field-event-group { gap: 14px; }
+.field-event-group legend { padding: 0; margin-bottom: 4px; }
+.story-sort-item.row-card { display: grid; padding: 14px; }

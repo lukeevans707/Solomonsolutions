@@ -25,7 +25,6 @@
   <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
   <section class="sort-group" aria-labelledby="biz-shown-h">
     <h2 class="section-title" id="biz-shown-h">Shown on the website</h2>
-    <p class="hint">In the order they appear on the home page and in the field app.</p>
     <ul class="biz-admin sort-list" data-list="shown" aria-labelledby="biz-shown-h">
       <% shown.forEach(item) %>
     </ul>
@@ -38,7 +37,6 @@
     </ul>
     <p class="sort-empty" <%= hidden.length ? 'hidden' : '' %>>Drag a business here to hide it.</p>
   </section>
-  <p class="hint">Drag the <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> handle to reorder, or move a business between the two lists. With a keyboard, focus the handle and use the up and down arrow keys. Changes save on their own.</p>
   <p class="sort-status" role="status" aria-live="polite"></p>
   <noscript><p class="hint">Turn on JavaScript to reorder businesses. You can still show or hide one from its edit page.</p></noscript>
 </form>
