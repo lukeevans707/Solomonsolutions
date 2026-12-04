@@ -1,24 +1,33 @@
-// One-time import: puts images that were uploaded straight to the bucket (for
-// example the "People Pictures/" folder) into the Photo library on Site Editor >
-// Photos.
+// Imports images that were uploaded straight to the bucket (for example the
+// "People Pictures/" folder) into the Photo library on Site Editor > Photos.
 //
-//   node scripts/import-photos.js --dry-run            list what would be imported
-//   node scripts/import-photos.js                      import, then delete the originals
-//   node scripts/import-photos.js --keep-source        import and keep the originals
-//   node scripts/import-photos.js --prefix "Other/"    a different folder (default "People Pictures/")
-// On AWS it runs on the app server through CloudShell (README "Importing photos"):
-// pass --eb-env <file> to load the Beanstalk environment, like db/migrate.js.
+// Converting iPhone photos takes a lot of memory, too much for the small app
+// server (it can take the website down while it runs). So the import has two
+// steps; run them as often as you like, nothing is ever imported twice:
+//
+//   1. On a laptop, signed in to AWS (README "Importing photos"):
+//        S3_BUCKET=<bucket> AWS_REGION=ap-southeast-2 node scripts/import-photos.js --convert
+//      reads each original from S3, converts and shrinks it, and saves the JPEG
+//      as library/<new id>.jpg with a small note in photo-imports/ saying where
+//      it came from. No database needed; the website is not touched.
+//   2. On the app server through CloudShell:
+//        node scripts/import-photos.js --register --eb-env <file>
+//      adds a Photo library record for each converted photo. Only database
+//      rows: it takes seconds. Photos already in the library are skipped.
+//
+// Other options:
+//   --dry-run          list what would happen, change nothing (either step)
+//   --prefix "Other/"  a different folder (default "People Pictures/")
+//   --delete-source    with --register: delete each original once it is in the library
+//   (no step option)   the old one-step import on this machine: convert and register
 //
 // For each image (JPEG, PNG, WebP or HEIC; other files such as PDFs are left alone):
 //   * HEIC photos from iPhones are converted to JPEG, because browsers can't show HEIC;
 //   * every image is turned upright, resized to at most 2000 px and saved as a
 //     JPEG under the 3 MB limit the library serves;
-//   * it is stored as library/<new id>.jpg and gets a photo_library record,
-//     approved with the consent SRCA confirmed for these photos on 2026-12-03,
-//     and a description taken from its file name (staff can change it on
-//     Site Editor > Photos).
-// The original is deleted only after its library copy and record are saved, so
-// running the script again picks up only what is left.
+//   * its record is approved with the consent SRCA confirmed for these photos on
+//     2026-12-03, and a description taken from its file name (staff can change
+//     it on Site Editor > Photos).
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -33,7 +42,10 @@ const { getDb } = require('../lib/db');
 const storage = require('../lib/storage');
 
 const DRY_RUN = arg('--dry-run') !== -1;
-const KEEP = arg('--keep-source') !== -1;
+const CONVERT = arg('--convert') !== -1;
+const REGISTER = arg('--register') !== -1;
+const DELETE_SOURCE = arg('--delete-source') !== -1;
+const NOTES = 'photo-imports/';
 const PREFIX = arg('--prefix') !== -1 ? process.argv[arg('--prefix') + 1] : 'People Pictures/';
 const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
 const MAX_BYTES = 3 * 1024 * 1024; // routes/photos.js serves nothing larger
@@ -85,54 +97,147 @@ async function toJpeg(buffer, key) {
   throw new Error('could not get the image under 3 MB');
 }
 
-async function main() {
-  if (!PREFIX || PREFIX.startsWith('library/') || PREFIX.startsWith('field-entries/') || PREFIX.startsWith('businesses/')) {
-    console.error('Choose a folder that is not one the app manages (library/, field-entries/, businesses/).');
-    process.exitCode = 1;
-    return;
-  }
-  const files = await listFiles(PREFIX);
-  const images = files.filter((f) => IMAGE.test(f.key));
-  const skipped = files.filter((f) => !IMAGE.test(f.key));
-  console.log(`${PREFIX}: ${images.length} image(s) to import, ${skipped.length} other file(s) left alone${skipped.length ? `: ${skipped.map((f) => path.basename(f.key)).join(', ')}` : ''}.`);
-  if (DRY_RUN) {
-    images.forEach((f) => console.log(`  would import  ${f.key}  → "${describe(f.key) || '(description needed)'}"`));
-    return;
-  }
+/** The note saved with each converted photo, named after its original so a re-run finds it. */
+const noteKey = (source) => `${NOTES}${crypto.createHash('sha256').update(source).digest('hex').slice(0, 32)}.json`;
 
+/** Originals already imported, by any earlier run (the audit log names each one). */
+async function importedSources(db) {
+  const rows = await db('auditlog').where({ auditaction: 'photo.imported', auditoutcome: 'success' }).select('auditmessage');
+  return new Set(rows.map((r) => String(r.auditmessage || '').replace(/^Imported from /, '')));
+}
+
+async function addRecord(db, { id, objectKey, source, alt }) {
+  await db.transaction(async (trx) => {
+    // SRCA confirmed consent for these photos on 2026-12-03 (as migration 033 did for the library).
+    await trx('photo_library').insert({ id, object_key: objectKey, alt_text: alt || 'Photo from Solomon Rise & Care', ...CONSENT });
+    await trx('auditlog').insert({ auditaction: 'photo.imported', auditoutcome: 'success', targettype: 'photo', targetid: id, auditmessage: `Imported from ${source}`.slice(0, 500) });
+  });
+}
+
+async function openDb() {
   const dbp = getDb();
-  if (!dbp) { console.error('No database configured.'); process.exitCode = 1; return; }
-  const db = await dbp;
-  const results = [];
+  if (!dbp) throw new Error('No database configured.');
+  return dbp;
+}
+
+/** Step 1: convert each original not converted yet; no database. */
+async function convert(images) {
+  const notes = new Set((await listFiles(NOTES)).map((f) => f.key));
+  const todo = images.filter((f) => !notes.has(noteKey(f.key)));
+  console.log(`${images.length - todo.length} already converted, ${todo.length} to convert.`);
+  if (DRY_RUN) { todo.forEach((f) => console.log(`  would convert  ${f.key}`)); return 0; }
+  let failed = 0;
+  for (const [i, f] of todo.entries()) {
+    const id = crypto.randomUUID();
+    const objectKey = `library/${id}.jpg`;
+    try {
+      const jpeg = await toJpeg(await storage.getFile(f.key), f.key);
+      await storage.putFile(objectKey, jpeg, 'image/jpeg');
+      const note = { id, objectKey, source: f.key, alt: describe(f.key), convertedAt: new Date().toISOString() };
+      await storage.putFile(noteKey(f.key), Buffer.from(JSON.stringify(note)), 'application/json');
+      console.log(`  [${i + 1}/${todo.length}] converted  ${path.basename(f.key)}  (${Math.round(jpeg.length / 1024)} KB)`);
+    } catch (err) {
+      failed += 1;
+      console.log(`  [${i + 1}/${todo.length}] FAILED     ${path.basename(f.key)}: ${err.message}`);
+    }
+  }
+  console.log(`Converted ${todo.length - failed}, ${failed} failed. Next: run --register on the server (README "Importing photos").`);
+  return failed;
+}
+
+/** Step 2: add a library record for each converted photo; database only. */
+async function register() {
+  const db = await openDb();
   try {
-    for (const f of images) {
-      const id = crypto.randomUUID();
-      const key = `library/${id}.jpg`;
+    const done = await importedSources(db);
+    const notes = await listFiles(NOTES);
+    const counts = { added: 0, already: 0, failed: 0 };
+    for (const n of notes) {
+      let note;
       try {
-        const jpeg = await toJpeg(await storage.getFile(f.key), f.key);
-        await storage.putFile(key, jpeg, 'image/jpeg');
-        try {
-          await db.transaction(async (trx) => {
-            // SRCA confirmed consent for these photos on 2026-12-03 (as migration 033 did for the library).
-            await trx('photo_library').insert({ id, object_key: key, alt_text: describe(f.key) || 'Photo from Solomon Rise & Care', ...CONSENT });
-            await trx('auditlog').insert({ auditaction: 'photo.imported', auditoutcome: 'success', targettype: 'photo', targetid: id, auditmessage: `Imported from ${f.key}`.slice(0, 500) });
-          });
-        } catch (err) {
-          await storage.deleteFile(key).catch(() => {});
-          throw err;
-        }
-        if (!KEEP) await storage.deleteFile(f.key);
-        results.push({ file: path.basename(f.key), result: 'imported', kb: Math.round(jpeg.length / 1024) });
+        note = JSON.parse((await storage.getFile(n.key)).toString('utf8'));
+        if (!/^[0-9a-f-]{36}$/.test(note.id) || note.objectKey !== `library/${note.id}.jpg` || typeof note.source !== 'string') throw new Error('unreadable note');
       } catch (err) {
-        results.push({ file: path.basename(f.key), result: `failed: ${err.message}`, kb: '' });
+        counts.failed += 1;
+        console.log(`  skipped ${n.key}: ${err.message}`);
+        continue;
+      }
+      const exists = await db('photo_library').where({ id: note.id }).first('id');
+      if (exists || done.has(note.source)) {
+        // Already in the library (this note, or an earlier one-step import of the same original).
+        counts.already += 1;
+        if (DRY_RUN) { console.log(`  already in the library  ${note.source}`); continue; }
+        if (!exists) await storage.deleteFile(note.objectKey).catch(() => {}); // the spare converted copy
+        await storage.deleteFile(n.key);
+        continue;
+      }
+      if (DRY_RUN) { console.log(`  would add  ${note.source}  → "${note.alt || '(description needed)'}"`); counts.added += 1; continue; }
+      try {
+        await addRecord(db, note);
+        done.add(note.source);
+        await storage.deleteFile(n.key);
+        if (DELETE_SOURCE) await storage.deleteFile(note.source).catch(() => {});
+        counts.added += 1;
+        console.log(`  added  ${path.basename(note.source)}`);
+      } catch (err) {
+        counts.failed += 1;
+        console.log(`  FAILED ${path.basename(note.source)}: ${err.message}`);
       }
     }
+    const total = await db('photo_library').count({ n: '*' }).first();
+    console.log(`${DRY_RUN ? 'Would add' : 'Added'} ${counts.added}, ${counts.already} already in the library, ${counts.failed} failed. The library now has ${total.n} photos.`);
+    return counts.failed;
   } finally {
     await db.destroy();
   }
-  console.table(results);
-  const failed = results.filter((r) => r.result !== 'imported').length;
-  console.log(`${results.length - failed} imported${KEEP ? '' : ' (originals deleted)'}, ${failed} failed. They are ready to use on Site Editor > Photos.`);
+}
+
+/** The old one-step import (convert and register on this machine). Skips originals already imported. */
+async function oneStep(images) {
+  const db = await openDb();
+  try {
+    const done = await importedSources(db);
+    const todo = images.filter((f) => !done.has(f.key));
+    console.log(`${images.length - todo.length} already imported, ${todo.length} to import.`);
+    if (DRY_RUN) { todo.forEach((f) => console.log(`  would import  ${f.key}  → "${describe(f.key) || '(description needed)'}"`)); return 0; }
+    let failed = 0;
+    for (const f of todo) {
+      const id = crypto.randomUUID();
+      const objectKey = `library/${id}.jpg`;
+      try {
+        await storage.putFile(objectKey, await toJpeg(await storage.getFile(f.key), f.key), 'image/jpeg');
+        try { await addRecord(db, { id, objectKey, source: f.key, alt: describe(f.key) }); } catch (err) { await storage.deleteFile(objectKey).catch(() => {}); throw err; }
+        if (DELETE_SOURCE) await storage.deleteFile(f.key);
+        console.log(`  imported  ${path.basename(f.key)}`);
+      } catch (err) {
+        failed += 1;
+        console.log(`  FAILED    ${path.basename(f.key)}: ${err.message}`);
+      }
+    }
+    console.log(`${todo.length - failed} imported, ${failed} failed.`);
+    return failed;
+  } finally {
+    await db.destroy();
+  }
+}
+
+async function main() {
+  if (!PREFIX || ['library/', 'field-entries/', 'businesses/', NOTES].some((p) => PREFIX.startsWith(p))) {
+    console.error('Choose a folder that is not one the app manages (library/, field-entries/, businesses/, photo-imports/).');
+    process.exitCode = 1;
+    return;
+  }
+  if (CONVERT && REGISTER) { console.error('Run --convert and --register as separate steps.'); process.exitCode = 1; return; }
+  let failed;
+  if (REGISTER) {
+    failed = await register();
+  } else {
+    const files = await listFiles(PREFIX);
+    const images = files.filter((f) => IMAGE.test(f.key));
+    const skipped = files.filter((f) => !IMAGE.test(f.key));
+    console.log(`${PREFIX}: ${images.length} image(s), ${skipped.length} other file(s) left alone${skipped.length ? `: ${skipped.map((f) => path.basename(f.key)).join(', ')}` : ''}.`);
+    failed = CONVERT ? await convert(images) : await oneStep(images);
+  }
   if (failed) process.exitCode = 1;
 }
 
@@ -140,4 +245,4 @@ if (require.main === module) {
   main().catch((err) => { console.error('Import failed:', err.message); process.exitCode = 1; });
 }
 
-module.exports = { describe, toJpeg };
+module.exports = { describe, toJpeg, noteKey, convert, register };
