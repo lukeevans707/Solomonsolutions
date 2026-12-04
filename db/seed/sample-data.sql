@@ -171,6 +171,61 @@ WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
   AND b.BeneficiaryAddress LIKE '%[sample]'
 ON CONFLICT DO NOTHING;
 
+-- ---------------------------------------------------------------------------
+-- More families with two home check-ins each (a first visit and a recent
+-- one), so the home page figures and the Impact page have enough families to
+-- show. Addresses start "Lot n," and end with [sample]; visit client IDs start
+-- 5a3e0000-0000-4000-8000-3 (first) and -4 (latest), so the removal script
+-- finds them like every other sample row.
+-- ---------------------------------------------------------------------------
+INSERT INTO Beneficiary (BeneficiaryFirstName, BeneficiaryLastName, BeneficiaryBirthdate, BeneficiaryAddress)
+SELECT (ARRAY['Anna','Peter','Mary','John','Elsie','Wilson','Joyce','Francis','Hilda','Moses','Agnes','David','Florence','Stephen','Janet','Michael','Rose','George','Lucy','Andrew','Betty','Nelson','Clara','Simon'])[1 + (n * 7) % 24],
+       (ARRAY['Tome','Rodie','Waleanisia','Kana','Suifa''a','Fono','Galo','Iro','Maena','Ramoni','Totori','Wale','Basi','Pitakaka','Kuku','Lauri','Sade','Teke'])[1 + (n * 5) % 18],
+       date '1960-01-01' + ((n * 397) % 13000),
+       'Lot ' || n || ', ' || (ARRAY['Kola''a Ridge, Honiara','White River, Honiara','Burns Creek, Honiara','Kukum, Honiara','Tuvaruhu, Honiara','Henderson, Guadalcanal','Tetere, Guadalcanal','Ruavatu, Guadalcanal','Auki, Malaita','Malu''u, Malaita','Gwaunaru''u, Malaita','Kirakira, Makira'])[1 + n % 12] || ' [sample]'
+FROM generate_series(1, 84) AS n;
+
+INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
+                        FieldEntryReviewStatus, FieldEntryClientID, FieldEntryRecordedAt, FieldEntryReceivedAt)
+SELECT p.ProjectID, s.StaffID, v.d, split_part(b.BeneficiaryAddress, ', ', 2) || ', ' || split_part(split_part(b.BeneficiaryAddress, ', ', 3), ' [', 1),
+       'home_checkin', v.note, 'approved', v.cid::uuid, v.d + time '10:30', v.d + time '17:45' + interval '1 day'
+FROM generate_series(1, 84) AS n
+JOIN Beneficiary b ON b.BeneficiaryAddress LIKE 'Lot ' || n || ', %[sample]'
+CROSS JOIN LATERAL (VALUES
+  (current_date - 150 - (n * 3) % 60, 'Home check-in: first visit.', '5a3e0000-0000-4000-8000-3' || lpad(n::text, 11, '0')),
+  (current_date - 7 - (n * 5) % 50,   'Home check-in: follow-up visit.', '5a3e0000-0000-4000-8000-4' || lpad(n::text, 11, '0'))
+) AS v(d, note, cid)
+JOIN Project p ON p.ProjectName = CASE WHEN n % 2 = 0 THEN 'School fees - ' ELSE 'WASH stations - ' END
+                 || CASE WHEN b.BeneficiaryAddress LIKE '%Malaita%' THEN 'Malaita' WHEN n % 2 = 0 THEN 'Guadalcanal' ELSE 'Honiara' END
+  AND p.ProjectDescription LIKE '%[sample]'
+JOIN Staff s ON s.StaffEmail = (ARRAY['mary.kokoe@sample.srca.test','ruth.manele@sample.srca.test','peter.ramo@sample.srca.test','john.toata@sample.srca.test'])[1 + n % 4]
+ON CONFLICT (FieldEntryClientID) DO NOTHING;
+
+-- First visits: many needs unmet. Latest visits: most families now have
+-- children in school and their basic needs met, a few still don't.
+INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
+SELECT f.FieldEntryID, c.ChecklistItemCode,
+       CASE WHEN f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-3%' THEN
+              CASE WHEN abs(hashtext(f.FieldEntryClientID::text || c.ChecklistItemCode)) % 5 < 2 THEN 'yes' ELSE 'no' END
+            ELSE CASE c.ChecklistItemCode
+              WHEN 'school_attending' THEN CASE WHEN n % 9 = 0 THEN 'no' ELSE 'yes' END
+              WHEN 'basic_water' THEN CASE WHEN n % 6 = 0 THEN 'no' ELSE 'yes' END
+              WHEN 'basic_home' THEN CASE WHEN n % 8 = 0 THEN 'no' ELSE 'yes' END
+              ELSE CASE WHEN n % 10 = 0 THEN 'no' ELSE 'yes' END END
+       END
+FROM FieldEntry f
+CROSS JOIN LATERAL (SELECT right(f.FieldEntryClientID::text, 11)::int AS n) AS k
+JOIN ChecklistItem c ON c.ChecklistName = 'Family'
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-3%' OR f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-4%'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO FieldEntryBeneficiary (FieldEntryID, BeneficiaryID)
+SELECT f.FieldEntryID, b.BeneficiaryID
+FROM FieldEntry f
+JOIN Beneficiary b ON b.BeneficiaryAddress LIKE 'Lot ' || right(f.FieldEntryClientID::text, 11)::int || ', %[sample]'
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-3%' OR f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-4%'
+ON CONFLICT DO NOTHING;
+
 -- Two offline edits of one synthetic visit. No coordinates or consent: even a
 -- resolved version cannot appear on the public map.
 CREATE TEMP TABLE new_sample_conflict ON COMMIT DROP AS
@@ -303,7 +358,7 @@ INSERT INTO BlogPost (BlogPostName, BlogPostPicturePath, BlogPostContent) VALUES
 
 -- ---------------------------------------------------------------------------
 -- Business labor days (field app > Businesses), in Solomon Islands dollars.
--- One report every few days since each pilot started; the last week's reports
+-- One report every two to four days since each business started; the last week's reports
 -- are still waiting on Admin > Business reports, and two were rejected.
 -- Tag: BusinessLaborDay.ClientID starts 5a3e0000-0000-4000-8000-2.
 -- The businesses themselves are real (migration 032), not sample rows.
@@ -323,9 +378,10 @@ SELECT b.BusinessID, s.StaffID, d.day,
        ('5a3e0000-0000-4000-8000-2' || v.code || lpad(d.n::text, 10, '0'))::uuid,
        d.day + time '17:30'
 FROM (VALUES
-  (1, 'Café & shave ice shop', 'ruth.manele@sample.srca.test', date '2026-06-01', 3, 4, 10.00, 1400),
-  (2, 'Farming & gardens',     'peter.ramo@sample.srca.test',  date '2026-07-01', 4, 3,  9.00,  650),
-  (3, 'HER Project',           'john.toata@sample.srca.test',  date '2026-10-01', 5, 4,  9.50,  380)
+  (1, 'Café & shave ice shop', 'ruth.manele@sample.srca.test', date '2026-03-02', 2, 4, 10.00, 1500),
+  (2, 'Farming & gardens',     'peter.ramo@sample.srca.test',  date '2026-04-06', 2, 3,  9.00,  800),
+  (3, 'HER Project',           'john.toata@sample.srca.test',  date '2026-07-01', 3, 4,  9.50,  450),
+  (4, 'Klin Koko',             'mary.kokoe@sample.srca.test',  date '2026-10-05', 4, 3,  9.00,  500)
 ) AS v(code, name, email, started, step, emp, wage, rev)
 JOIN Business b ON lower(b.BusinessName) = lower(v.name)
 JOIN Staff s ON s.StaffEmail = v.email

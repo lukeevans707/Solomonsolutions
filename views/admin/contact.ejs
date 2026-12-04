@@ -10,9 +10,11 @@
   <div class="ahead">
     <div><h1><%= display.text(record.name, 'Name not set') %></h1></div>
     <div class="acts">
+      <% if (locals.canDeletePeople) { %><button class="btn danger" type="button" data-open="person-delete">Delete</button><% } %>
       <% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/<%= record.id %>/edit">Edit</a><% } %>
     </div>
   </div>
+  <%- include('_person-delete', { action: `/admin/contacts/${record.id}/delete`, label: 'beneficiary', name: display.text(record.name, 'This beneficiary'), details: 'Their field reports stay, without their name on them.' }) %>
   <%- include('_flash') %>
 
   <%- include('_stats', { stats: [

@@ -8,10 +8,7 @@
   <div class="field"><label for="name">Title</label><input id="name" name="name" type="text" maxlength="120" required value="<%= business.name %>"></div>
   <div class="field"><label for="description">Description</label><textarea id="description" name="description" maxlength="600" rows="4"><%= business.description %></textarea></div>
   <%- include('_photo-select', { name: 'photoId', photoId: business.photoId, label: 'Photo', fallbackSrc: business.imageKey && business.id ? '/admin/businesses/' + business.id + '/image' : '' }) %>
-  <div class="grid-2">
-    <div class="field"><label for="sortOrder">Order</label><input id="sortOrder" name="sortOrder" type="number" min="0" max="999" value="<%= business.sortOrder %>"></div>
-    <div class="field"><span class="field-label">Visibility</span><label class="check"><input type="checkbox" name="active" <%= business.active ? 'checked' : '' %>> Show on the website and field app</label></div>
-  </div>
+  <div class="field"><span class="field-label">Visibility</span><label class="check"><input type="checkbox" name="active" <%= business.active ? 'checked' : '' %>> Show on the website and field app</label><p class="hint">Change the order by dragging on the Businesses page.</p></div>
   <div class="form-actions"><button class="btn solid" type="submit">Save</button><a class="btn" href="/admin/businesses">Cancel</a></div>
 </form>
 <script src="/static/js/photo-select.js?v=<%= assetVersion %>" defer></script>

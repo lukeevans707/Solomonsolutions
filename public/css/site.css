@@ -795,6 +795,17 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .card-link .card-link-target::after { content: ''; position: absolute; inset: 0; }
 
 .biz-admin-item.row-card { display: grid; padding: 14px; }
+.biz-group { margin-bottom: 26px; }
+.biz-group .hint { margin: 2px 0 10px; }
+.biz-sortable { border-radius: 12px; }
+.biz-sortable.drop-target { outline: 2px dashed var(--blue); outline-offset: 4px; }
+.biz-row { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; }
+.biz-row.dragging { opacity: .5; }
+.drag-handle { width: 40px; height: 56px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--mute); cursor: grab; touch-action: none; }
+.drag-handle:hover { color: var(--ink); background: var(--mist); }
+.drag-handle:active { cursor: grabbing; }
+.biz-empty { color: var(--mute); border: 1px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; margin: 0; }
+.biz-order-status { min-height: 1.4em; color: var(--mute); }
 /* "Select photo" fields (views/admin/_photo-select.ejs) and the picker popup. */
 .photo-select-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-select-preview { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--mist); }
@@ -816,3 +827,6 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .partners-box .row-card { border-color: transparent; }
 .partners-box .row-card:hover { background: #fff; border-color: #c5d3ea; }
 .legal-status { margin-top: 40px; padding-top: 16px; padding-bottom: 16px; border-top: 1px solid var(--line); color: var(--mute); font-size: 14px; }
+.crm-delete { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.person-delete-dialog { width: min(520px, calc(100vw - 32px)); }
+.person-delete-dialog p { margin: 0 0 12px; }

@@ -71,6 +71,9 @@
     $('.crm-convert').hidden = !(d.status === 'contract_signed' && !d.donorId);
     $('.crm-donor').hidden = !d.donorId;
     if (d.donorId) $('.crm-donor').href = `/admin/donors/${d.donorId}`;
+    // Admins: the Delete popup acts on the card that is open.
+    const del = document.querySelector('#person-delete form');
+    if (del) { del.action = `/admin/inquiries/${d.id}/delete`; del.querySelector('.person-delete-name').textContent = d.name || 'This inquiry'; }
     const log = $('.crm-log');
     log.replaceChildren();
     if (!d.log.length) { const li = document.createElement('li'); li.className = 'crm-log-empty'; li.textContent = 'No contact yet'; log.append(li); }

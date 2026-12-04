@@ -3,21 +3,43 @@
 <div class="ahead"><div><h1>Businesses</h1></div><div class="acts"><a class="btn solid" href="/admin/businesses/new">Add business</a></div></div>
 <% if (saved) { %><p class="devnote" role="status">Business saved.</p><% } %>
 <% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>
-<% if (!rows.length && !unavailable) { %><div class="empty"><strong>No businesses yet</strong></div><% } %>
-<ul class="biz-admin">
-<% rows.forEach(b => { %>
-  <li id="b<%= b.id %>"><a class="biz-admin-item row-card" href="/admin/businesses/<%= b.id %>">
-    <% if (b.photoId) { %><img src="/admin/photos/<%= b.photoId %>/preview" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/admin/businesses/<%= b.id %>/image" alt="" loading="lazy"><% } else { %><span class="biz-admin-noimg" aria-hidden="true"></span><% } %>
-    <div>
-      <h2><%= b.name %></h2>
-      <p><%= display.text(b.description, '') %></p>
-      <p class="biz-admin-meta">
-        <span class="chip <%= b.active ? 'ok' : 'info' %>"><%= b.active ? 'Shown' : 'Hidden' %></span>
-        <% if (b.pending) { %><span class="chip rev"><%= b.pending %> report<%= b.pending === 1 ? '' : 's' %> to review</span><% } %>
-      </p>
-    </div>
-    <span class="row-go" aria-hidden="true">›</span>
-  </a></li>
-<% }) %>
-</ul>
+<%
+  const shown = rows.filter((b) => b.active);
+  const hidden = rows.filter((b) => !b.active);
+  const item = (b) => { %>
+  <li class="biz-row" id="b<%= b.id %>" data-id="<%= b.id %>">
+    <button class="drag-handle" type="button" aria-label="Move <%= b.name %>" title="Drag to reorder"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <a class="biz-admin-item row-card" href="/admin/businesses/<%= b.id %>">
+      <% if (b.photoId) { %><img src="/admin/photos/<%= b.photoId %>/preview" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/admin/businesses/<%= b.id %>/image" alt="" loading="lazy"><% } else { %><span class="biz-admin-noimg" aria-hidden="true"></span><% } %>
+      <div>
+        <h2><%= b.name %></h2>
+        <p><%= display.text(b.description, '') %></p>
+        <% if (b.pending) { %><p class="biz-admin-meta"><span class="chip rev"><%= b.pending %> report<%= b.pending === 1 ? '' : 's' %> to review</span></p><% } %>
+      </div>
+      <span class="row-go" aria-hidden="true">›</span>
+    </a>
+  </li>
+<% }; %>
+<form id="biz-order" method="post" action="/admin/businesses/order" data-token="<%= csrfToken %>">
+  <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+  <section class="biz-group" aria-labelledby="biz-shown-h">
+    <h2 class="section-title" id="biz-shown-h">Shown on the website</h2>
+    <p class="hint">In the order they appear on the home page and in the field app.</p>
+    <ul class="biz-admin biz-sortable" data-list="shown" aria-labelledby="biz-shown-h">
+      <% shown.forEach(item) %>
+    </ul>
+    <p class="biz-empty" <%= shown.length ? 'hidden' : '' %>>Drag a business here to show it.</p>
+  </section>
+  <section class="biz-group" aria-labelledby="biz-hidden-h">
+    <h2 class="section-title" id="biz-hidden-h">Not shown</h2>
+    <ul class="biz-admin biz-sortable" data-list="hidden" aria-labelledby="biz-hidden-h">
+      <% hidden.forEach(item) %>
+    </ul>
+    <p class="biz-empty" <%= hidden.length ? 'hidden' : '' %>>Drag a business here to hide it.</p>
+  </section>
+  <p class="hint">Drag the <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> handle to reorder, or move a business between the two lists. With a keyboard, focus the handle and use the up and down arrow keys. Changes save on their own.</p>
+  <p class="biz-order-status" role="status" aria-live="polite"></p>
+  <noscript><p class="hint">Turn on JavaScript to reorder businesses. You can still show or hide one from its edit page.</p></noscript>
+</form>
+<script src="/static/js/business-order.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

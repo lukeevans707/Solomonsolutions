@@ -1,0 +1,21 @@
+<%# Admin-only "Delete" popup for a person in People (routes/admin.js, lib/people-delete.js).
+    Locals: action (form address), label ("beneficiary"), name, details (what goes with them). %>
+<% if (locals.canDeletePeople) { %>
+<dialog class="fa-dialog person-delete-dialog" id="person-delete" aria-labelledby="person-delete-h">
+  <form method="post" action="<%= action %>">
+    <div class="fa-head">
+      <h2 id="person-delete-h">Delete <%= label %>?</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <input type="hidden" name="csrfToken" value="<%= personDeleteToken %>">
+    <p><b class="person-delete-name"><%= name %></b> will be permanently deleted. <%= details %></p>
+    <p>This can't be undone. The audit log records that it was deleted.</p>
+    <label class="check"><input type="checkbox" name="confirm" value="yes" required> I understand this can't be undone</label>
+    <div class="partner-actions">
+      <span class="picker-gap"></span>
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn danger" type="submit">Delete permanently</button>
+    </div>
+  </form>
+</dialog>
+<% } %>

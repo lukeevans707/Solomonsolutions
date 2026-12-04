@@ -9,9 +9,12 @@
     <div><h1><%= display.text(record.name || record.organization, 'Name not set') %></h1></div>
     <div class="acts">
       <% if (record.email) { %><a class="btn" href="mailto:<%= record.email %>">Email<span class="sr-only"> <%= record.name || record.organization %></span></a><% } %>
+      <% if (locals.canDeletePeople) { %><button class="btn danger" type="button" data-open="person-delete">Delete</button><% } %>
       <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/<%= record.id %>/edit">Edit</a><% } %>
     </div>
   </div>
+  <%- include('_person-delete', { action: `/admin/donors/${record.id}/delete`, label: 'donor', name: display.text(record.name || record.organization, 'This donor'),
+    details: record.gifts ? `Their ${record.gifts} gift${record.gifts === 1 ? '' : 's'} (${display.money(record.given, 'USD', '$0.00', 2)}) and notes are deleted too and no longer count in giving totals. To keep the gifts, use Remove donor on the edit page instead.` : 'Their notes and extra contacts are deleted too.' }) %>
   <%- include('_flash') %>
 
 
