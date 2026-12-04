@@ -214,6 +214,19 @@ The system currently runs in the team's BYU course AWS account under a course do
 
 These are estimates. **Unverified:** actual billed cost to date; check **Billing > Cost Explorer** in the AWS account. Budget alerts are set at $20 a month.
 
+**Other running costs** (outside the AWS bill):
+
+| Item | About | Notes |
+|---|---|---|
+| Claude API (AI triage, reply drafts, story drafts) | Usage based | The default model is `claude-opus-5-5`, listed at $4 per million input tokens and $20 per million output tokens (checked December 2026; Anthropic can change this). The app caps AI calls per day (150 triage, 100 replies, 30 stories), so spend has a ceiling. Assuming about 3,000 input and 1,000 output tokens per call, a day at every cap is roughly $9 and a normal day is far less. **Unverified:** real usage; check the Anthropic Console. |
+| Domain name | About $10 to $20 a year | Class uses a subdomain of `is404.net`. SRCA needs its own domain (see section 9). |
+| Google sign-in (OAuth) | Free | Needs an SRCA-owned Google Cloud project. |
+| ALTCHA spam check | Free | Runs in our own server code, with no vendor account. |
+| Maps (Leaflet, OpenStreetMap tiles) | Free | Light use is fine under the OSM tile policy. Heavy traffic would need a paid tile provider. |
+| Staff time | Not priced | Someone must apply updates, review the AI outputs and manage staff accounts. |
+
+Leaving `ANTHROPIC_API_KEY` as the placeholder value (if SRCA wants no AI spend) turns the AI features off and leaves the rest of the system working. See [`ai-features.md`](ai-features.md).
+
 **Teardown of the class deployment** (planned after presentations on Fri 4 Dec 2026):
 
 1. Copy anything SRCA wants to keep (`pg_dump`, `aws s3 sync`).
@@ -223,7 +236,26 @@ These are estimates. **Unverified:** actual billed cost to date; check **Billing
 
 ---
 
-## 11. Where to find more
+## 11. Build versus buy
+
+We built the CRM, content management and email on our own code rather than buying a product for each. This section records why, so SRCA can revisit it.
+
+| Need | What we built | Off-the-shelf options | Why we built |
+|---|---|---|---|
+| Donor and supporter CRM | Custom (supporters, inquiries, pipeline board, consent records) | Salesforce (nonprofit program), HubSpot free CRM | One database holds donors, beneficiaries, field data and the public site, so there is no sync between tools. Consent and data rules in `AGENTS.md` are enforced in our own code. |
+| Website content | Editable site text and stories in our admin | WordPress or a site builder | Same single login, audit log and role model as the rest of the system. |
+| Email and newsletter | Amazon SES with our own templates | Mailchimp and similar | SES is already in the AWS account and costs very little at SRCA's volume. |
+| Field data capture | Offline-capable web app for field staff | Generic form tools | Needs to work with poor connectivity and tie records to cases. |
+
+**What buying would give SRCA:** vendor support, a mature interface, and no one to maintain the code. **What it would cost:** licence fees or free-tier limits, an integration between tools, and consent and audit rules we could not control. **Unverified:** current nonprofit discounts and free-tier limits for Salesforce, HubSpot and Mailchimp change often, so confirm them with each vendor before deciding.
+
+**Our recommendation:** keep the custom system while SRCA has someone who can maintain it. If that person leaves, moving the CRM and email to a nonprofit-priced product is the first thing to consider. The database export in section 10 makes that move possible.
+
+**Decision needed (SRCA):** who owns maintenance after handoff.
+
+---
+
+## 12. Where to find more
 
 | Topic | File |
 |---|---|
