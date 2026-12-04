@@ -350,6 +350,8 @@ CREATE INDEX inquiryreply_aiat_idx ON InquiryReply (ReplyAiAt);
 CREATE OR REPLACE FUNCTION inquiryreply_protect() RETURNS trigger AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
+        -- Migration 035: only an admin deleting the whole person (lib/people-delete.js).
+        IF current_setting('srca.person_delete', true) = 'on' THEN RETURN OLD; END IF;
         RAISE EXCEPTION 'Replies are never deleted';
     END IF;
     IF OLD.ReplyStatus = 'approved' THEN
@@ -394,6 +396,7 @@ CREATE INDEX crmcontact_inquiry_idx ON CrmContact (InquiryID);
 
 CREATE OR REPLACE FUNCTION crm_extras_append_only() RETURNS trigger AS $$
 BEGIN
+    IF TG_OP = 'DELETE' AND current_setting('srca.person_delete', true) = 'on' THEN RETURN OLD; END IF;
     RAISE EXCEPTION 'Notes and extra contacts are never edited or deleted';
 END;
 $$ LANGUAGE plpgsql;

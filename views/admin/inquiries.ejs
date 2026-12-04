@@ -74,7 +74,9 @@
   <% } %>
   <h3 class="section-title">Contact history</h3>
   <ol class="crm-log"></ol>
+  <% if (locals.canDeletePeople) { %><p class="crm-delete"><button class="btn danger" type="button" data-open="person-delete">Delete inquiry</button></p><% } %>
 </dialog>
+<%- include('_person-delete', { action: '/admin/inquiries/0/delete', label: 'inquiry', name: 'This inquiry', details: 'Its contact history, notes and reply drafts are deleted too. A donor it was converted into stays.' }) %>
 
 <script src="/static/js/crm-board.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

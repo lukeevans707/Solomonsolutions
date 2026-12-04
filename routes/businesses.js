@@ -42,7 +42,7 @@ async function sendImage(res, key) {
 admin.use(requirePermission('stories:write'));
 admin.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
-const blank = () => ({ id: null, name: '', description: '', active: true, sortOrder: 0, imageKey: null, photoId: null });
+const blank = () => ({ id: null, name: '', description: '', active: true, imageKey: null, photoId: null });
 
 function renderForm(res, status, business, errors) {
   return res.status(status).render('admin/business-form', { title: business.id ? 'Edit business' : 'Add business', active: 'businesses', business, errors, csrfToken: res.locals.businessToken });
@@ -55,11 +55,33 @@ admin.get('/', async (req, res, next) => {
     const dbp = getDb();
     const rows = dbp ? await businesses.listProfiles(await dbp) : [];
     const saved = req.query.saved === '1';
-    res.render('admin/businesses', { title: 'Businesses', active: 'businesses', rows, saved, unavailable: !dbp });
+    res.render('admin/businesses', { title: 'Businesses', active: 'businesses', rows, saved, unavailable: !dbp, csrfToken: res.locals.businessToken });
   } catch (err) { next(err); }
 });
 
 admin.get('/new', (req, res) => renderForm(res, 200, blank(), []));
+
+// Order and visibility from the two lists on the Businesses page
+// (public/js/business-order.js). shown / hidden: comma-separated ids, top first.
+const idList = (value) => (typeof value === 'string' && value ? value.split(',') : []);
+admin.post('/order', async (req, res, next) => {
+  try {
+    const form = req.body || {};
+    if (!validToken(req, form.csrfToken)) return res.status(403).json({ error: 'Reload the page and try again.' });
+    const shown = idList(form.shown); const hidden = idList(form.hidden);
+    if (![...shown, ...hidden].every((id) => ID.test(id))) return res.status(400).json({ error: 'Invalid order.' });
+    const dbp = getDb();
+    if (!dbp) return res.status(503).json({ error: 'Database unavailable.' });
+    const db = await dbp;
+    const ok = await db.transaction(async (trx) => {
+      const saved = await businesses.saveOrder(trx, shown.map(Number), hidden.map(Number));
+      if (saved) await audit.record(trx, req, { action: 'business.reordered', targetType: 'business', message: `Shown: ${shown.join(',') || 'none'}; hidden: ${hidden.join(',') || 'none'}` });
+      return saved;
+    });
+    if (!ok) return res.status(409).json({ error: 'The list changed. Reload the page.' });
+    return res.json({ ok: true });
+  } catch (err) { return next(err); }
+});
 
 // Staff preview, including hidden businesses.
 admin.get('/:id/image', async (req, res, next) => {

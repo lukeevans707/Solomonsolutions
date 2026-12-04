@@ -8,6 +8,7 @@ const { getDb } = require('../lib/db');
 const { averageReportsReceivedPerDay } = require('../lib/field-reports');
 const { requirePermission, requireStaff, roleAllows } = require('../lib/admin-access');
 const crm = require('../lib/crm');
+const peopleDelete = require('../lib/people-delete');
 const inquiries = require('../lib/inquiries');
 const extras = require('../lib/crm-extras');
 const adminHome = require('../lib/admin-home');
@@ -433,6 +434,23 @@ router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (
     if (!r.ok) return res.status(r.reason === 'missing' ? 404 : 409).json({ error: r.reason === 'missing' ? 'This inquiry no longer exists.' : 'Move the inquiry to Contract signed first.' });
     return res.json({ ok: true, donorId: r.donorId });
   } catch (err) { next(err); }
+});
+
+// Permanently delete a beneficiary, inquiry or donor. Admins only
+// (lib/people-delete.js says what is deleted with them and what stays).
+const DELETE_KINDS = { contacts: ['beneficiary', 'Beneficiary'], inquiries: ['inquiry', 'Inquiry'], donors: ['donor', 'Donor'] };
+router.post('/:kind(contacts|inquiries|donors)/:id/delete', requirePermission('people:delete'), async (req, res, next) => {
+  const back = `/admin/${req.params.kind}`;
+  try {
+    if (!peopleDelete.validToken(req, req.body && req.body.csrfToken)) return res.status(403).send('Your session expired. Reload the page and try again.');
+    if (!req.body || req.body.confirm !== 'yes') { flash(req, 'Tick the box to confirm the delete.'); return res.redirect(303, `${back}/${req.params.id}`); }
+    const dbp = getDb();
+    if (!dbp || !/^\d{1,9}$/.test(req.params.id)) return res.redirect(303, back);
+    const [kind, label] = DELETE_KINDS[req.params.kind];
+    const ok = await peopleDelete.deletePerson(await dbp, req, kind, Number(req.params.id));
+    flash(req, ok ? `${label} deleted.` : `That ${kind} no longer exists.`);
+    return res.redirect(303, back);
+  } catch (err) { return next(err); }
 });
 
 // Old inquiry page address (still used in staff notification emails): opens
