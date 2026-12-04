@@ -55,7 +55,7 @@
 .story-page[data-pillar="job-creation"] { --pillar: var(--sun); --tint: #fff6cc; }
 .story-top { padding-top: 16px; }
 .story-hero { padding-top: 8px; }
-.story-hero .story-image { width: 100%; height: clamp(220px, 42vw, 480px); max-height: none; object-fit: cover; object-position: center 25%; margin: 0; border-radius: 14px; }
+.story-hero .story-image { width: 100%; height: auto; max-height: 560px; object-fit: contain; background: var(--mist); margin: 0; border-radius: 14px; }
 .story-head { margin: 8px 0 24px; }
 .story-head:not(.has-photo) { background: var(--tint); border-radius: 12px; padding: 8px 24px 20px; }
 .story-head .story-pillar { margin-top: 16px; }

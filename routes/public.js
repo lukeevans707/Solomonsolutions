@@ -201,6 +201,7 @@ router.get('/impact', async (req, res, next) => {
       slices: budgetSlices(finance.budget),
       locations: map.locations,
       mapUnavailable: map.mapUnavailable,
+      mapAsOf: map.asOf,
       givingOptions: content.givingOptions,
       reports: content.reports,
       governanceDocs: content.governanceDocs,

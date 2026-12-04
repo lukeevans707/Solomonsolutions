@@ -538,12 +538,12 @@ summary.btn::-webkit-details-marker { display: none; }
 
 /* Privacy policy: long-form reading. Lines are capped near 70 characters
    because short lines are easier for second-language readers to follow. */
-.privacy { max-width: 820px; padding-top: 32px; }
+.privacy { padding-top: 32px; }
 .privacy section { margin-top: 36px; }
 .privacy section.short { margin-top: 12px; }
 .privacy h2 { font-size: 26px; line-height: 1.2; margin-bottom: 12px; color: var(--navy); }
 .privacy h3 { font-size: 19px; margin: 22px 0 6px; }
-.privacy p, .privacy li { max-width: 70ch; font-size: 17px; }
+.privacy p, .privacy li { font-size: 17px; }
 .privacy p + p, .privacy p + ul, .privacy ul + p, .privacy .table-scroll + p { margin-top: 10px; }
 .privacy ul, .privacy ol { margin: 8px 0 0; padding-left: 22px; }
 .privacy li + li { margin-top: 6px; }
@@ -582,6 +582,16 @@ summary.btn::-webkit-details-marker { display: none; }
 .cookie-actions .btn { padding: 0 16px; border-color: var(--navy); color: var(--navy); }
 .cookie-settings { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--navy); font-weight: 700; }
 @media (min-width: 900px) { .cookie-inner { flex-wrap: nowrap; } }
+/* Phones: a shorter banner so it does not cover the page. The two choices share a row and the settings link sits beside them. */
+@media (max-width: 599px) {
+  .cookie-banner { max-height: 40vh; max-height: 40dvh; }
+  .cookie-inner { padding-top: 8px; gap: 4px 12px; }
+  .cookie-inner p { font-size: 14px; line-height: 1.35; }
+  .cookie-actions { width: 100%; gap: 6px; }
+  .cookie-actions form { flex: 1 1 0; }
+  .cookie-actions .btn { width: 100%; padding: 0 8px; white-space: nowrap; }
+  .cookie-settings { flex-basis: 100%; justify-content: center; }
+}
 .cookie-choice { max-width: none; margin-bottom: 24px; }
 .cookie-choice p { color: var(--mute); font-size: 15px; }
 .cookie-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }
@@ -869,7 +879,8 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .partners-box { margin-top: 14px; background: var(--mist); border-radius: 14px; padding: 14px; }
 .partners-box .row-card { border-color: transparent; }
 .partners-box .row-card:hover { background: #fff; border-color: #c5d3ea; }
-.legal-status { margin-top: 40px; padding-top: 16px; padding-bottom: 16px; border-top: 1px solid var(--line); color: var(--mute); font-size: 14px; }
+/* Legal status line: last row of the public footer, across both columns. */
+.pfoot .legal-status { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 14px; border-top: 1px solid #d3dae8; color: var(--mute); font-size: 14px; }
 .crm-delete { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .person-delete-dialog { width: min(520px, calc(100vw - 32px)); }
 .person-delete-dialog p { margin: 0 0 12px; }
