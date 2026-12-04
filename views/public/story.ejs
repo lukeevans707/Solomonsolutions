@@ -16,14 +16,8 @@
     </header>
     <div class="story-body"><%= story.body %></div>
   </div>
-  <% if (more.length) { %>
-    <section class="story-more-row wrap" aria-labelledby="more-stories">
-      <h2 id="more-stories">More stories</h2>
-      <div class="cards">
-        <% more.forEach(story => { %><%- include('../partials/story-card', { story }) %><% }) %>
-      </div>
-      <p><a class="btn" href="/stories">See all stories</a></p>
-    </section>
-  <% } %>
+  <div class="wrap story-back">
+    <a class="btn solid" href="/stories">Back to all stories</a>
+  </div>
 </article>
 <%- include('../partials/public-footer') %>

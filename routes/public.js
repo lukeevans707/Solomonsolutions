@@ -133,9 +133,7 @@ router.get('/stories/:id', async (req, res, next) => {
     const db = await getDb();
     const story = db ? await stories.find(db, req.params.id, true) : null;
     if (!story) return next();
-    // Two other published stories for the "More stories" row (list order is the Site Editor order).
-    const more = (await stories.list(db, true)).filter((s) => s.storyid !== story.storyid).slice(0, 2);
-    res.render('public/story', { title: story.title, active: 'stories', story, more });
+    res.render('public/story', { title: story.title, active: 'stories', story });
   } catch (err) { next(err); }
 });
 

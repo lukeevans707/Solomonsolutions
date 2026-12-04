@@ -66,6 +66,4 @@
 .story-head h1 { margin-top: 12px; }
 .story-head.has-photo h1::after { content: ''; display: block; width: 72px; height: 6px; margin-top: 16px; border-radius: 3px; background: var(--pillar); }
 .story-head .story-lede { margin-bottom: 0; }
-.story-more-row { box-sizing: content-box; max-width: 1000px; margin: 40px auto 0; padding-top: 32px; padding-bottom: 48px; border-top: 1px solid var(--line); }
-.story-more-row h2 { font-size: 26px; color: var(--navy); margin-bottom: 16px; }
-.story-more-row > p { margin-top: 20px; }
+.story-back { box-sizing: content-box; max-width: 760px; margin: 0 auto; padding-top: 8px; padding-bottom: 56px; text-align: left; }
