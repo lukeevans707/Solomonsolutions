@@ -1,11 +1,16 @@
 // The PIN is a local screen lock, not encryption or server authentication.
 (function (root) {
+  // Only a salted PBKDF2 hash of the PIN is stored on the phone (localStorage), never the PIN itself.
+  // The high iteration count makes guessing slow if someone copies the stored hash.
   const iterations = 600000;
   const accountKey = 'srca-field-pin-account';
   const pinKey = (account) => 'srca-field-pin:' + account;
+  // Salt and hash are kept as hex strings so the record fits in one JSON value.
   const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   const unhex = (value) => new Uint8Array(value.match(/../g).map((pair) => parseInt(pair, 16)));
 
+  // Derives a 256-bit key from the PIN and salt with PBKDF2-SHA256 (Web Crypto).
+  // `crypto` is a parameter so the same code runs in the browser and under Node tests (see module.exports).
   async function hash(crypto, pin, salt) {
     const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
     return hex(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations }, key, 256)));
@@ -14,6 +19,9 @@
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     return JSON.stringify({ salt, hash: await hash(crypto, pin, salt) });
   }
+  // Throws on a malformed record instead of treating it as a wrong PIN, so a corrupted
+  // record shows the "could not be checked" message rather than silently locking the user out.
+  // The XOR loop compares every character, so timing doesn't reveal how much of the hash matched.
   async function verify(crypto, pin, record) {
     const saved = JSON.parse(record);
     if (!saved || !/^[0-9a-f]{32}$/.test(saved.salt) || !/^[0-9a-f]{64}$/.test(saved.hash)) throw new Error('Invalid PIN record');
@@ -22,12 +30,16 @@
     for (let i = 0; i < actual.length; i++) difference |= actual.charCodeAt(i) ^ saved.hash.charCodeAt(i);
     return difference === 0;
   }
+  // sessionStorage marker meaning "this tab already unlocked". It is cleared whenever the app should re-lock.
   const sessionKey = 'srca-field-pin-unlocked';
   if (typeof module !== 'undefined' && module.exports) module.exports = { create, verify };
+  // Everything below needs a page. Under Node only create() and verify() are exported.
   if (!root.document) return;
 
   const document = root.document;
   const lock = document.getElementById('pin-lock');
+  // Pages without the lock screen forget the remembered account and the unlock marker,
+  // so whoever signs in next starts locked.
   if (!lock) {
     try {
       root.localStorage.removeItem(accountKey);
@@ -47,10 +59,13 @@
   input.addEventListener('input', digitsOnly);
   confirm.addEventListener('input', digitsOnly);
   const account = lock.dataset.account;
+  // reset: Google re-sign-in approved a PIN reset, so the form asks for a new PIN.
+  // record: this account's stored salt+hash JSON on this phone (undefined until a PIN is set).
   let reset = false;
   let record;
 
   function message(text) { error.textContent = text; error.hidden = false; }
+  // Hides the app and marks it inert so keyboard and screen-reader users can't reach it behind the lock.
   function showLock() {
     content.hidden = true;
     content.inert = true;
@@ -59,6 +74,7 @@
     confirm.value = '';
     input.focus();
   }
+  // One form serves both first-time setup (needs the confirm field) and unlocking.
   function setupMode() {
     const setup = reset || !record;
     document.getElementById('pin-title').textContent = setup ? 'Set up your PIN' : 'Unlock SRCA Field';
@@ -67,6 +83,9 @@
     confirm.required = setup;
     submit.textContent = setup ? 'Set PIN' : 'Unlock';
   }
+  // Runs on page load and decides whether to show the lock or unlock automatically.
+  // The field_auth / pin_reset / pin_reset_failed flags come from the Google re-sign-in redirect;
+  // each is removed from the address bar once read so a refresh doesn't repeat it.
   async function start() {
     try {
       if (!account) throw new Error('missing account');
@@ -97,6 +116,9 @@
       let previous = null;
       try { previous = new URL(document.referrer); } catch (_) { /* Direct entries start locked. */ }
       const internalNavigation = previous && previous.origin === url.origin && /^\/field(?:\/|$)/.test(previous.pathname);
+      // Skip the prompt only when the user is moving between /field pages in the same tab:
+      // not just back from sign-in, not opened by another window, a normal navigation (not reload or back),
+      // and the unlock marker matches this account and PIN. Anything else starts locked.
       if (!returningFromAuth && internalNavigation && !root.opener && navigation && navigation.type === 'navigate' &&
           record && root.sessionStorage.getItem(sessionKey) === account + ':' + record) {
         content.hidden = false;
@@ -109,12 +131,16 @@
       if (!lock.hidden) input.focus();
       submit.disabled = false;
     } catch (_) {
+      // No secure storage or Web Crypto (for example plain HTTP or an old browser):
+      // turn the form off and say why.
       input.disabled = true;
       confirm.disabled = true;
       submit.disabled = true;
       message('PIN lock needs secure browser storage and Web Crypto. Use HTTPS and a supported browser.');
     }
   }
+  // localStorage is re-read before and after hashing: if another tab changed the account or PIN
+  // in the meantime, abort instead of saving a result based on stale data.
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     error.hidden = true;
@@ -136,6 +162,7 @@
         return message('Incorrect PIN. Try again.');
       }
       if (root.localStorage.getItem(pinKey(account)) !== record || root.localStorage.getItem(accountKey) !== account) throw new Error('changed');
+      // The page was hidden while hashing, so don't unlock a screen nobody is looking at.
       if (document.hidden) { setupMode(); return; }
       root.sessionStorage.setItem(sessionKey, account + ':' + record);
       input.value = '';
@@ -148,6 +175,7 @@
       message('PIN could not be checked or saved. Reload and try again.');
     } finally { submit.disabled = false; }
   });
+  // Another tab changed the account or PIN (a null key means storage was cleared): lock again.
   root.addEventListener('storage', (event) => {
     if (event.key === accountKey || event.key === pinKey(account) || event.key === null) {
       root.sessionStorage.removeItem(sessionKey);
@@ -155,12 +183,14 @@
       message('Account or PIN changed in another tab. Reload while online.');
     }
   });
+  // Restored from the back/forward cache: lock again rather than show the old unlocked page.
   root.addEventListener('pageshow', (event) => {
     if (event.persisted) {
       root.sessionStorage.removeItem(sessionKey);
       showLock();
     }
   });
+  // Lock as soon as the app is hidden. The unlock marker is dropped too if it is still hidden a second later.
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       showLock();

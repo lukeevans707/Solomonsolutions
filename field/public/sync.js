@@ -16,8 +16,10 @@
   var summary = document.getElementById('queue-summary');
   var list = document.getElementById('queue-list');
   var busy = false;
+  // Events that already exist on the server and can be downloaded for offline editing (from the last sync).
   var available = [];
 
+  // Formats an ISO timestamp for display; null when it is missing or invalid.
   function when(iso) {
     if (!iso) return null;
     var d = new Date(iso);
@@ -25,6 +27,7 @@
     return d.toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   }
 
+  // Sync needs a connection and only one run at a time, so the button follows both.
   function showNet() {
     if (navigator.onLine) {
       net.textContent = 'Online. You can sync now.';
@@ -55,6 +58,8 @@
     return s;
   }
 
+  // Lists events still in this phone's outbox. Entries in 'error' need a person to fix them;
+  // the rest are waiting or still uploading photos.
   function showQueue() {
     return SRCAOutbox.all().then(function (entries) {
       list.innerHTML = '';
@@ -93,6 +98,8 @@
           var ul = document.createElement('ul');
           (entry.errors || []).forEach(function (msg) { var x = document.createElement('li'); x.textContent = msg; ul.appendChild(x); });
           li.appendChild(ul);
+          // An event never sent and not an edit of a shared event can be reopened in the form to fix.
+          // An update to an existing shared event can't, so the person is pointed to staff.
           if (!entry.sent && !d.eventId) {
             var fix = document.createElement('a');
             fix.className = 'btn';
@@ -117,6 +124,8 @@
     });
   }
 
+  // Shows shared events already downloaded to this phone for offline editing,
+  // and conflicts the server reported back for staff review.
   function showShared() {
     return Promise.all([SRCAOutbox.allEvents(), SRCAOutbox.conflicts()]).then(function (rows) {
       var shared = document.getElementById('shared-list');
@@ -146,6 +155,8 @@
       });
     });
   }
+  // Lists events from the last sync that can be downloaded. A failed download leaves any copy
+  // already on the phone untouched, which is what the message tells the person.
   function showAvailable() {
     var list = document.getElementById('available-list');
     var status = document.getElementById('available-status');
@@ -178,6 +189,7 @@
   function refresh() { showNet(); return Promise.all([showQueue(), showFacts(), showShared()]); }
 
 
+  // `busy` stops overlapping syncs: both the button and the 'online' event can start one.
   function syncNow() {
     if (busy) return Promise.resolve();
     if (!navigator.onLine) { showNet(); return Promise.resolve(); } // never try with no signal
@@ -213,9 +225,11 @@
     });
   }
 
+  // Regaining signal syncs automatically; losing it clears the download list because downloads can't work offline.
   btn.addEventListener('click', syncNow);
   window.addEventListener('online', function () { showNet(); syncNow(); });
   window.addEventListener('offline', function () { available = []; showAvailable(); showNet(); });
+  // The outbox changed elsewhere in the app. Redraw now unless a sync is running (it redraws when it finishes).
   window.addEventListener('outbox-changed', function () { if (!busy) { showQueue(); showShared(); } });
 
   // Opening Sync with signal syncs straight away; without signal it just shows what's waiting.

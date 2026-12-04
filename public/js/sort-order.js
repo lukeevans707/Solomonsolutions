@@ -13,6 +13,7 @@
     let from = null;
 
     const ids = (list) => [...list.querySelectorAll('.sort-row')].map((row) => row.dataset.id);
+    // snapshot/restore keep the row elements of each list so a refused save can put them back.
     const snapshot = () => lists.map((list) => [...list.children]);
     const restore = (saved) => saved.forEach((rows, i) => rows.forEach((row) => lists[i].appendChild(row)));
     const refreshEmpty = () => lists.forEach((list) => {
@@ -72,6 +73,7 @@
     });
     lists.forEach((list) => {
       const section = list.closest('.sort-group');
+      // Insert the dragged row before the first row whose midpoint is below the pointer, or at the end.
       section.addEventListener('dragover', (event) => {
         if (!dragging) return;
         event.preventDefault();
@@ -83,6 +85,7 @@
       section.addEventListener('dragleave', (event) => {
         if (!section.contains(event.relatedTarget)) section.classList.remove('drop-target');
       });
+      // dragover already placed the row; stop the browser's default drop handling.
       section.addEventListener('drop', (event) => event.preventDefault());
     });
 

@@ -9,6 +9,8 @@
   const status = document.getElementById('site-text-status');
   const saveButton = document.getElementById('site-text-save');
   const draftKey = `srca-site-draft-${toolbar.dataset.token}`;
+  // draft.changes: edited text by data-site-text key. draft.selections: chosen photo by data-site-image key
+  // (null means back to the original). draft.imageAlts: the alt text that came with each chosen photo.
   let draft = { changes: {}, selections: {}, imageAlts: {} };
   try {
     const stored = JSON.parse(sessionStorage.getItem(draftKey));
@@ -16,6 +18,7 @@
   } catch (_) { /* A missing draft starts empty. */ }
   let saving = false;
   let storageUnavailable = false;
+  // Number of unsaved edits.
   const pending = () => Object.keys(draft.changes).length + Object.keys(draft.selections).length;
   function notice() {
     saveButton.disabled = saving || !pending() || saveButton.dataset.available !== 'true';
@@ -32,6 +35,7 @@
   const textInput = document.getElementById('site-text-input');
   const textError = document.getElementById('site-text-error');
   let textTarget;
+  // Saved text per key, so editing a value back to the original removes the pending change.
   const textOriginals = {};
   document.querySelectorAll('#main [data-site-text]').forEach((element) => {
     const key = element.dataset.siteText;
@@ -58,6 +62,7 @@
   const imageDialog = document.getElementById('site-image-dialog');
   const picker = document.getElementById('site-image-picker');
   let imageTarget;
+  // Saved photo id per image key, fetched on first use, so choosing the saved photo again removes the pending change.
   let originals;
   function showDraft(element) {
     const key = element.dataset.siteImage;
@@ -90,6 +95,8 @@
     element.addEventListener('click', (event) => { event.preventDefault(); open(); });
     element.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
   });
+  // Records the chosen photo in the draft (or removes it if it matches the saved one)
+  // and updates every copy of that image on the page.
   function choose(id, alt) {
     const key = imageTarget.dataset.siteImage;
     if (id === (originals[key] || null)) delete draft.selections[key];
@@ -103,6 +110,8 @@
     store(); imageDialog.close();
   }
   imageDialog.addEventListener('close', () => { picker.removeAttribute('src'); if (imageTarget) imageTarget.focus(); });
+  // Only accept messages from our own origin, from the picker iframe, while its dialog is open.
+  // A photo id must look like a UUID before it is used.
   window.addEventListener('message', (event) => {
     if (event.origin !== location.origin || event.source !== picker.contentWindow || !event.data || !imageDialog.open) return;
     if (event.data.type === 'srca-photo-escape') { imageDialog.close(); return; }
@@ -111,6 +120,8 @@
     choose(event.data.id, typeof event.data.alt === 'string' ? event.data.alt : '');
   });
 
+  // Keep edit mode on while browsing: internal public links get ?edit=1.
+  // Admin, sign-in, staff and field links and downloads are left alone.
   document.querySelectorAll('a[href]').forEach((link) => {
     const url = new URL(link.href, location.href);
     if (url.origin === location.origin && !url.pathname.startsWith('/admin') && !url.pathname.startsWith('/auth') && !url.pathname.startsWith('/staff') && !url.pathname.startsWith('/field') && !link.hasAttribute('download')) {
@@ -124,6 +135,8 @@
       sessionStorage.removeItem(`${draftKey}-saved`);
     }
   } catch (_) { /* Status is optional when storage is unavailable. */ }
+  // Sends every pending edit in one request. On success the draft is cleared and a flag is set so the
+  // reloaded page shows "Saved".
   saveButton.addEventListener('click', async () => {
     if (saving || !pending()) return;
     saving = true; saveButton.disabled = true; status.textContent = 'Saving…';
@@ -138,6 +151,7 @@
     } catch (err) { status.textContent = err.message || 'Could not save. Try again.'; }
     finally { saving = false; saveButton.disabled = !pending() || saveButton.dataset.available !== 'true'; }
   });
+  // Warn only when edits could be lost: a save is in progress, or the draft couldn't be stored.
   window.addEventListener('beforeunload', (event) => {
     if (pending() && (saving || storageUnavailable)) { event.preventDefault(); event.returnValue = ''; }
   });
