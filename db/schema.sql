@@ -347,11 +347,18 @@ CREATE INDEX inquiryreply_inquiry_idx ON InquiryReply (InquiryID, ReplyCreatedAt
 CREATE UNIQUE INDEX inquiryreply_one_draft_uq ON InquiryReply (InquiryID) WHERE ReplyStatus = 'draft';
 CREATE INDEX inquiryreply_aiat_idx ON InquiryReply (ReplyAiAt);
 
+-- Protected history may be deleted only by a whole-person delete or the sample
+-- cleanup, each turning its flag on for its own transaction (migration 036).
+CREATE OR REPLACE FUNCTION srca_cleanup_delete() RETURNS boolean AS $$
+    SELECT current_setting('srca.person_delete', true) = 'on'
+        OR current_setting('srca.sample_cleanup', true) = 'on';
+$$ LANGUAGE sql STABLE;
+
 CREATE OR REPLACE FUNCTION inquiryreply_protect() RETURNS trigger AS $$
 BEGIN
     IF TG_OP = 'DELETE' THEN
         -- Migration 035: only an admin deleting the whole person (lib/people-delete.js).
-        IF current_setting('srca.person_delete', true) = 'on' THEN RETURN OLD; END IF;
+        IF srca_cleanup_delete() THEN RETURN OLD; END IF;
         RAISE EXCEPTION 'Replies are never deleted';
     END IF;
     IF OLD.ReplyStatus = 'approved' THEN
@@ -396,7 +403,7 @@ CREATE INDEX crmcontact_inquiry_idx ON CrmContact (InquiryID);
 
 CREATE OR REPLACE FUNCTION crm_extras_append_only() RETURNS trigger AS $$
 BEGIN
-    IF TG_OP = 'DELETE' AND current_setting('srca.person_delete', true) = 'on' THEN RETURN OLD; END IF;
+    IF TG_OP = 'DELETE' AND srca_cleanup_delete() THEN RETURN OLD; END IF;
     RAISE EXCEPTION 'Notes and extra contacts are never edited or deleted';
 END;
 $$ LANGUAGE plpgsql;

@@ -110,6 +110,8 @@ sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$
 
 Replace `load` with `remove` to delete the sample data.
 
+Loading again is safe after people have used the site: gift corrections, notes and replies that staff added to sample donors, gifts or inquiries are removed with them, and sample records that real records point at (for example a real field visit by a sample field agent) are kept and reused instead of added twice.
+
 ## Importing photos
 
 Photos uploaded straight to the bucket (for example the `People Pictures/` folder) are not in the Photo library until they are imported with `scripts/import-photos.js`. It converts each image to a JPEG the site can show (iPhone HEIC photos included), turns it upright, shrinks it under the 3 MB limit and adds it to Site Editor > Photos, marked as consented (SRCA confirmed consent for this folder on 2026-12-03) with a description from its file name. PDFs and other files are left alone, and the originals stay in the folder unless you add `--delete-source` to step 2.

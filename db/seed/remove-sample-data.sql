@@ -11,6 +11,10 @@
 --   * Donation notes are exactly 'Sample data'
 --   * Budgets are the exact (year, total) pairs 2025/52000 and 2026/85000
 
+-- Lets this transaction (only) delete protected history attached to sample
+-- rows: gift corrections, CRM notes, extra contacts and replies (migration 036).
+SET LOCAL srca.sample_cleanup = 'on';
+
 -- Protect the whole version graph whenever it contains real data. The locks
 -- prevent an upload or resolution from attaching a real version during cleanup.
 LOCK TABLE field_event, fieldentry, field_event_revision, field_event_duplicate, photo, fieldentrybeneficiary, beneficiary
@@ -38,6 +42,8 @@ WITH RECURSIVE links(a, b) AS (
     WHERE event_id::text NOT LIKE '5a3e0000-0000-4000-8000-%'
   UNION
   SELECT 'e:' || p.fieldentryid::text FROM photo p
+  UNION
+  SELECT 'e:' || pl.field_entry_id::text FROM photo_library pl WHERE pl.field_entry_id IS NOT NULL
   UNION
   SELECT 'e:' || eb.fieldentryid::text FROM fieldentrybeneficiary eb
     JOIN beneficiary b ON b.beneficiaryid = eb.beneficiaryid
@@ -67,11 +73,18 @@ DROP TABLE sample_field_nodes_to_remove;
 DELETE FROM Beneficiary b WHERE BeneficiaryAddress LIKE '%[sample]'
   AND NOT EXISTS (SELECT 1 FROM FieldEntryBeneficiary eb WHERE eb.BeneficiaryID = b.BeneficiaryID);
 
--- Money.
+-- Money. Corrections staff made on sample gifts or donors go with them.
+DELETE FROM donation_correction
+ WHERE donationid IN (SELECT DonationID FROM Donation WHERE DonationNote = 'Sample data')
+    OR donorid IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test');
 DELETE FROM Donation WHERE DonationNote = 'Sample data';
 -- An inquiry converted into a sample donor (CRM board) keeps its history but loses the link.
 UPDATE Inquiry SET InquiryDonorID = NULL
  WHERE InquiryDonorID IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test');
+DELETE FROM CrmNote WHERE DonorID IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test'
+  AND NOT EXISTS (SELECT 1 FROM Donation donation WHERE donation.DonorID = Donor.DonorID));
+DELETE FROM CrmContact WHERE DonorID IN (SELECT DonorID FROM Donor WHERE DonorEmail LIKE '%@sample.srca.test'
+  AND NOT EXISTS (SELECT 1 FROM Donation donation WHERE donation.DonorID = Donor.DonorID));
 DELETE FROM Donor d WHERE DonorEmail LIKE '%@sample.srca.test'
   AND NOT EXISTS (SELECT 1 FROM Donation donation WHERE donation.DonorID = d.DonorID);
 DELETE FROM BudgetCategory
@@ -86,6 +99,9 @@ DELETE FROM BusinessLaborDay WHERE ClientID::text LIKE '5a3e0000-0000-4000-8000-
 
 -- Everything else.
 DELETE FROM InquiryContactLog WHERE InquiryID IN (SELECT InquiryID FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test');
+DELETE FROM InquiryReply WHERE InquiryID IN (SELECT InquiryID FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test');
+DELETE FROM CrmNote WHERE InquiryID IN (SELECT InquiryID FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test');
+DELETE FROM CrmContact WHERE InquiryID IN (SELECT InquiryID FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test');
 DELETE FROM Inquiry WHERE InquiryEmail LIKE '%@sample.srca.test';
 DELETE FROM BlogPost WHERE BlogPostPicturePath LIKE '%#sample';
 DELETE FROM Project p
@@ -98,4 +114,6 @@ DELETE FROM Staff s
    AND NOT EXISTS (SELECT 1 FROM StaffAccount a WHERE a.StaffID = s.StaffID)
    AND NOT EXISTS (SELECT 1 FROM FieldEntry f WHERE f.StaffID = s.StaffID)
    AND NOT EXISTS (SELECT 1 FROM BusinessLaborDay l WHERE l.StaffID = s.StaffID OR l.ReviewedBy = s.StaffID)
-   AND NOT EXISTS (SELECT 1 FROM AuditLog l WHERE l.ActorStaffID = s.StaffID);
+   AND NOT EXISTS (SELECT 1 FROM AuditLog l WHERE l.ActorStaffID = s.StaffID)
+   AND NOT EXISTS (SELECT 1 FROM Inquiry i WHERE i.InquiryTriagedBy = s.StaffID)
+   AND NOT EXISTS (SELECT 1 FROM donation_correction c WHERE c.requested_by = s.StaffID OR c.reviewed_by = s.StaffID);

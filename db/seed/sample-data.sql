@@ -31,6 +31,11 @@ INSERT INTO Project (FieldEntryProject, ProjectName, ProjectStartDate, ProjectEn
   ('Job creation', 'Cafe and shave ice pilot',             '2026-06-01', '2026-12-31', 'Six-month SRCA-owned cafe pilot led by the women''s team. [sample]'),
   ('Job creation', 'Farming and gardens pilot',            '2026-07-01', '2026-12-31', 'Six-month pilot raising poultry and vegetables for local markets. [sample]'),
   ('Job creation', 'HER Project - Makira',                 '2026-10-01', NULL,         'Possible pilot with World Vision: reusable pads and menstrual health education. [sample]');
+-- A reload keeps sample rows that real records now point at (see
+-- remove-sample-data.sql); drop the fresh copy so nothing is joined twice.
+DELETE FROM Project n WHERE n.ProjectDescription LIKE '%[sample]'
+  AND EXISTS (SELECT 1 FROM Project o WHERE o.ProjectName = n.ProjectName AND o.ProjectDescription LIKE '%[sample]' AND o.ProjectID < n.ProjectID)
+  AND NOT EXISTS (SELECT 1 FROM FieldEntry f WHERE f.ProjectID = n.ProjectID);
 
 -- ---------------------------------------------------------------------------
 -- Field agents (Staff with no StaffAccount, so they can't sign in)
@@ -40,6 +45,12 @@ INSERT INTO Staff (StaffEmail, StaffFirstName, StaffLastName, StaffMessenger, St
   ('peter.ramo@sample.srca.test',   'Peter',  'Ramo',    NULL, NULL, 'Auki',    'field'),
   ('ruth.manele@sample.srca.test',  'Ruth',   'Manele',  NULL, NULL, 'Honiara', 'field'),
   ('john.toata@sample.srca.test',   'John',   'Toata',   NULL, NULL, 'Kirakira','field');
+-- A reload keeps sample rows that real records now point at (see
+-- remove-sample-data.sql); drop the fresh copy so nothing is joined twice.
+DELETE FROM Staff n WHERE n.StaffEmail LIKE '%@sample.srca.test'
+  AND EXISTS (SELECT 1 FROM Staff o WHERE o.StaffEmail = n.StaffEmail AND o.StaffID < n.StaffID)
+  AND NOT EXISTS (SELECT 1 FROM FieldEntry f WHERE f.StaffID = n.StaffID)
+  AND NOT EXISTS (SELECT 1 FROM BusinessLaborDay l WHERE l.StaffID = n.StaffID OR l.ReviewedBy = n.StaffID);
 
 -- ---------------------------------------------------------------------------
 -- Beneficiaries (made-up families; address carries the tag, never shown publicly)
@@ -57,6 +68,11 @@ INSERT INTO Beneficiary (BeneficiaryFirstName, BeneficiaryLastName, BeneficiaryB
   ('Timothy', 'Bosamata', '1971-08-15', NULL, NULL, 'Ruavatu, Guadalcanal [sample]'),
   ('Naomi',   'Hiriasia', '1965-06-06', NULL, NULL, 'Kirakira, Makira [sample]'),
   ('Ruth',    'Kenilorea','1999-10-10', NULL, NULL, 'Henderson, Guadalcanal [sample]');
+-- A reload keeps sample rows that real records now point at (see
+-- remove-sample-data.sql); drop the fresh copy so nothing is joined twice.
+DELETE FROM Beneficiary n WHERE n.BeneficiaryAddress LIKE '%[sample]'
+  AND EXISTS (SELECT 1 FROM Beneficiary o WHERE o.BeneficiaryAddress = n.BeneficiaryAddress AND o.BeneficiaryID < n.BeneficiaryID)
+  AND NOT EXISTS (SELECT 1 FROM FieldEntryBeneficiary eb WHERE eb.BeneficiaryID = n.BeneficiaryID);
 
 -- ---------------------------------------------------------------------------
 -- Field entries: approved visits feed the impact results; a few are pending.
@@ -184,6 +200,11 @@ SELECT (ARRAY['Anna','Peter','Mary','John','Elsie','Wilson','Joyce','Francis','H
        date '1960-01-01' + ((n * 397) % 13000),
        'Lot ' || n || ', ' || (ARRAY['Kola''a Ridge, Honiara','White River, Honiara','Burns Creek, Honiara','Kukum, Honiara','Tuvaruhu, Honiara','Henderson, Guadalcanal','Tetere, Guadalcanal','Ruavatu, Guadalcanal','Auki, Malaita','Malu''u, Malaita','Gwaunaru''u, Malaita','Kirakira, Makira'])[1 + n % 12] || ' [sample]'
 FROM generate_series(1, 84) AS n;
+-- A reload keeps sample rows that real records now point at (see
+-- remove-sample-data.sql); drop the fresh copy so nothing is joined twice.
+DELETE FROM Beneficiary n WHERE n.BeneficiaryAddress LIKE '%[sample]'
+  AND EXISTS (SELECT 1 FROM Beneficiary o WHERE o.BeneficiaryAddress = n.BeneficiaryAddress AND o.BeneficiaryID < n.BeneficiaryID)
+  AND NOT EXISTS (SELECT 1 FROM FieldEntryBeneficiary eb WHERE eb.BeneficiaryID = n.BeneficiaryID);
 
 INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
                         FieldEntryReviewStatus, FieldEntryClientID, FieldEntryRecordedAt, FieldEntryReceivedAt)
@@ -273,6 +294,11 @@ INSERT INTO Donor (DonorEmail, DonorFirstName, DonorLastName, DonorPhone, DonorT
   ('sarah.nguyen@sample.srca.test',    'Sarah',   'Nguyen',    NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true),
   ('outreach@sample.srca.test',        'Thomas',  'Reid',      NULL, 'funder',     'Kauri Trust',                 'Program Manager',    'New Zealand',   NULL, false),
   ('emily.harper@sample.srca.test',    'Emily',   'Harper',    NULL, 'individual', NULL,                          NULL,                 'United States', NULL, true);
+-- A reload keeps sample rows that real records now point at (see
+-- remove-sample-data.sql); drop the fresh copy so nothing is joined twice.
+DELETE FROM Donor n WHERE n.DonorEmail LIKE '%@sample.srca.test'
+  AND EXISTS (SELECT 1 FROM Donor o WHERE o.DonorEmail = n.DonorEmail AND o.DonorID < n.DonorID)
+  AND NOT EXISTS (SELECT 1 FROM Donation d WHERE d.DonorID = n.DonorID);
 
 INSERT INTO Donation (DonorID, DonationDate, DonationAmount, DonationNote)
 SELECT d.DonorID, v.dt::date, v.amount, 'Sample data'
