@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
+<%# Admin > Business reports (admins and editors): labor days recorded in the field app (Businesses). They arrive as pending and count on the public business profiles only once approved. %>
 <% const who = (r) => [r.stafffirstname, r.stafflastname].filter(Boolean).join(' ') || r.staffemail || 'Unknown'; %>
 <div class="ahead"><div><h1>Business reports</h1></div></div>
 <% if (done) { %><p class="devnote" role="status">Report <%= done %>.</p><% } %>

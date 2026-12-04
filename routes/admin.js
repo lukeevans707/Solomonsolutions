@@ -21,6 +21,8 @@ const stories = require('../lib/stories');
 const photos = require('../lib/photos');
 const { addEntryDetails, readPhoto, validPhotoParams } = require('./field-conflicts');
 
+// Ids in addresses are checked with /^\d{1,9}$/ (digits only, small enough for a Postgres integer)
+// before they reach the database, so a bad id gets a 404 instead of an error.
 const router = express.Router();
 
 router.use((req, res, next) => {
@@ -72,6 +74,7 @@ async function withDb(fn, fallback) {
   return fn(await dbp);
 }
 
+// isAdmin() is for admin-only extras on a page; can() asks the same role table as requirePermission().
 const isAdmin = (req) => Boolean(req.session && req.session.user && req.session.user.role === 'admin');
 const can = (req, permission) => Boolean(req.session && req.session.user && roleAllows(req.session.user.role, permission));
 
@@ -90,6 +93,7 @@ function takeFlash(req) {
 }
 
 // ---------- Contacts CRM (Beneficiary) ----------
+// A failed average shouldn't break the Beneficiaries page, so the error is logged and the tile is left out.
 async function loadReportAverage() {
   const dbp = getDb();
   if (!dbp) return null;
@@ -278,6 +282,8 @@ router.get('/donors/new', requirePermission('donors:write'), async (req, res, ne
   } catch (err) { next(err); }
 });
 
+// Renders the donor page with its notes, extra contacts, gift form and (for admins) change history.
+// `extra` lets a caller show the page again with errors and what the person typed.
 async function renderDonor(req, res, status, extra = {}) {
   const record = await withDb((db) => crm.getDonor(db, req.params.id), null);
   const history = record ? await withDb((db) => historyFor(req, db, 'donor', record.id), null) : null;
@@ -439,6 +445,7 @@ router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (
 
 // Permanently delete a beneficiary, inquiry or donor. Admins only
 // (lib/people-delete.js says what is deleted with them and what stays).
+// Permanent delete needs the people:delete permission, a CSRF token and a ticked confirmation box.
 const DELETE_KINDS = { contacts: ['beneficiary', 'Beneficiary'], inquiries: ['inquiry', 'Inquiry'], donors: ['donor', 'Donor'] };
 router.post('/:kind(contacts|inquiries|donors)/:id/delete', requirePermission('people:delete'), async (req, res, next) => {
   const back = `/admin/${req.params.kind}`;
@@ -684,10 +691,13 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       consentKeys.forEach((key) => { post[key] = ''; });
     }
     if (editing) return renderEditor(200);
+    // Drafts and the first publish step are checked without consent details (placeholder values stand in);
+    // real consent is required at the confirm step.
     const validationPost = confirming ? post : { ...post, consentName: ' ', consentDate: '', child: '', guardianName: '', guardianDate: '', consentConfirmed: '' };
     if (!draft && !confirming) Object.assign(validationPost, { consentName: 'Pending', consentDate: stories.today(), child: 'no', consentConfirmed: 'yes' });
     errors.push(...stories.validate(validationPost, draft));
     if (errors.length) return render(400);
+    // A photo must be a UUID; to publish it must also be an approved photo with permission to publish (photos.isUsable).
     if (post.photoId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(post.photoId)) {
       errors.push('Choose an approved photo with permission to publish, or remove the photo.');
       return render(400);
@@ -697,6 +707,7 @@ router.post(['/editor', '/editor/:id'], requirePermission('stories:write'), asyn
       return render(400);
     }
     if (!draft && !confirming) return renderConfirmation(200);
+    // The story, its audit record and the AI draft's "published" mark succeed or fail together.
     const id = await db.transaction(async (trx) => {
       const saved = draft ? await stories.save(trx, post, true) : await stories.publish(trx, post);
       if (!saved) return null;

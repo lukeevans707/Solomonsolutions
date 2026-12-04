@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
+<%# Site Editor > Businesses (admins): the businesses shown on the website, with drag-to-order (public/js/sort-order.js). %>
 <div class="ahead"><div><h1>Businesses</h1></div><div class="acts"><a class="btn solid" href="/admin/businesses/new">Add business</a></div></div>
 <% if (saved) { %><p class="devnote" role="status">Business saved.</p><% } %>
 <% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>

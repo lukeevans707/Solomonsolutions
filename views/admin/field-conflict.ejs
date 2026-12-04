@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
+<%# Staff review of a field event with two versions, or of possible duplicate events: compare them side by side and decide. %>
 <p><a class="back-link" href="/admin/field-approval">&larr; Field approval</a></p>
 <% const duplicateMatch = typeof match !== 'undefined' && match; const entries = duplicateMatch ? match.entries : conflict.entries; %>
 <h1><%= duplicateMatch ? 'Review possible duplicate events' : 'Review different versions' %></h1>

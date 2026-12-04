@@ -59,13 +59,17 @@ const ANSWERS = [
   { value: 'na', label: 'Not checked' },
 ];
 
+// Limits per event, and the shapes an id and a date must have.
 const MAX_PHOTOS = 5;
 const MAX_CONTACTS = 20;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// A random id for one saved entry. The same id is sent on every retry, so the server can recognise a repeat.
 const newClientId = () => crypto.randomUUID();
 
+// Small input cleaners. str(): trimmed text, cut to max, '' for anything that isn't a string.
+// bool(): accepts the values a checkbox or JSON might send. toArray(): one value, many values or nothing -> an array.
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const bool = (v) => v === true || v === 'true' || v === 'on' || v === '1';
 const toArray = (v) => (Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v]);
@@ -95,11 +99,13 @@ function validateEvent(raw) {
   const input = raw || {};
   const errors = [];
 
+  // Old queued visits name checklists instead of an event type (see the note above).
   const legacyChecks = toArray(input.checks).filter((k) => CHECKLISTS.some((c) => c.key === k) || RETIRED_CHECKS.includes(k));
   const legacy = (!input.eventType && legacyChecks.length > 0) || input.eventType === 'visit';
   const type = typeOf(str(input.eventType, 40));
   const checks = legacy ? legacyChecks : (type && type.checklist ? [type.checklist] : []);
 
+  // Keep only answers to known checklist questions, and only the allowed values; anything else is an error.
   const answersIn = input.answers && typeof input.answers === 'object' ? input.answers : {};
   const answers = {};
   [...CHECKLISTS.flatMap((c) => c.items.map((item) => item.code)), ...RETIRED_CODES].forEach((code) => {
@@ -110,8 +116,10 @@ function validateEvent(raw) {
     errors.push('A checklist answer is invalid. Sync and try again.');
   }
 
+  // Existing people are sent by id; duplicates and non-numeric ids are dropped (non-numeric ones also raise an error below).
   const contactIds = [...new Set(toArray(input.contactIds).map(String).filter((id) => /^\d{1,9}$/.test(id)))];
 
+  // The cleaned copy that is safe to save. Lengths are capped here because the phone's own limits can't be trusted.
   const values = {
     clientId: str(input.clientId, 36).toLowerCase(),
     eventId: typeof input.eventId === 'string' ? input.eventId.toLowerCase() : '',
@@ -151,6 +159,7 @@ function validateEvent(raw) {
   if (!values.eventType) errors.push('Choose what kind of event this was.');
   if (input.site !== undefined && typeof input.site !== 'string') errors.push('Village or place must be text.');
 
+  // The date must be a real calendar date (2026-02-31 fails the round trip) and not later than today in Solomon Islands time.
   if (!DATE_RE.test(values.date) || Number.isNaN(Date.parse(values.date)) || new Date(values.date).toISOString().slice(0, 10) !== values.date) {
     errors.push('Enter the date of the event.');
   } else {
@@ -188,6 +197,8 @@ function validateEvent(raw) {
     errors.push('Write the names of the people who gave consent.');
   }
 
+  // Photo rules: at most MAX_PHOTOS; when photos are attached we need to know whether a child is shown,
+  // who consented and when, and a parent or guardian's consent if a child is shown.
   const hasPhotoDetails = input.consentDate !== undefined || input.includesChild !== undefined;
   if (input.photoCount !== undefined && (!Number.isInteger(input.photoCount) || input.photoCount < 0 || input.photoCount > MAX_PHOTOS)) {
     errors.push(`Add at most ${MAX_PHOTOS} photos to one event.`);
@@ -212,12 +223,17 @@ function validateEvent(raw) {
 }
 
 /** Save one immutable snapshot and update its group atomically. */
+// Every save adds a new fieldentry row and never changes an old one. The event's `field_event` group row
+// points at the current version (head); older versions stay as history.
+// Result: { fieldEntryId, eventId, duplicate, conflict, duplicateReview }.
 async function saveEvent(db, v, { staffId = null, req = null } = {}) {
   return db.transaction(async (trx) => {
     // Serialize retries even when both transactions start before the group exists.
     await trx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [v.clientId]);
     const existing = await trx('fieldentry').where('fieldentryclientid', v.clientId)
       .first('fieldentryid', 'event_id', 'submitted_conflict');
+    // Same clientId seen before: this is a retry of a save that already happened (for example the phone never got the reply).
+    // Return what was stored instead of creating anything new.
     if (existing) {
       const group = await trx('field_event').where('event_id', existing.event_id).first('duplicate_review', 'deleted_at');
       if (group?.deleted_at) {
@@ -229,6 +245,10 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
     }
 
     const eventId = v.eventId || v.clientId;
+    // Possible duplicates: a brand-new event by one staff member that matches another staff member's event
+    // on the same date and type, with the same place (ignoring case) or a shared person. These are flagged for
+    // staff review, never merged automatically. A second lock on date+type makes two staff saving at the same
+    // time see each other; the matches are re-read once their rows are locked.
     let candidates = [];
     if (!v.eventId && staffId && (v.site || v.contactIds.length)) {
       await trx.raw("SELECT pg_advisory_xact_lock(hashtextextended(? || '|' || ?, 1))", [v.date, v.eventType]);
@@ -247,6 +267,8 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
         .whereNull('g.deleted_at').where({ 'e.fieldentrydate': v.date, 'e.fieldentrytype': v.eventType }).where(matchesEvent)
         .whereNot('original.staffid', staffId).whereNotNull('original.staffid').whereNull('g.duplicate_of')
         .orderBy('g.event_id').forUpdate('g').select('g.event_id', 'g.head_entry_id');
+      // Flag every matching pair for duplicate review. The pair is stored in sorted order so it is only recorded one way,
+      // and the other event's head is moved to 'duplicate_review' if it was approved or pending.
       if (candidates.length) {
         candidates = await trx('field_event as g').join('fieldentry as e', 'e.fieldentryid', 'g.head_entry_id')
           .whereIn('g.event_id', candidates.map((candidate) => candidate.event_id))
@@ -254,15 +276,18 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
           .whereNull('g.duplicate_of').select('g.event_id', 'g.head_entry_id');
       }
     }
+    // A new event creates its group row first. If a retry already created it, the insert is ignored.
     if (!v.eventId) {
       await trx('field_event').insert({ event_id: eventId, revision: 1 }).onConflict('event_id').ignore();
     }
+    // Lock the group so two saves to the same event line up one after the other.
     const group = await trx('field_event').where('event_id', eventId).forUpdate().first();
     if (!group || (!v.eventId && group.head_entry_id) || group.deleted_at) {
       const err = new Error('Event not found');
       err.status = 404;
       throw err;
     }
+    // An edit names the revision it was based on; find that version so the new one can point back to it.
     let baseEntryId = null;
     if (v.eventId) {
       const base = await trx('field_event_revision').where({ event_id: eventId, revision: v.baseRevision }).first('fieldentryid');
@@ -273,7 +298,10 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       }
       baseEntryId = base.fieldentryid;
     }
+    // An edit is a conflict if the event is already conflicted, or someone saved a newer revision
+    // after the one this edit was based on.
     const conflict = !!v.eventId && (group.conflicted || group.revision !== v.baseRevision);
+    // The new snapshot. Review status: 'conflict', 'duplicate' or 'duplicate_review' when those apply, otherwise 'pending'.
     const [inserted] = await trx('fieldentry').insert({
       fieldentryclientid: v.clientId,
       event_id: eventId,
@@ -298,10 +326,13 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
       fieldentryrecordedat: v.recordedAt || null,
     }).returning('fieldentryid');
     const fieldEntryId = inserted.fieldentryid;
+    // Checklist answers, one row per question.
     const rows = Object.entries(v.answers).map(([code, answer]) => ({
       fieldentryid: fieldEntryId, checklistitemcode: code, checklistanswer: answer,
     }));
     if (rows.length) await trx('fieldentrychecklistanswer').insert(rows);
+    // Link the people on this version. Selected people must still exist; people typed on the phone are created here
+    // with the event's place as their address.
     const people = v.contactIds.length
       ? (await trx('beneficiary').whereIn('beneficiaryid', v.contactIds.map(Number)).select('beneficiaryid')).map((r) => r.beneficiaryid)
       : [];
@@ -319,9 +350,12 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
     if (people.length) {
       await trx('fieldentrybeneficiary').insert([...new Set(people)].map((id) => ({ fieldentryid: fieldEntryId, beneficiaryid: id })));
     }
+    // An edited version keeps the photos of the version it was based on.
     if (baseEntryId) {
       await trx.raw('INSERT INTO photo (fieldentryid, fieldentryphotospath) SELECT ?, fieldentryphotospath FROM photo WHERE fieldentryid = ? ON CONFLICT DO NOTHING', [fieldEntryId, baseEntryId]);
     }
+    // Conflict: keep both versions. The new snapshot is stored but does not become the head;
+    // the current head is marked 'conflict' so staff can compare the two and choose.
     if (conflict) {
       await trx('fieldentry').where('fieldentryid', group.head_entry_id).update({ fieldentryreviewstatus: 'conflict' });
       await trx('field_event').where('event_id', eventId).update({ conflicted: true });
@@ -351,6 +385,7 @@ async function saveEvent(db, v, { staffId = null, req = null } = {}) {
 }
 
 /** Names and IDs for offline search. */
+// Everyone, for the phone's offline name search.
 async function listContacts(db) {
   const rows = await db('beneficiary')
     .select('beneficiaryid', 'beneficiaryfirstname', 'beneficiarylastname')
@@ -361,6 +396,7 @@ async function listContacts(db) {
   }));
 }
 /** Download only event summaries needed to choose a shared event. */
+// REPEATABLE READ so the event list and the list of conflicted ids come from the same moment.
 async function listEvents(db) {
   return db.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -381,6 +417,7 @@ async function listEvents(db) {
 }
 
 /** Download one approved current head, never a stale or conflicted snapshot. */
+// Conflicted events can't be opened for editing (409) until staff resolve them.
 async function getEvent(db, eventId, { includeRejected = false } = {}) {
   return db.transaction(async (trx) => {
     await trx.raw('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
@@ -458,6 +495,8 @@ function sniffImage(buf) {
 }
 
 /** Returns true if this photo is new, false if a retry re-sent one already stored. */
+// A photo belongs to its version and every later version based on it (the recursive query follows base_entry_id).
+// The event group is locked first so this lines up with saveEvent. A repeated upload of the same key changes nothing.
 async function savePhotoRecord(db, fieldEntryId, key) {
   return db.transaction(async (trx) => {
     const entry = await trx('fieldentry').where('fieldentryid', fieldEntryId).first('event_id');

@@ -14,6 +14,8 @@
   'use strict';
 
   var DB_NAME = 'srca-field';
+  // IndexedDB object stores: the outbox of unsent events, receipts for events that uploaded, people for offline search,
+  // downloaded shared events, and small facts.
   var STORE = 'outbox';
   var RECEIPTS = 'receipts';
   var CONTACTS = 'contacts'; // offline copy of people, for the event form's search
@@ -33,10 +35,13 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
+  // One shared connection, opened on first use. It is dropped if another tab upgrades the database.
   var dbPromise = null;
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise(function (resolve, reject) {
+        // Version 5. Each `oldVersion <` step adds what that version introduced, so a phone upgrading from any earlier version
+        // keeps its unsent events.
         var req = indexedDB.open(DB_NAME, 5);
         req.onupgradeneeded = function (event) {
           if (event.oldVersion < 1) req.result.createObjectStore(STORE, { keyPath: 'clientId' });
@@ -69,6 +74,7 @@
     return dbPromise;
   }
 
+  // Resolves after the transaction commits (not when the request succeeds), so a caller never reads data that isn't saved yet.
   function withTransaction(stores, mode, fn) {
     return openDb().then(function (db) {
       return new Promise(function (resolve, reject) {
@@ -117,6 +123,7 @@
     });
   }
 
+  // Hands back receipts for finished uploads and deletes them. Conflict receipts stay until staff resolve them.
   function takeReceipts() {
     return withTransaction([RECEIPTS], 'readwrite', function (tx) {
       var store = tx.objectStore(RECEIPTS);
@@ -138,6 +145,8 @@
   }
 
   /** Queue a visit. `data` is the form as JSON; `photos` is [{ id, blob }]. */
+  // queueId identifies this particular queued copy. saveProgress and finish check it before writing,
+  // so a stale upload can't overwrite or resurrect an entry that was already finished.
   function add(data, photos) {
     return put({
       clientId: data.clientId,
@@ -376,6 +385,7 @@
   function getEvent(eventId) {
     return withTransaction([EVENTS], 'readonly', function (tx) { return tx.objectStore(EVENTS).get(eventId); });
   }
+  // Checks the shape of everything the server sends before it is trusted or stored.
   function downloadEvents() {
     return fetch('/field/api/events', { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
       if (res.status === 401) throw { signin: true };
@@ -405,6 +415,7 @@
         }).then(function () { return event; });
       });
   }
+  // Asks the server, in batches of 100, which conflicts are still unresolved, then removes the receipts for the resolved ones.
   function clearResolvedConflicts() {
     return conflicts().then(function (rows) {
       var ids = rows.map(function (row) { return row.clientId; }).filter(function (id) {
@@ -467,6 +478,7 @@
     });
   }
 
+  // The public API used by the field pages. `self` is the window in a page and the worker in sw.js.
   root.SRCAOutbox = {
     newId: newId, add: add, all: all, sync: sync, take: take, takeReceipts: takeReceipts, conflicts: conflicts, notify: notify,
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,

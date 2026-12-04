@@ -6,12 +6,15 @@
   const board = document.getElementById('crm-board');
   const dialog = document.getElementById('crm-card');
   if (!board || !dialog) return;
+  // Every request carries the page's session token; the server compares it with the one stored in the session (CSRF check).
   const token = board.dataset.token;
   const canWrite = board.dataset.canWrite === '1';
   const $ = (sel) => dialog.querySelector(sel);
   const errorBox = $('.crm-error');
+  // The inquiry shown in the open card window (the last data loaded from the server).
   let current = null;
 
+  // Form-encoded POST that returns the server's JSON; a non-OK reply becomes an Error carrying the server's message.
   const post = async (url, data) => {
     const res = await fetch(url, {
       method: 'POST',
@@ -26,6 +29,8 @@
   const fmtDate = (v) => (v ? new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
   const fmtTime = (v) => (v ? new Date(v).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '');
 
+  // After a card moves, fix each column's count by the number of cards added or removed since the last update, and show "Empty" when none are left.
+  // (Counts can exceed the cards on screen when a column is longer than what was loaded, hence the difference rather than a recount.)
   function updateCounts() {
     board.querySelectorAll('.board-col').forEach((col) => {
       const n = col.querySelectorAll('.board-card').length;
@@ -40,6 +45,7 @@
   }
   board.querySelectorAll('.board-col').forEach((col) => { col.dataset.shown = col.querySelectorAll('.board-card').length; });
 
+  // The server is asked first; the card only moves on screen once the change was saved.
   async function moveCard(id, status) {
     const card = board.querySelector(`.board-card[data-id="${id}"]`);
     const target = board.querySelector(`.board-col[data-status="${status}"] .board-cards`);
@@ -47,6 +53,7 @@
     if (card && target && card.parentElement !== target) { target.prepend(card); updateCounts(); }
   }
 
+  // Fills the card window from the server's data. Text is set with textContent (never as HTML), because names and messages come from the public.
   function render(d) {
     current = d;
     $('#crm-card-name').textContent = d.name || d.email || 'No name';
@@ -89,6 +96,7 @@
     });
   }
 
+  // The card is always loaded fresh from the server, so staff see the latest status and contact log.
   async function open(id) {
     showError('');
     const form = $('.crm-log-form');
@@ -115,6 +123,7 @@
   $('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
 
+  // Changing the Stage menu moves the card; if the server refuses, the menu goes back to the current stage.
   $('#crm-stage').addEventListener('change', async (e) => {
     try { await moveCard(current.id, e.target.value); await open(current.id); } catch (err) { showError(err.message); e.target.value = current.status; }
   });

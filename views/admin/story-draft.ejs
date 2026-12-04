@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
+<%# Review an AI story draft (lib/story-assist.js). A person must check it before it can become a story. %>
 <link rel="stylesheet" href="/static/css/stories.css">
 <p><a class="back-link" href="/admin/editor">&larr; All stories</a></p>
 <div class="ahead"><div><h1>AI story draft</h1><p class="hint"><%= draft.pillar %> &middot; made <%= display.dateTime(draft.createdAt) %></p></div></div>
