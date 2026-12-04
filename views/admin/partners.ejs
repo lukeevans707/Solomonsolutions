@@ -1,0 +1,54 @@
+<%- include('../partials/head', { title }) %>
+<%- include('../partials/admin-header') %>
+<%# People > Partners (routes/partners.js). A row opens its edit popup; Add partner opens an empty one. %>
+<% const form = (p, dialogId) => { const failed = open && (open.id || 0) === (p.id || 0); const v = failed ? open.values : p; return { v, errors: failed ? open.errors : [], dialogId }; }; %>
+<div class="ahead"><div><h1>Partners</h1></div><% if (!unavailable) { %><button class="btn solid" type="button" data-open="partner-new">Add partner</button><% } %></div>
+<% if (done) { %><p class="devnote" role="status">Partner <%= done %>.</p><% } %>
+<% if (unavailable) { %><div class="devnote" role="alert">The database is unavailable. Please try again.</div><% } %>
+
+<div class="tablebox">
+  <table class="crm-table">
+    <thead><tr><th scope="col">Partner</th><th scope="col">Website</th><th scope="col">Contact</th></tr></thead>
+    <tbody>
+      <% if (!rows.length) { %>
+        <tr><td class="empty-row" colspan="3"><strong>No partners yet</strong>Partners you add appear on the home page.</td></tr>
+      <% } %>
+      <% rows.forEach(p => { %>
+        <tr class="row-link" data-dialog="partner-<%= p.id %>">
+          <td class="crm-main"><button class="link-btn" type="button" data-open="partner-<%= p.id %>"><b><%= p.name %></b></button><% if (p.description) { %><small><%= p.description %></small><% } %></td>
+          <td><span class="crm-label" aria-hidden="true">Website</span><%= p.website ? p.website.replace(/^https?:\/\//i, '').replace(/\/$/, '') : '—' %></td>
+          <td><span class="crm-label" aria-hidden="true">Contact</span><%= display.text(p.contactName, '—') %><% if (p.email) { %><small><%= p.email %></small><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+
+<% const dialogs = [{ id: null, name: '', description: '', website: '', contactName: '', email: '' }, ...rows]; %>
+<% dialogs.forEach(p => { const dialogId = p.id ? 'partner-' + p.id : 'partner-new'; const f = form(p, dialogId); %>
+<dialog class="fa-dialog partner-dialog" id="<%= dialogId %>" aria-labelledby="<%= dialogId %>-h" <%- f.errors.length ? 'data-open-on-load' : '' %>>
+  <form method="post" action="/admin/partners<%= p.id ? '/' + p.id : '' %>">
+    <div class="fa-head">
+      <h2 id="<%= dialogId %>-h"><%= p.id ? 'Edit partner' : 'Add partner' %></h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <% if (f.errors.length) { %><div class="errors" role="alert"><ul><% f.errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
+    <div class="field"><label for="<%= dialogId %>-name">Name</label><input id="<%= dialogId %>-name" name="name" type="text" maxlength="120" required value="<%= f.v.name || '' %>"></div>
+    <div class="field"><label for="<%= dialogId %>-description">What they do <span class="hint">(shown on the home page)</span></label><input id="<%= dialogId %>-description" name="description" type="text" maxlength="200" value="<%= f.v.description || '' %>"></div>
+    <div class="field"><label for="<%= dialogId %>-website">Website</label><input id="<%= dialogId %>-website" name="website" type="url" inputmode="url" maxlength="300" placeholder="https://" value="<%= f.v.website || '' %>"></div>
+    <div class="grid-2">
+      <div class="field"><label for="<%= dialogId %>-contactName">Contact person</label><input id="<%= dialogId %>-contactName" name="contactName" type="text" maxlength="120" autocomplete="off" value="<%= f.v.contactName || '' %>"></div>
+      <div class="field"><label for="<%= dialogId %>-email">Contact email</label><input id="<%= dialogId %>-email" name="email" type="email" maxlength="254" autocomplete="off" value="<%= f.v.email || '' %>"></div>
+    </div>
+    <div class="partner-actions">
+      <% if (p.id) { %><button class="btn danger" type="submit" formaction="/admin/partners/<%= p.id %>/delete" formnovalidate data-confirm="Delete <%= p.name %>? This cannot be undone.">Delete</button><% } %>
+      <span class="picker-gap"></span>
+      <button class="btn" type="button" data-close>Cancel</button>
+      <button class="btn solid" type="submit"><%= p.id ? 'Save' : 'Add partner' %></button>
+    </div>
+  </form>
+</dialog>
+<% }) %>
+<script src="/static/js/partners.js?v=<%= assetVersion %>" defer></script>
+<%- include('../partials/admin-footer') %>

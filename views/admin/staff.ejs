@@ -33,28 +33,31 @@
   <div class="staff-layout">
     <section class="staff-directory" aria-labelledby="staff-directory-heading">
     <div class="staff-directory-head">
-      <h2 id="staff-directory-heading">People</h2>
-      <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
+      <div class="staff-directory-title">
+        <h2 id="staff-directory-heading">People</h2>
+        <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
+      </div>
       <button class="btn solid" type="button" id="staff-add-open" <%= dbReady ? '' : 'disabled' %>>Add a person</button>
     </div>
     <form class="staff-search" method="get" action="/admin/staff" role="search">
-      <label for="staff-search">Search by name or email</label>
+      <%# One row: search, role filter, buttons. Labels stay for screen readers. %>
       <div class="staff-search-fields">
-        <input id="staff-search" name="q" type="search" value="<%= search %>">
+        <label class="sr-only" for="staff-search">Search by name or email</label>
+        <input id="staff-search" name="q" type="search" placeholder="Search by name or email" value="<%= search %>">
+        <label class="sr-only" for="staff-filter">Show</label>
+        <%# Applies as soon as it changes; the Search button covers no-JavaScript. %>
+        <select id="staff-filter" name="role" onchange="this.form.submit()">
+          <option value="">Everyone</option>
+          <% access_filters.forEach((f) => { %><option value="<%= f.value %>"<%= filter === f.value ? ' selected' : '' %>><%= f.label %></option><% }); %>
+        </select>
         <button class="btn solid" type="submit">Search</button>
         <a class="btn" href="/admin/staff">Reset</a>
       </div>
-      <%# Applies as soon as it changes; the Search button covers no-JavaScript. %>
-      <label for="staff-filter">Show</label>
-      <select id="staff-filter" name="role" onchange="this.form.submit()">
-        <option value="">Everyone</option>
-        <% access_filters.forEach((f) => { %><option value="<%= f.value %>"<%= filter === f.value ? ' selected' : '' %>><%= f.label %></option><% }); %>
-      </select>
     </form>
     <div class="tablebox">
       <table class="staff-table">
         <thead>
-          <tr><th scope="col">Person</th><th scope="col" class="staff-role-heading">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
+          <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
         </thead>
         <tbody>
           <% const rows = display.list(accounts); %>
@@ -71,9 +74,15 @@
                 <% if (!a.linked) { %><small class="staff-signin-hint">Hasn't signed in yet</small><% } %>
               </td>
               <td>
-                <span class="staff-cell-label staff-role-heading" aria-hidden="true">Role</span>
+                <span class="staff-cell-label" aria-hidden="true">Role</span>
                 <% if (isMe) { %>
                   <span style="text-transform:capitalize"><%= a.accessrole %></span>
+                <% } else if (a.pendingapproval) { %>
+                  <%# Waiting accounts have no role yet: this dropdown picks the role to give, and the Approve button in the Access column submits it. %>
+                  <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
+                  <select id="approve-role-<%= a.staffid %>" name="role" form="approve-<%= a.staffid %>">
+                    <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
+                  </select>
                 <% } else { %>
                   <%# No Save button: choosing a different role asks "are you sure?" and saves on Yes (script below). Without JavaScript the Save button appears. %>
                   <form class="staff-role-form" method="post" action="/admin/staff/<%= a.staffid %>/role<%= actionQuery %>" data-email="<%= a.loginemail %>">
@@ -88,14 +97,12 @@
               </td>
               <td>
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
+                <%# Notice, Approve (waiting accounts) and Remove share one row. %>
+                <div class="staff-access-cell">
                 <% if (a.pendingapproval) { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form" style="margin-top:8px;display:flex;gap:8px;align-items:center">
-                    <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
-                    <select id="approve-role-<%= a.staffid %>" name="role">
-                      <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
-                    </select>
-                    <button class="btn solid" type="submit" style="min-height:44px;padding:0 12px" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
+                  <form id="approve-<%= a.staffid %>" method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form">
+                    <button class="btn solid" type="submit" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
                   </form>
                 <% } else if (a.isactive) { %>
                   <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Access on</span>
@@ -121,6 +128,7 @@
                     </details>
                   </div>
                 <% } %>
+                </div>
               </td>
               <td class="nw"><span class="staff-cell-label" aria-hidden="true">Last sign-in</span><%= display.date(a.lastloginat, 'Never') %></td>
             </tr>
@@ -160,9 +168,9 @@
       <legend class="staff-role-heading">Role <span class="req">*</span></legend>
       <%
         const roleInfo = {
-          admin: ['Admin', 'Manage beneficiaries, donors, inquiries, stories, photos, staff access and website; approve gift corrections, export donors and review field conflicts and the audit log.'],
-          editor: ['Editor', 'Manage beneficiaries, donors and inquiries; request gift corrections; create, edit and publish stories and manage photos. An admin must approve gift corrections.'],
-          viewer: ['Viewer', 'View beneficiaries, donors, inquiries and stories; cannot make changes.'],
+          admin: ['Admin', 'Everything an editor can do, plus staff access, the audit log and the whole Site Editor (website, stories, version history, photos and businesses).'],
+          editor: ['Editor', 'Manage beneficiaries, donors, inquiries and partners; approve gift corrections, export donors, and review field reports and business reports.'],
+          viewer: ['Viewer', 'View beneficiaries, donors and inquiries; move inquiries between stages and add contacts. Cannot edit records or see partners.'],
           field: ['Field agent', 'Field app only; no staff portal access.'],
         };
       %>

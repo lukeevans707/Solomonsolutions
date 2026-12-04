@@ -49,7 +49,7 @@
       <div class="aside-box">
         <h2 class="section-title">Details</h2>
         <dl class="dl-grid">
-          <dt>Phone</dt><dd><% if (record.phone) { %><a href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>"><%= record.phone %></a><% } else { %>—<% } %></dd>
+          <dt>Phone</dt><dd><%= display.text(record.phone, '—') %></dd>
           <dt>Messenger</dt><dd><%= display.text(record.messenger, '—') %></dd>
           <dt>Village or address</dt><dd><%= display.text(record.address, '—') %></dd>
           <dt>Born</dt><dd><%= display.date(record.birthdate, '—') %></dd>
@@ -60,5 +60,4 @@
   </div>
 <% } %>
 
-<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

@@ -52,9 +52,9 @@ function memoryDb({ failAudit = false } = {}) {
   return db;
 }
 
-test('only admins may review field conflicts', () => {
-  assert.equal(roleAllows('admin', 'field-conflicts:review'), true);
-  for (const role of ['editor', 'viewer', 'field']) assert.equal(roleAllows(role, 'field-conflicts:review'), false);
+test('admins and editors review field conflicts', () => {
+  for (const role of ['admin', 'editor']) assert.equal(roleAllows(role, 'field-conflicts:review'), true);
+  for (const role of ['viewer', 'field']) assert.equal(roleAllows(role, 'field-conflicts:review'), false);
 });
 
 test('resolution preserves snapshots and photos while recording head, revision and audit', async () => {
@@ -93,7 +93,7 @@ test('audit failure rolls back the resolution', async () => {
   assert.deepEqual(db.state, before);
 });
 
-test('non-admins cannot access queue, snapshots, photos or resolution, and POST requires CSRF token', async () => {
+test('viewers cannot access queue, snapshots, photos or resolution, and POST requires CSRF token', async () => {
   const app = express();
   app.use(express.urlencoded({ extended: false }));
   app.use((request, response, next) => {
@@ -105,16 +105,18 @@ test('non-admins cannot access queue, snapshots, photos or resolution, and POST 
   const server = await new Promise((resolve) => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)); });
   const base = `http://127.0.0.1:${server.address().port}/admin/field-conflicts`;
   try {
-    for (const role of ['viewer', 'editor', 'field']) {
+    for (const role of ['viewer', 'field']) {
       for (const [method, suffix] of [['GET', ''], ['GET', `/${eventId}`], ['GET', `/${eventId}/photos/1/a`], ['POST', `/${eventId}/resolve`], ['GET', '/duplicates/1'], ['GET', '/duplicates/1/photos/1/a'], ['POST', '/duplicates/1/resolve']]) {
         const response = await fetch(base + suffix, { method, headers: { 'x-test-role': role } });
         assert.equal(response.status, 403);
       }
     }
-    const response = await fetch(`${base}/${eventId}/resolve`, { method: 'POST', headers: { 'x-test-role': 'admin' } });
-    assert.equal(response.status, 403);
-    const duplicateResponse = await fetch(`${base}/duplicates/1/resolve`, { method: 'POST', headers: { 'x-test-role': 'admin' } });
-    assert.equal(duplicateResponse.status, 403);
+    for (const role of ['admin', 'editor']) {
+      const response = await fetch(`${base}/${eventId}/resolve`, { method: 'POST', headers: { 'x-test-role': role } });
+      assert.equal(response.status, 403);
+      const duplicateResponse = await fetch(`${base}/duplicates/1/resolve`, { method: 'POST', headers: { 'x-test-role': role } });
+      assert.equal(duplicateResponse.status, 403);
+    }
   } finally {
     await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
   }

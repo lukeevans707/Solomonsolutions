@@ -16,7 +16,7 @@
     <h2 id="aid-h" class="section-title">AI drafts waiting for review</h2>
     <p class="hint" style="margin-bottom:8px">These are not public. Open one, check every fact, then publish it from the story editor.</p>
     <ul class="plain-list">
-      <% waiting.forEach(d => { %><li><a href="/admin/editor/assist/<%= d.id %>"><%= d.title %></a> <span class="hint">· <%= d.pillar %> · <%= display.date(d.createdAt) %></span></li><% }) %>
+      <% waiting.forEach(d => { %><li><a class="row-card" href="/admin/editor/assist/<%= d.id %>"><span><b><%= d.title %></b><small><%= d.pillar %> · <%= display.date(d.createdAt) %></small></span><span class="row-go" aria-hidden="true">›</span></a></li><% }) %>
     </ul>
   </section>
 <% } %>

@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/photos.css?v=${encodeURIComponent(assetVersion)}">` }) %>
 <% if (!picker) { %><%- include('../partials/admin-header') %><% } else { %><body class="admin-body"><main class="photo-picker" id="main"><% } %>
-<p><a href="/admin/photos<%= picker ? '?picker=1' : '' %>">Back to photo library</a><% if (picker) { %> · <a href="/admin/photos/picker">Back to approved photos</a><% } %></p>
+<p><a class="back-link" href="<%= picker ? '/admin/photos/picker' : '/admin/photos' %>">&larr; <%= picker ? 'Back to choosing a photo' : 'All photos' %></a></p>
 <h1>Review photo</h1>
 <div class="photo-review">
 <div><img class="photo-review-image" src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo for review' %>">

@@ -1,32 +1,16 @@
 <%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/photos.css?v=${encodeURIComponent(assetVersion)}">` }) %>
 <%- include('../partials/admin-header') %>
-<div class="ahead"><div><h1>Photos</h1></div></div>
+<div class="ahead"><div><h1>Photos</h1></div><% if (!unavailable) { %><button class="btn solid" type="button" data-open="photo-upload-dialog">Upload photo</button><% } %></div>
 <% if (unavailable) { %>
-<div class="photo-errors" role="alert"><p>The photo library is unavailable. <a href="/admin/photos">Try again</a></p></div>
+<div class="photo-errors" role="alert"><p>The photo library is unavailable.</p><p><a class="btn" href="/admin/photos">Try again</a></p></div>
 <% } else { %>
-<form class="photo-upload photo-simple" action="/admin/photos/upload" method="post" enctype="multipart/form-data" aria-label="Upload a photo">
-  <input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="0">
-  <div class="photo-drop"><label class="sr-only" for="image">Photo</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required></div>
-  <fieldset><legend>People in image?</legend>
-    <label><input type="radio" name="people" value="yes" required> Yes</label>
-    <label><input type="radio" name="people" value="no"> No</label>
-  </fieldset>
-  <fieldset><legend>Consent provided?</legend>
-    <label><input type="radio" name="consent" value="yes"> Yes</label>
-    <label><input type="radio" name="consent" value="no"> No</label>
-  </fieldset>
-  <label for="consentBy">Who gave consent?</label>
-  <input id="consentBy" name="consentBy" type="text" maxlength="200" autocomplete="off">
-  <button type="submit">Upload photo</button>
-  <progress class="photo-progress" max="100" value="0" aria-label="Photo upload progress" hidden></progress>
-  <p class="photo-upload-status" role="status" aria-live="polite"></p>
-</form>
+<%- include('_photo-upload-dialog', { picker: false }) %>
 <% if (!rows.length) { %><div class="empty">No photos yet.</div><% } else { %>
 <ul class="photo-grid">
-<% rows.forEach(photo => { %><li class="photo-card">
-  <a class="photo-thumb" href="/admin/photos/<%= photo.id %>"><img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo, no description yet' %>" loading="lazy"></a>
-  <div><span class="chip <%= photo.usable ? 'ok' : 'rev' %>"><%= photo.usable ? 'Can be used' : photo.status === 'withdrawn' ? 'Withdrawn' : 'No consent' %></span></div>
-</li><% }) %></ul><% } %>
+<% rows.forEach(photo => { %><li><a class="photo-card photo-card-link" href="/admin/photos/<%= photo.id %>">
+  <img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo, no description yet' %>" loading="lazy">
+  <span class="photo-card-foot"><span class="chip <%= photo.usable ? 'ok' : 'rev' %>"><%= photo.usable ? 'Can be used' : photo.status === 'withdrawn' ? 'Withdrawn' : 'No consent' %></span></span>
+</a></li><% }) %></ul><% } %>
 <% } %>
 <script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

@@ -127,38 +127,39 @@ JOIN Project p ON p.ProjectName = v.proj AND p.ProjectDescription LIKE '%[sample
 JOIN Staff s ON s.StaffEmail = v.agent
 ON CONFLICT (FieldEntryClientID) DO NOTHING;
 
--- First-visit answers: "yes" only for the items listed, "no" for the rest.
+-- First-visit answers to the four-question family check (migration 034):
+-- "yes" only for the items listed, "no" for the rest.
 INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
 SELECT f.FieldEntryID, c.ChecklistItemCode, CASE WHEN c.ChecklistItemCode = ANY (v.yes) THEN 'yes' ELSE 'no' END
 FROM (VALUES
-  ('5a3e0000-0000-4000-8000-000000000101', 'WASH',      ARRAY['wash_toilet_usable', 'wash_repair_contact']),
-  ('5a3e0000-0000-4000-8000-000000000102', 'WASH',      ARRAY['wash_water_clear']),
-  ('5a3e0000-0000-4000-8000-000000000103', 'WASH',      ARRAY['wash_soap']),
-  ('5a3e0000-0000-4000-8000-000000000104', 'WASH',      ARRAY['wash_water_flows', 'wash_water_clear', 'wash_toilet_usable', 'wash_toilet_private']),
-  ('5a3e0000-0000-4000-8000-000000000105', 'WASH',      ARRAY['wash_soap', 'wash_drainage']),
-  ('5a3e0000-0000-4000-8000-000000000106', 'WASH',      ARRAY['wash_water_flows', 'wash_toilet_usable', 'wash_soap']),
-  ('5a3e0000-0000-4000-8000-000000000107', 'WASH',      ARRAY['wash_water_flows', 'wash_water_clear']),
-  ('5a3e0000-0000-4000-8000-000000000108', 'Schooling', ARRAY['school_safe_travel']),
-  ('5a3e0000-0000-4000-8000-000000000109', 'Schooling', ARRAY['school_enrolled', 'school_fees_paid', 'school_safe_travel']),
-  ('5a3e0000-0000-4000-8000-00000000010a', 'Schooling', ARRAY['school_safe_travel', 'school_teacher_ok']),
-  ('5a3e0000-0000-4000-8000-00000000010b', 'Schooling', ARRAY['school_supplies']),
-  ('5a3e0000-0000-4000-8000-00000000010c', 'Schooling', ARRAY['school_enrolled', 'school_fees_paid', 'school_attending', 'school_safe_travel'])
-) AS v(cid, list, yes)
+  ('5a3e0000-0000-4000-8000-000000000101', ARRAY['school_attending']),
+  ('5a3e0000-0000-4000-8000-000000000102', ARRAY['basic_food']),
+  ('5a3e0000-0000-4000-8000-000000000103', ARRAY['school_attending', 'basic_home']),
+  ('5a3e0000-0000-4000-8000-000000000104', ARRAY['basic_water', 'basic_home', 'basic_food']),
+  ('5a3e0000-0000-4000-8000-000000000105', ARRAY['basic_food']),
+  ('5a3e0000-0000-4000-8000-000000000106', ARRAY['basic_water', 'basic_food']),
+  ('5a3e0000-0000-4000-8000-000000000107', ARRAY['basic_water']),
+  ('5a3e0000-0000-4000-8000-000000000108', ARRAY['basic_home']),
+  ('5a3e0000-0000-4000-8000-000000000109', ARRAY['basic_water', 'basic_food']),
+  ('5a3e0000-0000-4000-8000-00000000010a', ARRAY['basic_food']),
+  ('5a3e0000-0000-4000-8000-00000000010b', ARRAY['basic_home']),
+  ('5a3e0000-0000-4000-8000-00000000010c', ARRAY['school_attending', 'basic_water', 'basic_home'])
+) AS v(cid, yes)
 JOIN FieldEntry f ON f.FieldEntryClientID = v.cid::uuid
-JOIN ChecklistItem c ON c.ChecklistName = v.list
+JOIN ChecklistItem c ON c.ChecklistName = 'Family'
 ON CONFLICT DO NOTHING;
 
--- Checklist answers for the later WASH and school visits (mostly "yes", a
+-- Family check answers for the later WASH and school visits (mostly "yes", a
 -- few "no" so reports have something to show).
 INSERT INTO FieldEntryChecklistAnswer (FieldEntryID, ChecklistItemCode, ChecklistAnswer)
 SELECT f.FieldEntryID, c.ChecklistItemCode,
        CASE WHEN abs(hashtext(f.FieldEntryClientID::text || c.ChecklistItemCode)) % 7 = 0 THEN 'no' ELSE 'yes' END
 FROM FieldEntry f
 JOIN Project p ON p.ProjectID = f.ProjectID
-JOIN ChecklistItem c ON c.ChecklistName = CASE WHEN p.ProjectName LIKE 'WASH%' THEN 'WASH'
-                                               WHEN p.ProjectName LIKE 'School fees%' THEN 'Schooling' END
+JOIN ChecklistItem c ON c.ChecklistName = 'Family'
 WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-%'
   AND f.FieldEntryClientID::text NOT LIKE '5a3e0000-0000-4000-8000-0000000001__'
+  AND (p.ProjectName LIKE 'WASH%' OR p.ProjectName LIKE 'School fees%')
 ON CONFLICT DO NOTHING;
 
 -- Link families to the visits at their homes.

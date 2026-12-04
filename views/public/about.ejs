@@ -37,7 +37,9 @@
       <% } %>
       <div class="ptext">
         <h3 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h3>
-        <p class="fact"><%= display.number(p.fact.value) %> <span data-site-text="<%= `about.pillar.${p.slug}.fact` %>"><%= siteText(`about.pillar.${p.slug}.fact`) %></span></p>
+        <%# The figure comes from approved field reports (lib/pillar-metrics.js); the words after it are editable. %>
+        <% const metric = typeof metrics === 'undefined' ? null : metrics[p.slug]; %>
+        <% if (metric != null) { %><p class="fact"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
         <p data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
         <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
         <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
@@ -53,9 +55,58 @@
           </div>
         </dialog>
       </div>
+      <%# SRCA's businesses (Site Editor > Businesses), under the job creation pillar. Figures come from approved field reports. %>
+      <% if (p.slug === 'job-creation' && typeof businesses !== 'undefined' && businesses.length) { %>
+        <ul class="biz-blocks" aria-label="SRCA businesses">
+          <% businesses.forEach(b => { %>
+            <li class="biz-block">
+              <% if (b.photoId) { %><img src="/media/<%= b.photoId %>" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/business-image/<%= b.id %>" alt="" loading="lazy"><% } %>
+              <div>
+                <h4><%= b.name %></h4>
+                <% if (b.description) { %><p><%= b.description %></p><% } %>
+                <p class="biz-figures"><span><b><%= money(b.revenue) %></b> revenue to date</span><% if (b.employees != null) { %><span><b><%= display.number(b.employees) %></b> employees</span><% } %></p>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
     </article>
   <% }) %>
 </div>
+
+<%# Three events in SRCA's founding. Every word is editable on Site Editor > Website. %>
+<section class="block wrap" aria-labelledby="history">
+  <h2 class="sec-title" id="history" data-site-text="about.history"><%= siteText('about.history') %></h2>
+  <ol class="timeline">
+    <% [1, 2, 3].forEach(n => { %>
+      <li class="timeline-item">
+        <span class="timeline-when" data-site-text="about.history<%= n %>Year"><%= siteText(`about.history${n}Year`) %></span>
+        <h3 data-site-text="about.history<%= n %>Title"><%= siteText(`about.history${n}Title`) %></h3>
+        <p data-site-text="about.history<%= n %>Text"><%= siteText(`about.history${n}Text`) %></p>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+
+<%# Partners come from People > Partners (admins); the heading and intro are editable here. %>
+<% const partnerRows = typeof partners === 'undefined' ? [] : display.list(partners); %>
+<% if (partnerRows.length || siteTextEditing) { %>
+<section class="block wrap" aria-labelledby="partners">
+  <h2 class="sec-title" id="partners" data-site-text="about.partners"><%= siteText('about.partners') %></h2>
+  <p class="sec-intro" data-site-text="about.partnersIntro"><%= siteText('about.partnersIntro') %></p>
+  <div class="partners-box">
+    <% if (!partnerRows.length) { %><p class="hint">No partners yet. Admins add them on People &gt; Partners.</p><% } %>
+    <ul class="row-list">
+      <% partnerRows.forEach(p => { %>
+        <li>
+          <% if (p.website) { %><a class="row-card" href="<%= p.website %>" target="_blank" rel="noopener noreferrer"><span><b><%= p.name %></b><% if (p.description) { %><small><%= p.description %></small><% } %></span><span class="row-go" aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>
+          <% } else { %><div class="row-card"><span><b><%= p.name %></b><% if (p.description) { %><small><%= p.description %></small><% } %></span></div><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
 
 <section class="block wrap" aria-labelledby="leaders">
   <h2 class="sec-title" id="leaders" data-site-text="about.leaders"><%= siteText('about.leaders') %></h2>

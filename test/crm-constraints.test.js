@@ -5,14 +5,18 @@ const vm = require('node:vm');
 const crm = require('../lib/crm');
 const { roleAllows } = require('../lib/admin-access');
 
-test('editor can manage CRM but cannot approve corrections or export donors', () => {
-  for (const permission of ['contacts:write', 'donors:write', 'inquiries:write']) {
-    assert.equal(roleAllows('editor', permission), true);
-    assert.equal(roleAllows('viewer', permission), false);
+test('editors manage the CRM and field reports; viewers only read and move inquiries', () => {
+  for (const permission of ['contacts:write', 'donors:write', 'inquiries:write', 'donors:approve', 'donors:export', 'field-conflicts:review', 'partners:manage']) {
+    assert.equal(roleAllows('editor', permission), true, permission);
+    assert.equal(roleAllows('admin', permission), true, permission);
+    assert.equal(roleAllows('viewer', permission), false, permission);
   }
-  for (const permission of ['donors:approve', 'donors:export', 'field-conflicts:review']) {
-    assert.equal(roleAllows('editor', permission), false);
-    assert.equal(roleAllows('admin', permission), true);
+  for (const permission of ['contacts:read', 'donors:read', 'inquiries:read', 'inquiries:move']) {
+    assert.equal(roleAllows('viewer', permission), true, permission);
+  }
+  for (const permission of ['stories:write', 'stories:read']) {
+    assert.equal(roleAllows('editor', permission), false, permission);
+    assert.equal(roleAllows('admin', permission), true, permission);
   }
 });
 
@@ -53,9 +57,9 @@ test('CRM validators reject non-text and overlong input instead of coercing or t
   assert.ok(crm.validateGift({ date: '2025-01-01', amount: 2 }).errors.length);
 });
 
-test('field event management permission is admin-only', () => {
-  assert.equal(roleAllows('admin', 'field-events:manage'), true);
-  for (const role of ['editor', 'viewer', 'field']) assert.equal(roleAllows(role, 'field-events:manage'), false);
+test('field event management is for admins and editors', () => {
+  for (const role of ['admin', 'editor']) assert.equal(roleAllows(role, 'field-events:manage'), true);
+  for (const role of ['viewer', 'field']) assert.equal(roleAllows(role, 'field-events:manage'), false);
 });
 
 test('phone input filters pasted characters and limits digits', () => {

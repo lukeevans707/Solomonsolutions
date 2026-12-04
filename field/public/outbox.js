@@ -162,18 +162,74 @@
     }
   }
 
+  // ---------- Pause and resume ----------
+  // An upload that starts with no signal, or loses it halfway, pauses instead
+  // of failing: what already arrived is remembered (entry.sent, and each
+  // photo's `uploaded`), and the rest resumes on its own when the signal is
+  // back. Three things make that work on a patchy connection:
+  //   * every request has a time limit, so a stalled upload gives up instead
+  //     of hanging and blocking the queue;
+  //   * losing signal ("offline") cancels requests in flight at once;
+  //   * while something is waiting, sync tries again with a growing delay
+  //     (15 s up to 2 min), and straight away when the signal comes back.
+  var EVENT_TIMEOUT_MS = 30000;
+  var PHOTO_TIMEOUT_MS = 120000; // a 3 MB photo on slow 3G
+  var inFlight = [];
+  var paused = false;
+  var retryTimer = null;
+  var retryDelay = 15000;
+  // Timers come from the page or service worker (root), so the queue also runs where they are missing.
+  function later(fn, ms) { return typeof root.setTimeout === 'function' ? root.setTimeout(fn, ms) : null; }
+  function cancel(timer) { if (timer && typeof root.clearTimeout === 'function') root.clearTimeout(timer); }
+
+  function timedFetch(url, options, ms) {
+    if (typeof root.AbortController !== 'function') return fetch(url, options);
+    var controller = new root.AbortController();
+    inFlight.push(controller);
+    var timer = later(function () { controller.abort(); }, ms);
+    var done = function () { cancel(timer); inFlight = inFlight.filter(function (c) { return c !== controller; }); };
+    options.signal = controller.signal;
+    return fetch(url, options).then(function (res) { done(); return res; }, function (err) { done(); throw err; });
+  }
+  function online() { return !(root.navigator && root.navigator.onLine === false); }
+  function setPaused(value) {
+    if (paused === value) return;
+    paused = value;
+    notify();
+  }
+  /** Cancel uploads in flight (the phone lost signal). They resume later. */
+  function pause() {
+    inFlight.slice().forEach(function (c) { c.abort(); });
+    setPaused(true);
+  }
+  function scheduleRetry() {
+    cancel(retryTimer);
+    if (!root.document) return; // the service worker relies on background sync instead
+    retryTimer = later(function () { if (online()) sync(); }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 120000);
+  }
+  function resume() {
+    cancel(retryTimer);
+    retryDelay = 15000;
+    return sync();
+  }
+  if (root.document && root.addEventListener) {
+    root.addEventListener('offline', pause);
+    root.addEventListener('online', function () { resume(); });
+  }
+
   // Upload one queued visit, then its photos. Resolves to true when it is done
   // and can leave the phone. Rejects on a network or server problem, which
   // stops this round of syncing; everything stays queued for next time.
   function sendEntry(entry) {
     var step = Promise.resolve();
     if (!entry.sent) {
-      step = fetch('/field/api/events', {
+      step = timedFetch('/field/api/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(entry.data),
         credentials: 'same-origin',
-      }).then(function (res) {
+      }, EVENT_TIMEOUT_MS).then(function (res) {
         if (res.status === 400) {
           // Retrying won't fix a bad entry. Park it and show the agent why.
           return res.json().catch(function () { return {}; }).then(function (body) {
@@ -197,12 +253,12 @@
       // One at a time: on slow 3G parallel uploads just compete for the same bandwidth.
       return waiting.reduce(function (chain, photo) {
         return chain.then(function () {
-          return fetch('/field/api/events/' + entry.clientId + '/photos/' + photo.id, {
+          return timedFetch('/field/api/events/' + entry.clientId + '/photos/' + photo.id, {
             method: 'PUT',
             headers: { 'Content-Type': photo.blob.type },
             body: photo.blob,
             credentials: 'same-origin',
-          }).then(function (res) {
+          }, PHOTO_TIMEOUT_MS).then(function (res) {
             if (res.status === 400 || res.status === 409) {
               entry.status = 'error';
               entry.errors = ['A photo was not accepted. It remains on this phone; contact staff for help.'];
@@ -227,6 +283,13 @@
    */
   function sync() {
     if (running) return running;
+    if (!online()) {
+      // No signal: nothing is tried; it resumes on the "online" event.
+      return all().then(function (entries) {
+        if (entries.some(function (e) { return e.status !== 'error'; })) setPaused(true);
+        return { sent: 0, ok: false, offline: true };
+      });
+    }
     running = all().then(function (entries) {
       var todo = entries.filter(function (e) { return e.status !== 'error'; });
       var sent = 0;
@@ -235,12 +298,18 @@
           return sendEntry(entry).then(function () { sent += 1; notify(); });
         });
       }, Promise.resolve()).then(function () {
+        cancel(retryTimer);
+        retryDelay = 15000;
+        setPaused(false);
         return { sent: sent, ok: true };
       }, function (err) {
         notify();
         if (err && err.parked) return sync.continueAfterPark(sent);
-        if (err && err.signin) return { sent: sent, ok: false, signin: true };
-        return { sent: sent, ok: false }; // offline or server down: try again later
+        if (err && err.signin) { setPaused(false); return { sent: sent, ok: false, signin: true }; }
+        // Lost signal, timed out or server down: pause, and try again soon.
+        setPaused(true);
+        scheduleRetry();
+        return { sent: sent, ok: false, paused: true };
       });
     }).then(function (r) { running = null; return r; }, function (e) { running = null; throw e; });
     return running;
@@ -403,5 +472,6 @@
     fullSync: fullSync, searchContacts: searchContacts, allContacts: allContacts, downloadContacts: downloadContacts,
     allEvents: allEvents, getEvent: getEvent, downloadEvent: downloadEvent,
     getMeta: getMeta, setMeta: setMeta,
+    pause: pause, resume: resume, isPaused: function () { return paused; },
   };
 })(self);

@@ -4,6 +4,9 @@ const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
 const { loadAccountability } = require('../lib/accountability');
 const { loadImpact } = require('../lib/impact');
+const businesses = require('../lib/businesses');
+const partners = require('../lib/partners');
+const pillarMetrics = require('../lib/pillar-metrics');
 const auth = require('../lib/auth');
 const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
@@ -85,8 +88,12 @@ const inquiryLimit = rateLimit({
 });
 
 // ---------- Pages ----------
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   res.render('public/about', {
+    businesses: await businesses.publicProfiles(),
+    partners: await partners.publicList(),
+    metrics: await pillarMetrics.loadPillarMetrics(),
+    money: businesses.money,
     title: null,
     active: 'home',
     pillars: content.pillars,
@@ -211,7 +218,7 @@ router.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
 // Privacy policy. The date is set here rather than in the template so the
 // visible date and the machine-readable <time datetime> can't drift apart.
 // Update it whenever the policy text changes.
-const PRIVACY_UPDATED = { iso: '2026-12-02', label: '2 December 2026' };
+const PRIVACY_UPDATED = { iso: '2026-12-03', label: '3 December 2026' };
 
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {

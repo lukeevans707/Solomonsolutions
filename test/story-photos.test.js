@@ -19,7 +19,7 @@ test('story publication rejects unusable photos and retains entered values', asy
   const app = express();
   app.use(express.urlencoded({ extended: false }));
   app.use((req, res, next) => {
-    req.session = { user: { role: 'editor' } };
+    req.session = { user: { role: 'admin' } };
     res.render = (view, locals) => res.json({ view, ...locals });
     next();
   });

@@ -13,11 +13,11 @@ test('gift correction permissions separate requests from approval', () => {
   for (const role of ['viewer', 'field']) assert.equal(roleAllows(role, 'donors:correct'), false);
   assert.equal(roleAllows('admin', 'donors:write'), true);
   assert.equal(roleAllows('editor', 'donors:write'), true);
-  for (const role of ['editor', 'viewer', 'field']) assert.equal(roleAllows(role, 'donors:approve'), false);
-  assert.equal(roleAllows('admin', 'donors:approve'), true);
+  for (const role of ['viewer', 'field']) assert.equal(roleAllows(role, 'donors:approve'), false);
+  for (const role of ['admin', 'editor']) assert.equal(roleAllows(role, 'donors:approve'), true);
 });
 
-test('review routes deny editors and viewers and require a valid request token', async (t) => {
+test('review routes deny viewers and require a valid request token', async (t) => {
   const app = express();
   app.use(express.urlencoded({ extended: false }));
   app.use((req, res, next) => {
@@ -30,14 +30,24 @@ test('review routes deny editors and viewers and require a valid request token',
   const server = app.listen(0);
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}/corrections`;
-  for (const role of ['editor', 'viewer']) {
+  for (const role of ['viewer']) {
     assert.equal((await fetch(base, { headers: { 'x-role': role } })).status, 403);
     assert.equal((await fetch(`${base}/1/approve`, { method: 'POST', headers: { 'x-role': role } })).status, 403);
     assert.equal((await fetch(`${base}/1/reject`, { method: 'POST', headers: { 'x-role': role } })).status, 403);
   }
   assert.equal((await fetch(`${base}/new/1/1`, { method: 'POST', headers: { 'x-role': 'viewer' } })).status, 403);
   assert.equal((await fetch(`${base}/new/1/1`, { method: 'POST', headers: { 'x-role': 'editor' } })).status, 403);
-  assert.equal((await fetch(`${base}/1/approve`, { method: 'POST', headers: { 'x-role': 'admin' } })).status, 403);
+  for (const role of ['editor', 'admin']) {
+    assert.equal((await fetch(`${base}/1/approve`, { method: 'POST', headers: { 'x-role': role } })).status, 403);
+  }
+});
+
+test('nobody approves their own gift correction', async () => {
+  const correction = { id: 1, status: 'pending', requested_by: 7, donationid: 2, donorid: 3 };
+  const trx = (table) => ({ where: () => ({ forUpdate: () => ({ first: async () => (table === 'donation_correction' ? correction : null) }) }) });
+  const db = { transaction: (fn) => fn(trx) };
+  assert.equal(await router.reviewCorrection(db, { session: { user: { staffId: 7 } } }, 1, 'approved'), 'own');
+  assert.equal(await router.reviewCorrection(db, { session: { user: { staffId: 8 } } }, 1, 'approved'), 'stale');
 });
 
 test('gift correction validation and donor money retain cents', () => {

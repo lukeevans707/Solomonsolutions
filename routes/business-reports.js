@@ -1,4 +1,4 @@
-// Admin > Business reports (mounted at /admin/business-reports). Admins only.
+// Admin > Business reports (mounted at /admin/business-reports). Admins and editors.
 //
 // Labor days recorded in the field app (Businesses) arrive as 'pending'. An
 // admin opens each one and approves or rejects it, like Field approval. Only

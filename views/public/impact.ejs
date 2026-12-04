@@ -30,7 +30,7 @@
 <section class="block wrap" aria-labelledby="results">
   <h2 class="sec-title" id="results" data-site-text="impact.results"><%= siteText('impact.results') %></h2>
   <p class="sec-intro" data-site-text="impact.resultsSummary"><%= siteText('impact.resultsSummary') %></p>
-  <p><a href="#where">Explore the impact map</a></p>
+  <p><a class="btn" href="#where">Explore the impact map</a></p>
   <% if (impact.status === 'error') { %>
     <div class="devnote" role="status"><span>Results are temporarily unavailable. Please check back soon.</span></div>
   <% } else if (impact.status === 'not-configured') { %>
@@ -55,8 +55,8 @@
       </div>
     </details>
 
-    <%# Education, water and sanitation: share of families meeting the standard at their latest visit. %>
-    <% ['education', 'water', 'sanitation'].forEach((key) => { const m = measure(key); %>
+    <%# Education, water and basic needs: share of families meeting the standard at their latest visit. %>
+    <% ['education', 'water', 'basic-needs'].forEach((key) => { const m = measure(key); if (!m) return; %>
     <details class="istat">
       <summary>
         <span class="istat-label"><%= m.label %></span>
@@ -210,8 +210,8 @@
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>
     <h3 class="docs-title">Reports and governance</h3>
     <ul class="doclist">
-      <% reports.forEach((r) => { %><li><span><%= display.text(r.title, 'Untitled report') %> <span style="color:var(--mute)"><%= display.text(r.year, '') %></span></span><% if (r.url) { %><a href="<%= r.url %>">Download</a><% } %></li><% }) %>
-      <% governanceDocs.forEach((d) => { %><li><span><%= display.text(d.title, 'Untitled document') %></span><% if (d.url) { %><a href="<%= d.url %>">View</a><% } %></li><% }) %>
+      <% reports.forEach((r) => { const label = display.text(r.title, 'Untitled report'); %><li><% if (r.url) { %><a class="row-card" href="<%= r.url %>"><span><%= label %> <span style="color:var(--mute)"><%= display.text(r.year, '') %></span></span><span class="row-go" aria-hidden="true">↓</span></a><% } else { %><span class="row-card"><span><%= label %> <span style="color:var(--mute)"><%= display.text(r.year, '') %></span></span></span><% } %></li><% }) %>
+      <% governanceDocs.forEach((d) => { const label = display.text(d.title, 'Untitled document'); %><li><% if (d.url) { %><a class="row-card" href="<%= d.url %>"><span><%= label %></span><span class="row-go" aria-hidden="true">›</span></a><% } else { %><span class="row-card"><span><%= label %></span></span><% } %></li><% }) %>
     </ul>
   <% } %>
 </section>

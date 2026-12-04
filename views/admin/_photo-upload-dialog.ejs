@@ -1,0 +1,21 @@
+<%# The one upload popup, opened by an "Upload photo" button (data-open="photo-upload-dialog") on Site Editor > Photos and at the top of the photo picker. public/js/photo-picker.js sends it. %>
+<dialog class="fa-dialog photo-upload-dialog" id="photo-upload-dialog" aria-labelledby="photo-upload-title">
+  <form class="photo-upload photo-simple" action="/admin/photos/upload" method="post" enctype="multipart/form-data">
+    <div class="fa-head"><h2 id="photo-upload-title">Upload photo</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= locals.picker ? '1' : '0' %>">
+    <div class="photo-drop"><label class="sr-only" for="image">Photo</label><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required></div>
+    <fieldset><legend>People in image?</legend>
+      <label><input type="radio" name="people" value="yes" required> Yes</label>
+      <label><input type="radio" name="people" value="no"> No</label>
+    </fieldset>
+    <fieldset><legend>Consent provided?</legend>
+      <label><input type="radio" name="consent" value="yes"> Yes</label>
+      <label><input type="radio" name="consent" value="no"> No</label>
+    </fieldset>
+    <label for="consentBy">Who gave consent?</label>
+    <input id="consentBy" name="consentBy" type="text" maxlength="200" autocomplete="off">
+    <progress class="photo-progress" max="100" value="0" aria-label="Photo upload progress" hidden></progress>
+    <p class="photo-upload-status" role="status" aria-live="polite"></p>
+    <div class="dialog-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn solid" type="submit">Upload</button></div>
+  </form>
+</dialog>

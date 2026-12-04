@@ -143,6 +143,9 @@ input[type=file] { min-height: 48px; }
 .login h1 { font-size: 32px; }
 .login p { color: #dfe6f5; }
 .login .btn { background: #fff; color: var(--ink); border-color: #fff; width: 100%; }
+/* Google is the main sign-in, so it stays the bright button; the password one is an outline. */
+.login .btn.quiet { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .7); }
+.login a.btn { min-height: 52px; font-size: 17px; }
 .login .devnote { color: var(--ink); }
 
 @media (min-width: 768px) {
