@@ -34,7 +34,8 @@
         <option value="<%= v %>" <%= (filters.sort || '') === v ? 'selected' : '' %>><%= label %></option>
       <% }) %>
     </select></div>
-  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><span class="hint">Filters update automatically.</span></div>
+  <%# Apply sits beside Sort by. Scripts submit on change; the button is for no-JavaScript and keyboard use. %>
+  <div class="filters-actions"><button class="btn solid" type="submit">Apply</button></div>
 </form>
 
 <p id="beneficiary-search-status" class="sr-only" role="status" aria-live="polite"></p>
