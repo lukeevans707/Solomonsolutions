@@ -110,6 +110,20 @@ sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$
 
 Replace `load` with `remove` to delete the sample data.
 
+## Importing photos
+
+Photos uploaded straight to the bucket (for example the `People Pictures/` folder) are not in the Photo library until they are imported. `scripts/import-photos.js` converts each image to a JPEG the site can show (iPhone HEIC photos included), turns it upright, shrinks it under the 3 MB limit, stores it as `library/<id>.jpg` and adds it to Site Editor > Photos. The original is deleted once its copy is saved. PDFs and other files are left alone. Imported photos start as "No consent": staff record consent on each one before it can be used on the website.
+
+On AWS, run it on the app server through CloudShell. Use `--dry-run` first to see the list:
+
+```bash
+IID=$(aws ec2 describe-instances --region ap-southeast-2 --filters Name=tag:elasticbeanstalk:environment-name,Values=srca-0203 Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
+CID=$(aws ssm send-command --region ap-southeast-2 --instance-ids "$IID" --document-name AWS-RunShellScript --comment "import photos" --parameters 'commands=["/opt/elasticbeanstalk/bin/get-config environment > /tmp/srca-e.json","cd /var/app/current && node scripts/import-photos.js --dry-run --eb-env /tmp/srca-e.json","rm -f /tmp/srca-e.json"]' --query Command.CommandId --output text)
+sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$CID" --instance-id "$IID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+```
+
+Remove `--dry-run` to import. The import takes a few minutes; while the status says `InProgress`, run the last line again. Add `--keep-source` to keep the originals, or `--prefix "Other folder/"` for a different folder. Locally (no `S3_BUCKET`), it reads from `.local-uploads/`.
+
 ## Cookies (IS 403)
 
 `lib/cookies.js`. On their first visit, public visitors see a consent banner: **Essential only** or **Accept all**. It works without JavaScript. The choice can be changed at `/cookies`, which is linked from the footer and the privacy policy.
