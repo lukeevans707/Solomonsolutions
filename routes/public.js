@@ -214,7 +214,7 @@ router.get('/sitemap.xml', (req, res) => res.type('application/xml').send(
 // Privacy policy. The date is set here rather than in the template so the
 // visible date and the machine-readable <time datetime> can't drift apart.
 // Update it whenever the policy text changes.
-const PRIVACY_UPDATED = { iso: '2026-12-02', label: '2 December 2026' };
+const PRIVACY_UPDATED = { iso: '2026-12-03', label: '3 December 2026' };
 
 router.get('/privacy', (req, res) => {
   res.render('public/privacy', {

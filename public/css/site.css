@@ -303,7 +303,7 @@ section.block { padding-top: 48px; padding-bottom: 24px; }
 .field label, .field legend { font-weight: 700; }
 .field .hint { color: var(--mute); font-size: 14px; }
 .req { color: var(--error); }
-input[type=text], input[type=email], input[type=tel], input[type=date], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=tel], input[type=date], input[type=search], select, textarea {
   width: 100%; min-height: 46px; padding: 10px 12px; border: 1.5px solid #8a94a8; border-radius: 8px; background: #fff; color: var(--ink);
 }
 textarea { min-height: 140px; resize: vertical; }
@@ -330,6 +330,9 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .login-card h1 { font-size: 28px; }
 .login-card p { color: var(--mute); }
 .google-btn { width: 100%; background: #fff; color: var(--ink); border-color: #8a94a8; text-decoration: none; }
+/* Google is the main way staff sign in, so it is the loud button; the password form is the quiet alternative. */
+.google-btn.primary { min-height: 52px; background: var(--blue); border-color: var(--blue); color: #fff; font-size: 17px; }
+.google-btn.primary .g-mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; }
 
 /* ---------- Staff admin portal ---------- */
 .admin-body { background: var(--page); min-height: 100vh; }
