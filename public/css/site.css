@@ -538,12 +538,12 @@ summary.btn::-webkit-details-marker { display: none; }
 
 /* Privacy policy: long-form reading. Lines are capped near 70 characters
    because short lines are easier for second-language readers to follow. */
-.privacy { max-width: 820px; padding-top: 32px; }
+.privacy { padding-top: 32px; }
 .privacy section { margin-top: 36px; }
 .privacy section.short { margin-top: 12px; }
 .privacy h2 { font-size: 26px; line-height: 1.2; margin-bottom: 12px; color: var(--navy); }
 .privacy h3 { font-size: 19px; margin: 22px 0 6px; }
-.privacy p, .privacy li { max-width: 70ch; font-size: 17px; }
+.privacy p, .privacy li { font-size: 17px; }
 .privacy p + p, .privacy p + ul, .privacy ul + p, .privacy .table-scroll + p { margin-top: 10px; }
 .privacy ul, .privacy ol { margin: 8px 0 0; padding-left: 22px; }
 .privacy li + li { margin-top: 6px; }
