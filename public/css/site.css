@@ -378,18 +378,30 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .mark-name { display: block; }
 .atop > .icon-btn { align-self: center; margin: 0; }
 
-/* Portal links wrap so every section stays visible (WCAG 1.4.10 reflow):
-   on phones they sit on their own row under the logo and account button. */
-.anav { order: 1; flex: 1 0 100%; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 16px; padding-bottom: 4px; }
-.anav a { display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 44px; color: #dfe6f5; text-decoration: none; font-weight: 700; font-size: 15px; line-height: 1.2; }
-.anav a b { display: none; }
-.anav a.on { color: #fff; box-shadow: inset 0 -4px 0 var(--sun); }
+/* Portal sections. Phones and tablets: a bar fixed to the bottom of the screen
+   (icon over label, equal widths, clear of the iPhone home bar), and the page
+   leaves room for it. Desktop: links in the top bar. */
+.anav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  background: var(--navy); border-top: 1px solid rgba(255, 255, 255, .14); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 16px rgba(11, 42, 91, .18); }
+.anav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; padding: 6px 4px; color: #c9d4ea; text-decoration: none; font-weight: 700; font-size: 12px; line-height: 1.15; text-align: center; }
+.anav a.on { color: #fff; box-shadow: inset 0 3px 0 var(--sun); }
+.anav-icon { flex: none; }
+.admin-body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.atop { gap: 0 8px; }
+.side-menu { display: contents; } /* its own box, so its checkbox opens only its own panel */
+.side-menu-btn { order: -1; }
+.side-drawer-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--navy); }
+.side-drawer .drawer-row.on { background: var(--mist); color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
 @media (min-width: 900px) {
+  .admin-body { padding-bottom: 0; }
   .atop { min-height: 68px; gap: 0 28px; flex-wrap: nowrap; }
   .atop.wrap { padding-left: 14px; padding-right: 12px; }
   .atop .mark { margin-right: 0; }
-  .anav { order: 0; flex: 1 1 auto; gap: 0 28px; padding-bottom: 0; }
-  .anav a { font-size: 16px; }
+  .anav { position: static; display: flex; flex: 1 1 auto; gap: 0 28px; background: none; border: 0; padding: 0; box-shadow: none; }
+  .anav a { flex-direction: row; min-height: 44px; padding: 0; font-size: 16px; color: #dfe6f5; }
+  .anav a.on { box-shadow: inset 0 -4px 0 var(--sun); }
+  .anav-icon { display: none; }
+  .side-menu { display: none; }
 }
 .apage { padding-top: 24px; padding-bottom: 48px; }
 
@@ -403,6 +415,8 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .aside a:hover { background: var(--mist); }
 .aside a.on { background: var(--mist); color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
 .aside-main { min-width: 0; padding-left: 20px; padding-right: 20px; }
+/* Phones and tablets: the subtabs open from the ☰ button instead (admin-header.ejs). */
+@media (max-width: 899px) { .aside { display: none; } }
 @media (min-width: 900px) {
   .aside-layout { grid-template-columns: 220px minmax(0, 1fr); }
   .aside { flex-direction: column; flex-wrap: nowrap; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--line); }
@@ -858,7 +872,7 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .story-sort-item img, .story-sort-item .biz-admin-noimg { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--mist); display: block; }
 .story-sort-item h2 { font-size: 18px; margin: 0; }
 .story-sort-item small { color: var(--mute); }
-@media (max-width: 640px) { .story-sort-item { grid-template-columns: 64px 1fr auto; } .story-sort-item img, .story-sort-item .biz-admin-noimg { width: 64px; height: 48px; } .story-sort-item .chip { grid-column: 2 / -1; justify-self: start; } }
+@media (max-width: 640px) { .story-sort-item { grid-template-columns: 56px 1fr; gap: 6px 12px; padding: 12px; } .story-sort-item img, .story-sort-item .biz-admin-noimg { width: 56px; height: 44px; grid-row: span 2; } .story-sort-item h2 { font-size: 16px; } .story-sort-item .chip { grid-column: 2; justify-self: start; } .story-sort-item .row-go { display: none; } }
 /* "Select photo" fields (views/admin/_photo-select.ejs) and the picker popup. */
 .photo-select-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-select-preview { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--mist); }
