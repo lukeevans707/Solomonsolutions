@@ -112,17 +112,31 @@ Replace `load` with `remove` to delete the sample data.
 
 ## Importing photos
 
-Photos uploaded straight to the bucket (for example the `People Pictures/` folder) are not in the Photo library until they are imported. `scripts/import-photos.js` converts each image to a JPEG the site can show (iPhone HEIC photos included), turns it upright, shrinks it under the 3 MB limit, stores it as `library/<id>.jpg` and adds it to Site Editor > Photos. The original is deleted once its copy is saved. PDFs and other files are left alone. Imported photos are marked as consented (SRCA confirmed consent for this folder on 2026-12-03). The import is heavy for the app server and can slow the live site for a few minutes, so run it at a quiet time.
+Photos uploaded straight to the bucket (for example the `People Pictures/` folder) are not in the Photo library until they are imported with `scripts/import-photos.js`. It converts each image to a JPEG the site can show (iPhone HEIC photos included), turns it upright, shrinks it under the 3 MB limit and adds it to Site Editor > Photos, marked as consented (SRCA confirmed consent for this folder on 2026-12-03) with a description from its file name. PDFs and other files are left alone, and the originals stay in the folder unless you add `--delete-source` to step 2.
 
-On AWS, run it on the app server through CloudShell. Use `--dry-run` first to see the list:
+Converting iPhone photos takes more memory than the app server has (a one-step import on the server took the website down), so it runs in two steps. Either step can be run again at any time: nothing is converted or imported twice, including photos an earlier import already added.
+
+**Step 1: convert, on a laptop.** Sign in to AWS in a terminal (`aws login`), then from the project folder (`npm install` first):
+
+```bash
+S3_BUCKET=<bucket> AWS_REGION=ap-southeast-2 node scripts/import-photos.js --convert --dry-run
+```
+
+```bash
+S3_BUCKET=<bucket> AWS_REGION=ap-southeast-2 node scripts/import-photos.js --convert
+```
+
+The bucket name is the app's `S3_BUCKET` setting (Elastic Beanstalk > srca-0203 > Configuration > Environment properties). Each converted photo is saved as `library/<id>.jpg` with a small note in `photo-imports/` saying which original it came from. The website is not touched.
+
+**Step 2: register, on the app server through CloudShell.** This only adds database rows, so it takes seconds:
 
 ```bash
 IID=$(aws ec2 describe-instances --region ap-southeast-2 --filters Name=tag:elasticbeanstalk:environment-name,Values=srca-0203 Name=instance-state-name,Values=running --query 'Reservations[0].Instances[0].InstanceId' --output text)
-CID=$(aws ssm send-command --region ap-southeast-2 --instance-ids "$IID" --document-name AWS-RunShellScript --comment "import photos" --parameters 'commands=["/opt/elasticbeanstalk/bin/get-config environment > /tmp/srca-e.json","cd /var/app/current && node scripts/import-photos.js --dry-run --eb-env /tmp/srca-e.json","rm -f /tmp/srca-e.json"]' --query Command.CommandId --output text)
-sleep 10; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$CID" --instance-id "$IID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
+CID=$(aws ssm send-command --region ap-southeast-2 --instance-ids "$IID" --document-name AWS-RunShellScript --comment "register photos" --parameters 'commands=["/opt/elasticbeanstalk/bin/get-config environment > /tmp/srca-e.json","cd /var/app/current && node scripts/import-photos.js --register --eb-env /tmp/srca-e.json","rm -f /tmp/srca-e.json"]' --query Command.CommandId --output text)
+sleep 15; aws ssm get-command-invocation --region ap-southeast-2 --command-id "$CID" --instance-id "$IID" --query '[Status,StandardOutputContent,StandardErrorContent]' --output text
 ```
 
-Remove `--dry-run` to import. The import takes a few minutes; while the status says `InProgress`, run the last line again. Add `--keep-source` to keep the originals, or `--prefix "Other folder/"` for a different folder. Locally (no `S3_BUCKET`), it reads from `.local-uploads/`.
+Add `--dry-run` after `--register` to see what it would add first. Use `--prefix "Other folder/"` in step 1 for a different folder. Locally (no `S3_BUCKET`) both steps use `.local-uploads/`, and running the script with no step option does both at once on that machine.
 
 ## Cookies (IS 403)
 
