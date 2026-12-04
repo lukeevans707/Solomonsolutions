@@ -57,9 +57,9 @@
 
   <!-- AZ columns -->
   <rect x="64" y="304" width="356" height="494" rx="8" fill="none" stroke="#666" stroke-dasharray="3 3"/>
-  <text x="78" y="324" class="tiny">Availability zone A</text>
+  <text x="78" y="324" class="tiny">Availability zone A (ap-southeast-2a)</text>
   <rect x="434" y="304" width="356" height="494" rx="8" fill="none" stroke="#666" stroke-dasharray="3 3"/>
-  <text x="448" y="324" class="tiny">Availability zone B</text>
+  <text x="448" y="324" class="tiny">Availability zone B (ap-southeast-2b)</text>
 
   <!-- Public subnets -->
   <rect x="78" y="334" width="328" height="252" rx="6" fill="#e6f2ff" stroke="#2b6cb0"/>
@@ -77,7 +77,7 @@
   <rect x="120" y="446" width="616" height="124" rx="6" fill="none" stroke="#c05621" stroke-dasharray="6 3"/>
   <text x="136" y="464" class="tiny">Beanstalk env "srca-0203" · Auto Scaling 1 to 2 servers (adds one above 70% CPU)</text>
   <rect x="140" y="476" width="232" height="82" rx="6" class="box"/>
-  <text x="154" y="498" class="lbl">EC2 t3.micro</text>
+  <text x="154" y="498" class="lbl">EC2 t3.micro (running now)</text>
   <text x="154" y="516" class="sub">Node.js 22, Amazon Linux 2023</text>
   <text x="154" y="532" class="sub">nginx :80 → Express app</text>
   <text x="154" y="548" class="tiny">IMDSv2 only · no SSH (Session Manager)</text>
@@ -92,18 +92,19 @@
   <rect x="448" y="604" width="328" height="180" rx="6" fill="#fff5f5" stroke="#c53030"/>
   <text x="460" y="622" class="tiny">Private subnet 10.20.11.0/24 · no internet route</text>
 
-  <rect x="120" y="640" width="252" height="124" rx="6" class="box"/>
-  <text x="134" y="662" class="lbl">RDS PostgreSQL 17</text>
-  <text x="134" y="680" class="sub">srca-0203-db · db.t4g.micro · single-AZ</text>
-  <text x="134" y="696" class="sub">20 GB gp3 (grows to 50) · encrypted</text>
-  <text x="134" y="712" class="sub">daily backups kept 7 days</text>
-  <text x="134" y="728" class="sub">final snapshot if the stack is deleted</text>
-  <text x="134" y="748" class="tiny">DB security group: 5432 from App SG only</text>
+  <rect x="484" y="640" width="252" height="124" rx="6" class="box"/>
+  <text x="498" y="662" class="lbl">RDS PostgreSQL 17 (primary)</text>
+  <text x="498" y="680" class="sub">srca-0203-db · db.t4g.micro · single-AZ</text>
+  <text x="498" y="696" class="sub">runs in ap-southeast-2b · 20 GB gp3 (to 50)</text>
+  <text x="498" y="712" class="sub">encrypted · daily backups kept 7 days</text>
+  <text x="498" y="728" class="sub">final snapshot if the stack is deleted</text>
+  <text x="498" y="748" class="tiny">DB security group: 5432 from App SG only</text>
 
-  <rect x="484" y="640" width="252" height="124" rx="6" fill="#fff" stroke="#999" stroke-dasharray="4 3"/>
-  <text x="498" y="662" class="lbl" fill="#666">DB subnet group spans both AZs</text>
-  <text x="498" y="680" class="sub">MultiAZ: true in the template adds a</text>
-  <text x="498" y="696" class="sub">standby here (about double the DB cost)</text>
+  <rect x="120" y="640" width="252" height="124" rx="6" fill="#fff" stroke="#999" stroke-dasharray="4 3"/>
+  <text x="134" y="662" class="lbl" fill="#666">DB subnet group spans both AZs</text>
+  <text x="134" y="680" class="sub">No database runs here today.</text>
+  <text x="134" y="696" class="sub">MultiAZ: true in the template adds a</text>
+  <text x="134" y="712" class="sub">standby here (about double the DB cost)</text>
 
   <!-- ===== Regional services (right column) ===== -->
   <rect x="828" y="214" width="328" height="70" rx="8" class="box"/>
@@ -153,8 +154,8 @@
   <path class="ln" marker-end="url(#a)" d="M256,428 L256,474"/>
   <path class="ln" marker-end="url(#a)" d="M600,428 L600,474"/>
   <!-- ec2 -> rds -->
-  <path class="ln" marker-end="url(#a)" d="M246,558 L246,638"/>
-  <text x="254" y="600" class="tiny">5432</text>
+  <path class="ln" marker-end="url(#a)" d="M300,558 C300,598 560,598 560,638"/>
+  <text x="232" y="584" class="tiny">5432 (TLS)</text>
   <!-- ec2 -> regional services -->
   <path class="ln" marker-end="url(#a)" d="M736,500 C780,500 780,250 826,250"/>
   <path class="ln" marker-end="url(#a)" d="M736,510 C790,510 790,331 826,331"/>
