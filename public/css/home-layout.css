@@ -15,3 +15,41 @@
   .home-layout .intro h2 { font-size: 34px; margin-bottom: 12px; }
   .home-layout .pillar { grid-template-columns: 1fr; gap: 24px; padding: 28px 32px; }
 }
+
+/* Pillar panels. Resting state: three equal squares showing only the name, so the photos stay visible.
+   Hover or keyboard focus widens one panel and opens its details. Phones stack the squares and open on tap. */
+.home-layout .tri-wrap { container-type: inline-size; padding-top: 8px; padding-bottom: 24px; }
+.home-layout .tri { --gap: clamp(10px, 1.6vw, 22px); display: grid; grid-template-columns: 1fr; gap: var(--gap); max-width: 520px; margin-inline: auto; }
+.home-layout .tp { position: relative; aspect-ratio: 1; border-radius: 28px; overflow: hidden; background: var(--navy); }
+.home-layout .tp .ph, .home-layout .ba img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-layout .lab { position: absolute; left: 12px; right: 12px; bottom: 12px; background: #fff; padding: 12px 16px; border-radius: 18px; }
+.home-layout .lab h2 { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.1; color: var(--navy); }
+.home-layout .detail { max-height: 0; overflow: hidden; opacity: 0; transition: max-height .5s, opacity .4s; }
+.home-layout .tp.on .detail, .home-layout .tp:focus-within .detail, .home-layout .tri-edit .detail { max-height: 320px; opacity: 1; }
+.home-layout .detail .f { margin-top: 6px; font-weight: 700; color: var(--blue); }
+.home-layout .detail .sum { margin-top: 6px; color: var(--mute); font-size: 15px; line-height: 1.4; }
+.home-layout .detail .btn { margin-top: 10px; min-height: 44px; white-space: nowrap; }
+.home-layout .tp { cursor: pointer; }
+/* Before/after: the "after" photo is clipped from the slider position onward. */
+.home-layout .ba { position: absolute; inset: 0; }
+.home-layout .ba .af { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--p, 50%)); }
+.home-layout .ba input { position: absolute; left: 0; right: 0; top: 12%; width: 100%; height: 60px; opacity: 0; cursor: ew-resize; }
+.home-layout .ba input:focus-visible ~ .kn { outline: 3px solid var(--sun); outline-offset: 2px; }
+.home-layout .ba .ln { position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 4px; background: #fff; transform: translateX(-2px); pointer-events: none; }
+.home-layout .ba .kn { position: absolute; top: 12%; left: var(--p, 50%); width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; font-weight: 800; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.home-layout .ba .tag { position: absolute; top: 14%; background: #fff; color: var(--navy); padding: 2px 10px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+.home-layout .ba .tag-l { left: 6%; } .home-layout .ba .tag-r { right: 6%; }
+@media (min-width: 801px) {
+  .home-layout .tri { max-width: none; grid-template-columns: 1fr 1fr 1fr; grid-auto-rows: calc((100cqw - 2 * var(--gap)) / 3); transition: grid-template-columns .7s cubic-bezier(.2, .7, .2, 1); }
+  .home-layout .tp { aspect-ratio: auto; height: 100%; }
+  .home-layout .tri:has(.tp:nth-child(1):is(:hover, :focus-within)) { grid-template-columns: 1.5fr 1fr 1fr; }
+  .home-layout .tri:has(.tp:nth-child(2):is(:hover, :focus-within)) { grid-template-columns: 1fr 1.5fr 1fr; }
+  .home-layout .tri:has(.tp:nth-child(3):is(:hover, :focus-within)) { grid-template-columns: 1fr 1fr 1.5fr; }
+  .home-layout .tp:hover .detail { max-height: 320px; opacity: 1; }
+}
+/* Editors need every line visible while editing, so the panels become ordinary stacked cards then. */
+.home-layout .tri-edit { grid-template-columns: 1fr; grid-auto-rows: auto; max-width: 640px; }
+.home-layout .tri-edit .tp { aspect-ratio: auto; height: auto; display: flex; flex-direction: column; }
+.home-layout .tri-edit .tp .ph, .home-layout .tri-edit .ba { position: relative; inset: auto; aspect-ratio: 4 / 3; height: auto; }
+.home-layout .tri-edit .lab { position: static; border-radius: 0; }
+@media (prefers-reduced-motion: reduce) { .home-layout .tri, .home-layout .detail { transition: none; } }
