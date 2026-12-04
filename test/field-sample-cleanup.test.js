@@ -5,6 +5,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const knex = require('knex');
 const { resolveConflict } = require('../routes/field-conflicts');
+const { migrate } = require('./helpers/migrated-schema');
 
 const url = process.env.TEST_DATABASE_URL;
 test('sample cleanup removes isolated graphs but preserves graphs linked to real versions and revisions', { skip: !url }, async () => {
@@ -13,7 +14,7 @@ test('sample cleanup removes isolated graphs but preserves graphs linked to real
   const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 2 } });
   try {
     await admin.schema.createSchema(schema);
-    await db.raw(readFileSync(join(__dirname, '../db/schema.sql'), 'utf8'));
+    await migrate(db);
     const sampleId = (n) => `5a3e0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
     const protectedGroup = sampleId(1);
     const removedGroup = sampleId(2);
@@ -101,7 +102,7 @@ test('sample conflict can be reviewed and resolved without removing connected re
   });
   try {
     await admin.schema.createSchema(schema);
-    await db.raw(readFileSync(join(__dirname, '../db/schema.sql'), 'utf8'));
+    await migrate(db);
     await run(true);
     await run(true);
     const group = await db('field_event as e').leftJoin('fieldentry as h', 'h.fieldentryid', 'e.head_entry_id')
@@ -135,6 +136,62 @@ test('sample conflict can be reviewed and resolved without removing connected re
     assert.equal((await db('field_event').where({ event_id: eventId }).first()).revision, 2);
     assert.equal((await db('field_event_revision').where({ event_id: eventId, revision: 2 }).first()).fieldentryid, Number(reloadedIds[0]));
     assert.equal(await db('fieldentry').where({ event_id: eventId }).count('* as n').first().then((r) => Number(r.n)), 3);
+  } finally {
+    await db.destroy();
+    await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
+    await admin.destroy();
+  }
+});
+
+test('sample reload still works after staff corrected a sample gift and wrote on sample people', { skip: !url }, async () => {
+  const schema = `sample_test_${randomBytes(8).toString('hex')}`;
+  const admin = knex({ client: 'pg', connection: url });
+  const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 2 } });
+  const cleanup = readFileSync(join(__dirname, '../db/seed/remove-sample-data.sql'), 'utf8');
+  const seed = readFileSync(join(__dirname, '../db/seed/sample-data.sql'), 'utf8');
+  const run = (load) => db.transaction(async (trx) => {
+    const conn = await trx.client.acquireConnection();
+    await conn.query(cleanup);
+    if (load) await conn.query(seed);
+  });
+  const count = async (table, where = {}) => Number((await db(table).where(where).count('* as n').first()).n);
+  try {
+    await admin.schema.createSchema(schema);
+    await migrate(db);
+    await run(true);
+    const before = { staff: await count('staff'), days: await count('businesslaborday'), donors: await count('donor'), projects: await count('project') };
+
+    // What happened on the live site: a correction on a sample gift, plus notes and a reply.
+    const gift = await db('donation').where({ donationnote: 'Sample data' }).first();
+    await db('donation_correction').insert({
+      donationid: gift.donationid, donorid: gift.donorid, original_date: gift.donationdate, original_amount: gift.donationamount,
+      proposed_date: gift.donationdate, proposed_amount: 1, reason: 'Typo',
+    });
+    await db('crmnote').insert({ donorid: gift.donorid, notebody: 'Called them' });
+    const inq = await db('inquiry').where('inquiryemail', 'like', '%@sample.srca.test').first();
+    await db('crmnote').insert({ inquiryid: inq.inquiryid, notebody: 'Follow up' });
+    await db('inquiryreply').insert({ inquiryid: inq.inquiryid, replysubject: 'Hi', replybody: 'Thanks!', replystatus: 'draft', replysource: 'manual' });
+
+    await run(true);
+    assert.equal(await count('donation_correction'), 0);
+    assert.equal(await count('crmnote'), 0);
+    assert.deepEqual({ staff: await count('staff'), days: await count('businesslaborday'), donors: await count('donor'), projects: await count('project') }, before, 'nothing added twice');
+
+    // A sample agent kept because a real visit points at it is reused, not copied.
+    const agent = await db('staff').where({ staffemail: 'peter.ramo@sample.srca.test' }).first();
+    await db('fieldentry').insert({ fieldentryclientid: randomUUID(), staffid: agent.staffid, fieldentryreviewstatus: 'pending', fieldentrynotes: 'Real visit' });
+    await run(true);
+    assert.equal(await count('staff', { staffemail: 'peter.ramo@sample.srca.test' }), 1);
+    assert.equal(await count('businesslaborday'), before.days);
+
+    // The exception lasts only for the clean-up's own transaction.
+    const [real] = await db('donor').insert({ donorfirstname: 'Real' }).returning('donorid');
+    const [realGift] = await db('donation').insert({ donorid: real.donorid, donationdate: '2026-01-01', donationamount: 5 }).returning('donationid');
+    await db('donation_correction').insert({ donationid: realGift.donationid, donorid: real.donorid, proposed_date: '2026-01-01', proposed_amount: 6, reason: 'Real' });
+    await assert.rejects(db('donation_correction').del(), /cannot be changed or deleted/);
+    await run(false);
+    assert.equal(await count('donation_correction'), 1, 'real corrections stay');
+    assert.equal(await count('donor', { donorid: real.donorid }), 1);
   } finally {
     await db.destroy();
     await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
