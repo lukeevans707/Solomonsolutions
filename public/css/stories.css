@@ -16,12 +16,6 @@
 .story-article { padding-top: 0; padding-bottom: 4rem; }
 .story-article .story-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .story-photo { margin-top: 2rem; }
-.story-photo img { display: block; width: min(100%, 24rem); max-height: 18rem; object-fit: contain; margin-bottom: .75rem; }
-.story-photo label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
-.story-photo label input { width: 20px; height: 20px; }
-.story-photo-dialog { width: min(92vw, 60rem); height: min(85vh, 46rem); max-width: none; max-height: none; padding: 0; border: 0; border-radius: 14px; overflow: hidden; }
-.story-photo-dialog::backdrop { background: rgba(0, 0, 0, .6); }
-.story-photo-dialog iframe { display: block; width: 100%; height: 100%; border: 0; }
 .story-image { display: block; width: 100%; max-height: 36rem; object-fit: contain; margin: 1.5rem 0; }
 .story.card .story-card-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--mist); }
 .story.card .chip { align-self: flex-start; }
