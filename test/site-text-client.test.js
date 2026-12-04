@@ -17,7 +17,7 @@ function page(storage, fetchImpl = async () => ({ ok: true, json: async () => ({
   const footer = element('Contact us', 'link.contact');
   const header = element('Navigation', 'link.contact');
   const ids = {};
-  for (const id of ['site-text-toolbar', 'site-text-status', 'site-text-save', 'site-text-dialog', 'site-text-input', 'site-text-error', 'site-text-cancel', 'site-text-form', 'site-image-dialog', 'site-image-picker', 'site-image-default', 'site-image-cancel']) ids[id] = element();
+  for (const id of ['site-text-toolbar', 'site-text-status', 'site-text-save', 'site-text-dialog', 'site-text-input', 'site-text-error', 'site-text-cancel', 'site-text-form', 'site-image-dialog', 'site-image-picker']) ids[id] = element();
   ids['site-text-toolbar'].dataset.token = 'token';
   ids['site-text-save'].dataset.available = 'true';
   const exit = element();

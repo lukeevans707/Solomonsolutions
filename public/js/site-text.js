@@ -19,8 +19,8 @@
   const pending = () => Object.keys(draft.changes).length + Object.keys(draft.selections).length;
   function notice() {
     saveButton.disabled = saving || !pending() || saveButton.dataset.available !== 'true';
-    if (pending()) status.textContent = storageUnavailable ? 'Unsaved changes stay on this page only. Save before leaving.' : 'Unsaved changes. Select Save changes when ready.';
-    else if (saveButton.dataset.available === 'true') status.textContent = 'No unsaved changes.';
+    if (pending() && storageUnavailable) status.textContent = 'Save before leaving this page.';
+    else if (saveButton.dataset.available === 'true') status.textContent = '';
   }
   function store() {
     try { sessionStorage.setItem(draftKey, JSON.stringify(draft)); }
@@ -84,7 +84,7 @@
           originals = await response.json();
         }
       } catch (_) { status.textContent = 'Could not load the photo library. Please try again.'; return; }
-      picker.src = '/admin/photos/picker';
+      picker.src = '/admin/photos/picker?original=1';
       imageDialog.showModal();
     };
     element.addEventListener('click', (event) => { event.preventDefault(); open(); });
@@ -102,12 +102,11 @@
     });
     store(); imageDialog.close();
   }
-  document.getElementById('site-image-default').addEventListener('click', () => choose(null, ''));
-  document.getElementById('site-image-cancel').addEventListener('click', () => imageDialog.close());
   imageDialog.addEventListener('close', () => { picker.removeAttribute('src'); if (imageTarget) imageTarget.focus(); });
   window.addEventListener('message', (event) => {
     if (event.origin !== location.origin || event.source !== picker.contentWindow || !event.data || !imageDialog.open) return;
     if (event.data.type === 'srca-photo-escape') { imageDialog.close(); return; }
+    if (event.data.type === 'srca-photo-original') { choose(null, ''); return; }
     if (event.data.type !== 'srca-photo-selected' || typeof event.data.id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.data.id)) return;
     choose(event.data.id, typeof event.data.alt === 'string' ? event.data.alt : '');
   });
@@ -121,28 +120,23 @@
   notice();
   try {
     if (!pending() && sessionStorage.getItem(`${draftKey}-saved`)) {
-      status.textContent = 'Changes saved.';
+      status.textContent = 'Saved';
       sessionStorage.removeItem(`${draftKey}-saved`);
     }
   } catch (_) { /* Status is optional when storage is unavailable. */ }
   saveButton.addEventListener('click', async () => {
     if (saving || !pending()) return;
-    saving = true; saveButton.disabled = true; status.textContent = 'Saving changes…';
+    saving = true; saveButton.disabled = true; status.textContent = 'Saving…';
     try {
       const response = await fetch('/site-text/batch', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Site-Text-Token': toolbar.dataset.token }, body: JSON.stringify({ changes: draft.changes, selections: draft.selections }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not save. Try again.');
       draft = { changes: {}, selections: {}, imageAlts: {} };
       try { sessionStorage.removeItem(draftKey); sessionStorage.setItem(`${draftKey}-saved`, '1'); } catch (_) { /* Draft storage may be unavailable. */ }
-      status.textContent = 'Changes saved.';
+      status.textContent = 'Saved';
       location.reload();
     } catch (err) { status.textContent = err.message || 'Could not save. Try again.'; }
     finally { saving = false; saveButton.disabled = !pending() || saveButton.dataset.available !== 'true'; }
-  });
-  document.querySelector('[data-site-text-exit]').addEventListener('click', (event) => {
-    if (saving) { event.preventDefault(); return; }
-    if (pending() && !window.confirm('You have unsaved changes. Leave editing without saving?')) event.preventDefault();
-    else if (pending()) { try { sessionStorage.removeItem(draftKey); } catch (_) {} }
   });
   window.addEventListener('beforeunload', (event) => {
     if (pending() && (saving || storageUnavailable)) { event.preventDefault(); event.returnValue = ''; }

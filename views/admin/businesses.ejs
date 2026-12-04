@@ -6,18 +6,18 @@
 <% if (!rows.length && !unavailable) { %><div class="empty"><strong>No businesses yet</strong></div><% } %>
 <ul class="biz-admin">
 <% rows.forEach(b => { %>
-  <li id="b<%= b.id %>" class="biz-admin-item">
-    <% if (b.imageKey) { %><img src="/admin/businesses/<%= b.id %>/image" alt="" loading="lazy"><% } else { %><span class="biz-admin-noimg" aria-hidden="true"></span><% } %>
+  <li id="b<%= b.id %>"><a class="biz-admin-item row-card" href="/admin/businesses/<%= b.id %>">
+    <% if (b.photoId) { %><img src="/admin/photos/<%= b.photoId %>/preview" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/admin/businesses/<%= b.id %>/image" alt="" loading="lazy"><% } else { %><span class="biz-admin-noimg" aria-hidden="true"></span><% } %>
     <div>
       <h2><%= b.name %></h2>
       <p><%= display.text(b.description, '') %></p>
       <p class="biz-admin-meta">
         <span class="chip <%= b.active ? 'ok' : 'info' %>"><%= b.active ? 'Shown' : 'Hidden' %></span>
-        <% if (b.pending) { %><a class="chip rev" href="/admin/business-reports"><%= b.pending %> report<%= b.pending === 1 ? '' : 's' %> to review</a><% } %>
+        <% if (b.pending) { %><span class="chip rev"><%= b.pending %> report<%= b.pending === 1 ? '' : 's' %> to review</span><% } %>
       </p>
     </div>
-    <a class="btn" href="/admin/businesses/<%= b.id %>">Edit<span class="sr-only"> <%= b.name %></span></a>
-  </li>
+    <span class="row-go" aria-hidden="true">›</span>
+  </a></li>
 <% }) %>
 </ul>
 <%- include('../partials/admin-footer') %>

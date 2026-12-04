@@ -46,7 +46,7 @@
         <tr><td class="empty-row" colspan="6"><% if (hasFilters) { %><strong>No matching donors</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No donors yet</strong>Donors you add will appear here.<% } %></td></tr>
       <% } %>
       <% donors.forEach(d => { %>
-        <tr>
+        <tr class="row-link" data-href="/admin/donors/<%= d.id %>">
           <td class="crm-main">
             <a href="/admin/donors/<%= d.id %>"><b><%= display.text(d.name || d.organization, 'Name not set') %></b></a>
             <% if (d.name && d.organization) { %><small><%= d.organization %><%= d.role ? ' · ' + d.role : '' %></small><% } %>
@@ -54,7 +54,7 @@
           <td><span class="crm-label" aria-hidden="true">Type</span><%= display.text(d.typeLabel, '—') %><% if (d.country) { %><small><%= d.country %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Total given</span><b><%= display.money(d.given, 'USD', '$0.00', 2) %></b><small><%= d.gifts %> gift<%= d.gifts === 1 ? '' : 's' %></small></td>
           <td><span class="crm-label" aria-hidden="true">Last gift</span><%= display.date(d.lastGift, 'Never') %></td>
-          <td><span class="crm-label" aria-hidden="true">Contact</span><% if (d.email) { %><a href="mailto:<%= d.email %>"><%= d.email %></a><% } else { %>—<% } %><% if (d.phone) { %><small><%= d.phone %></small><% } %><% if (d.newsletter) { %><small>Gets the newsletter</small><% } %></td>
+          <td><span class="crm-label" aria-hidden="true">Contact</span><%= display.text(d.email, '—') %><% if (d.phone) { %><small><%= d.phone %></small><% } %><% if (d.newsletter) { %><small>Gets the newsletter</small><% } %></td>
           <% if (canManageDonors) { %><td class="crm-act"><a class="btn" href="/admin/donors/<%= d.id %>/edit">Edit<span class="sr-only"> <%= d.name || d.organization %></span></a></td><% } %>
         </tr>
       <% }) %>

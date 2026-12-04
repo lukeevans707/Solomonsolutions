@@ -58,7 +58,7 @@
         <tr class="row-link" data-href="<%= href %>">
           <td class="crm-main"><a href="<%= href %>"><b><%= display.text(c.name, 'Name not set') %></b></a><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Village</span><%= display.text(c.address, '—') %></td>
-          <td><span class="crm-label" aria-hidden="true">Phone</span><% if (c.phone) { %><a href="tel:<%= c.phone.replace(/[^+\d]/g, '') %>"><%= c.phone %></a><% } else { %>—<% } %><% if (c.messenger) { %><small>Messenger: <%= c.messenger %></small><% } %></td>
+          <td><span class="crm-label" aria-hidden="true">Phone</span><%= display.text(c.phone, '—') %><% if (c.messenger) { %><small>Messenger: <%= c.messenger %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Field events</span><%= c.events %><% if (c.lastEvent) { %><small>Last <%= display.date(c.lastEvent) %></small><% } %></td>
         </tr>
       <% }) %>
@@ -70,6 +70,5 @@
 </div>
 
 <script src="/static/js/beneficiary-search.js?v=<%= assetVersion %>" defer></script>
-<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/admin-footer') %>

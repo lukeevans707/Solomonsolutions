@@ -42,7 +42,7 @@
 
       <section aria-labelledby="gifts-h">
         <h2 id="gifts-h" class="section-title">Giving history</h2>
-        <% if (locals.canApproveDonors) { %><p><a href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
+        <% if (locals.canApproveDonors) { %><p><a class="btn" href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
         <% const gifts = display.list(record.donations); %>
         <% if (!gifts.length) { %>
           <div class="empty"><strong>No gifts recorded yet</strong><%= canManageDonors ? 'Record the first one above.' : 'Gifts recorded by staff will appear here.' %></div>
@@ -71,8 +71,8 @@
       <div class="aside-box">
         <h2 class="section-title">Details</h2>
         <dl class="dl-grid">
-          <dt>Email</dt><dd><% if (record.email) { %><a href="mailto:<%= record.email %>"><%= record.email %></a><% } else { %>—<% } %></dd>
-          <dt>Phone</dt><dd><% if (record.phone) { %><a href="tel:<%= record.phone.replace(/[^+\d]/g, '') %>"><%= record.phone %></a><% } else { %>—<% } %></dd>
+          <dt>Email</dt><dd><%= display.text(record.email, '—') %></dd>
+          <dt>Phone</dt><dd><%= display.text(record.phone, '—') %></dd>
           <dt>Type</dt><dd><%= display.text(record.typeLabel, '—') %></dd>
           <dt>Organization</dt><dd><%= display.text(record.organization, '—') %></dd>
           <dt>Role</dt><dd><%= display.text(record.role, '—') %></dd>

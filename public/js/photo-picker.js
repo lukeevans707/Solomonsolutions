@@ -1,17 +1,40 @@
-// Runs inside the picker iframe (see public/js/story-photo.js). Clicking a photo
-// or pressing Escape sends a message to the parent page, addressed to our own
-// origin only, so no other site can receive it.
+// Photo picker (views/admin/photos.ejs), shown in an iframe inside a popup on
+// the website editor, business profiles and stories. Clicking a photo selects
+// it; Save sends the choice to the parent page with postMessage, addressed to
+// our own origin only, so no other site can receive it. Cancel or Escape
+// closes the popup. Also sends the shared upload popup (_photo-upload-dialog).
 'use strict';
+const inFrame = window.parent !== window;
+const tell = (message) => { if (inFrame) window.parent.postMessage(message, window.location.origin); };
+const saveButton = document.getElementById('picker-save');
+let chosen = null;
+function choose(button) {
+  document.querySelectorAll('.photo-select[aria-selected="true"]').forEach((b) => b.setAttribute('aria-selected', 'false'));
+  chosen = button;
+  if (button) button.setAttribute('aria-selected', 'true');
+  if (saveButton) saveButton.disabled = !button;
+}
 document.addEventListener('click', (event) => {
   const button = event.target.closest('.photo-select');
-  if (!button || window.parent === window) return;
-  const id = button.dataset.id;
-  window.parent.postMessage({ type: 'srca-photo-selected', id, src: `/media/${id}`, alt: button.dataset.alt }, window.location.origin);
+  if (button) choose(button);
 });
+if (saveButton) {
+  const main = document.getElementById('main');
+  const preselected = main && main.dataset.selected && document.querySelector(`.photo-select[data-id="${CSS.escape(main.dataset.selected)}"]`);
+  if (preselected) { choose(preselected); preselected.scrollIntoView({ block: 'center' }); }
+  saveButton.addEventListener('click', () => {
+    if (!chosen) return;
+    const id = chosen.dataset.id;
+    tell({ type: 'srca-photo-selected', id, src: `/media/${id}`, alt: chosen.dataset.alt });
+  });
+  document.getElementById('picker-cancel').addEventListener('click', () => tell({ type: 'srca-photo-escape' }));
+  const original = document.getElementById('picker-original');
+  if (original) original.addEventListener('click', () => tell({ type: 'srca-photo-original' }));
+}
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && window.parent !== window) {
+  if (event.key === 'Escape' && inFrame && !document.querySelector('dialog[open]')) {
     event.preventDefault();
-    window.parent.postMessage({ type: 'srca-photo-escape' }, window.location.origin);
+    tell({ type: 'srca-photo-escape' });
   }
 });
 
@@ -67,7 +90,13 @@ if (upload) {
     };
     request.addEventListener('load', () => {
       if (request.status >= 200 && request.status < 300 && request.responseURL) {
-        window.location.assign(request.responseURL);
+        // In the picker, stay on the picker (keeping its options) with the new photo selected.
+        const selected = new URL(request.responseURL).searchParams.get('selected');
+        if (saveButton && selected) {
+          const here = new URL(window.location.href);
+          here.searchParams.set('selected', selected);
+          window.location.assign(here.href);
+        } else window.location.assign(request.responseURL);
       } else {
         fail(request.responseText && !request.responseText.trimStart().startsWith('<') ? request.responseText : 'Photo upload failed. Try again.');
       }

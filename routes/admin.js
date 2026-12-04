@@ -61,6 +61,7 @@ router.use('/donor-corrections', require('./donor-corrections'));
 // Site Editor > Businesses (admin and editor) and Admin > Business reports.
 router.use('/businesses', require('./businesses').admin);
 router.use('/business-reports', require('./business-reports'));
+router.use('/partners', require('./partners'));
 
 // Runs a database read for a page. Without a database (local development)
 // the page still renders, empty, with a note.

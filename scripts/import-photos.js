@@ -13,10 +13,10 @@
 //   * HEIC photos from iPhones are converted to JPEG, because browsers can't show HEIC;
 //   * every image is turned upright, resized to at most 2000 px and saved as a
 //     JPEG under the 3 MB limit the library serves;
-//   * it is stored as library/<new id>.jpg and gets a photo_library record with
-//     status 'pending' and a description taken from its file name.
-// Nothing is public yet: staff record consent on each photo (Site Editor >
-// Photos > Review photo) before it can be used on the website.
+//   * it is stored as library/<new id>.jpg and gets a photo_library record,
+//     approved with the consent SRCA confirmed for these photos on 2026-12-03,
+//     and a description taken from its file name (staff can change it on
+//     Site Editor > Photos).
 // The original is deleted only after its library copy and record are saved, so
 // running the script again picks up only what is left.
 const fs = require('fs');
@@ -38,6 +38,7 @@ const PREFIX = arg('--prefix') !== -1 ? process.argv[arg('--prefix') + 1] : 'Peo
 const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
 const MAX_BYTES = 3 * 1024 * 1024; // routes/photos.js serves nothing larger
 const MAX_SIDE = 2000;
+const CONSENT = { status: 'approved', consent_name: 'Confirmed by SRCA', consent_date: '2026-12-03', includes_child: true, guardian_name: 'Confirmed by SRCA', guardian_consent_date: '2026-12-03' };
 
 /** Every file under the prefix: [{ key, size }]. */
 async function listFiles(prefix) {
@@ -112,7 +113,8 @@ async function main() {
         await storage.putFile(key, jpeg, 'image/jpeg');
         try {
           await db.transaction(async (trx) => {
-            await trx('photo_library').insert({ id, object_key: key, alt_text: describe(f.key) });
+            // SRCA confirmed consent for these photos on 2026-12-03 (as migration 033 did for the library).
+            await trx('photo_library').insert({ id, object_key: key, alt_text: describe(f.key) || 'Photo from Solomon Rise & Care', ...CONSENT });
             await trx('auditlog').insert({ auditaction: 'photo.imported', auditoutcome: 'success', targettype: 'photo', targetid: id, auditmessage: `Imported from ${f.key}`.slice(0, 500) });
           });
         } catch (err) {
@@ -130,7 +132,7 @@ async function main() {
   }
   console.table(results);
   const failed = results.filter((r) => r.result !== 'imported').length;
-  console.log(`${results.length - failed} imported${KEEP ? '' : ' (originals deleted)'}, ${failed} failed. Record consent on each photo in Site Editor > Photos before using it.`);
+  console.log(`${results.length - failed} imported${KEEP ? '' : ' (originals deleted)'}, ${failed} failed. They are ready to use on Site Editor > Photos.`);
   if (failed) process.exitCode = 1;
 }
 

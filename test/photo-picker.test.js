@@ -13,7 +13,7 @@ test('dropping photos checks size, shows progress and prevents duplicate uploads
     querySelector(selector) { return { 'input[type=file]': input, '.photo-drop': drop, 'button[type=submit]': button, '.photo-progress': progress, '.photo-upload-status': status }[selector]; },
     reportValidity() { return !input.error; },
   });
-  const document = { addEventListener() {}, querySelector: () => form };
+  const document = { addEventListener() {}, querySelector: () => form, getElementById: () => null, querySelectorAll: () => [] };
   const window = { parent: {}, location: { assign() {} } };
   let request;
   class XMLHttpRequest {

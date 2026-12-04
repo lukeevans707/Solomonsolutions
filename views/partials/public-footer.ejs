@@ -1,3 +1,5 @@
+<%# Legal status: the last line of every page, inside <main> so the website editor can change it. %>
+<p class="legal-status wrap" data-site-text="footer.legal"><%= siteText('footer.legal') %></p>
 </main>
 <footer class="pfoot wrap">
   <div>
@@ -29,11 +31,8 @@
     </form>
   </dialog>
   <dialog id="site-image-dialog" aria-labelledby="site-image-title">
-    <h2 id="site-image-title">Choose a photo</h2>
-    <p>Choose an approved photo or upload and review a new one.</p>
+    <h2 id="site-image-title" class="sr-only">Choose a photo</h2>
     <iframe id="site-image-picker" title="Photo library"></iframe>
-    <button class="btn" id="site-image-default" type="button">Use original photo</button>
-    <button class="btn" id="site-image-cancel" type="button">Cancel</button>
   </dialog>
   <script src="/static/js/site-text.js?v=<%= assetVersion %>" defer></script>
 <% } %>

@@ -93,16 +93,18 @@ admin.use((req, res, next) => {
 });
 
 // Library list. importCandidates() first pulls in photos from approved field
-// visits. The picker view (used by the story editor) shows only usable photos.
+// visits. The picker (a popup on the website editor, business profiles and
+// stories) shows only usable photos.
 async function listing(req, res, next) {
   try {
     const db = await database();
     await photos.importCandidates(db);
     let rows = await db('photo_library').whereNot({ status: 'archived' }).orderBy('created_at', 'desc').select('id', 'alt_text', 'status', 'field_entry_id');
     for (const row of rows) row.usable = await photos.isUsable(db, row.id);
-    if (req.path === '/picker') rows = rows.filter((row) => row.usable);
-    const picker = req.path === '/picker' || req.query.picker === '1';
-    res.render(picker ? 'admin/photos' : 'admin/photos-library', { title: picker ? 'Photo library' : 'Photos', active: 'photos', rows, picker, csrfToken: token(req), unavailable: false });
+    const picker = req.path === '/picker';
+    if (picker) rows = rows.filter((row) => row.usable);
+    const selected = picker && validId(req.query.selected) ? req.query.selected : null;
+    res.render(picker ? 'admin/photos' : 'admin/photos-library', { title: picker ? 'Choose a photo' : 'Photos', active: 'photos', rows, picker, selected, original: picker && req.query.original === '1', csrfToken: token(req), unavailable: false });
   } catch (err) { next(err); }
 }
 admin.get(['/', '/picker'], listing);
@@ -116,8 +118,8 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
     if (!form || !csrf(req, form.csrfToken)) return res.status(403).send('Your session expired or the upload was invalid. Reload and try again.');
     const image = sniffImage(form.image);
     if (!image || form.image.length > MAX) return res.status(400).send('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
-    // Site Dev > Photos sends three short answers (see simpleConsent below).
-    const simple = form.picker !== '1' && form.people !== undefined;
+    // The upload popup sends three short answers (see simpleConsent above).
+    const simple = form.people !== undefined;
     const consent = simple ? simpleConsent(form) : null;
     if (consent && consent.error) return res.status(400).send(consent.error);
     const db = await database();
@@ -133,6 +135,7 @@ admin.post('/upload', express.raw({ type: 'multipart/form-data', limit: '3200kb'
       await storage.deleteFile(key).catch((cleanupErr) => console.error('Photo upload cleanup failed:', key, cleanupErr.message));
       throw err;
     }
+    if (form.picker === '1') return res.redirect(`/admin/photos/picker?selected=${id}`);
     if (simple) return res.redirect('/admin/photos');
     return res.redirect(`/admin/photos/${id}${form.picker === '1' ? '?picker=1' : ''}`);
   } catch (err) { next(err); }
@@ -240,9 +243,9 @@ admin.use((err, req, res, next) => {
   if (req.path === '/upload' && err.code === 'S3_BUCKET_REQUIRED') return res.status(503).send('Photo storage is not configured. Contact an administrator.');
   if (req.path === '/upload') return res.status(503).send('Photo upload failed. Check your connection and try again; contact an administrator if the problem continues.');
   if (req.path.endsWith('/preview')) return res.status(503).send('Photo unavailable. Please try again.');
-  const picker = req.path === '/picker' || req.query.picker === '1' || Boolean(req.body && req.body.picker === '1');
+  const picker = req.path === '/picker';
   return res.status(503).render(picker ? 'admin/photos' : 'admin/photos-library', {
-    title: picker ? 'Photo library' : 'Photos', active: 'photos', rows: [], csrfToken: token(req), unavailable: true, picker,
+    title: picker ? 'Choose a photo' : 'Photos', active: 'photos', rows: [], csrfToken: token(req), unavailable: true, picker, selected: null, original: false,
   });
 });
 

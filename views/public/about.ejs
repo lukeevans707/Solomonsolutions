@@ -58,7 +58,7 @@
         <ul class="biz-blocks" aria-label="SRCA businesses">
           <% businesses.forEach(b => { %>
             <li class="biz-block">
-              <% if (b.imageKey) { %><img src="/business-image/<%= b.id %>" alt="" loading="lazy"><% } %>
+              <% if (b.photoId) { %><img src="/media/<%= b.photoId %>" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/business-image/<%= b.id %>" alt="" loading="lazy"><% } %>
               <div>
                 <h4><%= b.name %></h4>
                 <% if (b.description) { %><p><%= b.description %></p><% } %>
@@ -71,6 +71,40 @@
     </article>
   <% }) %>
 </div>
+
+<%# Three events in SRCA's founding. Every word is editable on Site Editor > Website. %>
+<section class="block wrap" aria-labelledby="history">
+  <h2 class="sec-title" id="history" data-site-text="about.history"><%= siteText('about.history') %></h2>
+  <ol class="timeline">
+    <% [1, 2, 3].forEach(n => { %>
+      <li class="timeline-item">
+        <span class="timeline-when" data-site-text="about.history<%= n %>Year"><%= siteText(`about.history${n}Year`) %></span>
+        <h3 data-site-text="about.history<%= n %>Title"><%= siteText(`about.history${n}Title`) %></h3>
+        <p data-site-text="about.history<%= n %>Text"><%= siteText(`about.history${n}Text`) %></p>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+
+<%# Partners come from People > Partners (admins); the heading and intro are editable here. %>
+<% const partnerRows = typeof partners === 'undefined' ? [] : display.list(partners); %>
+<% if (partnerRows.length || siteTextEditing) { %>
+<section class="block wrap" aria-labelledby="partners">
+  <h2 class="sec-title" id="partners" data-site-text="about.partners"><%= siteText('about.partners') %></h2>
+  <p class="sec-intro" data-site-text="about.partnersIntro"><%= siteText('about.partnersIntro') %></p>
+  <div class="partners-box">
+    <% if (!partnerRows.length) { %><p class="hint">No partners yet. Admins add them on People &gt; Partners.</p><% } %>
+    <ul class="row-list">
+      <% partnerRows.forEach(p => { %>
+        <li>
+          <% if (p.website) { %><a class="row-card" href="<%= p.website %>" target="_blank" rel="noopener noreferrer"><span><b><%= p.name %></b><% if (p.description) { %><small><%= p.description %></small><% } %></span><span class="row-go" aria-hidden="true">↗</span><span class="sr-only">(opens in a new tab)</span></a>
+          <% } else { %><div class="row-card"><span><b><%= p.name %></b><% if (p.description) { %><small><%= p.description %></small><% } %></span></div><% } %>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<% } %>
 
 <section class="block wrap" aria-labelledby="leaders">
   <h2 class="sec-title" id="leaders" data-site-text="about.leaders"><%= siteText('about.leaders') %></h2>

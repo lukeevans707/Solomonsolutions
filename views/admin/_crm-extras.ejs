@@ -29,8 +29,8 @@
     <ul class="plain-list">
       <% ex.contacts.forEach(c => { %>
         <li style="margin-bottom:10px"><b><%= c.name %></b><% if (c.role) { %> &middot; <%= c.role %><% } %>
-          <% if (c.email) { %><br><a href="mailto:<%= c.email %>"><%= c.email %></a><% } %>
-          <% if (c.phone) { %><br><a href="tel:<%= c.phone.replace(/[^+\d]/g, '') %>"><%= c.phone %></a><% } %></li>
+          <% if (c.email) { %><br><%= c.email %><% } %>
+          <% if (c.phone) { %><br><%= c.phone %><% } %></li>
       <% }) %>
     </ul>
   <% } %>
