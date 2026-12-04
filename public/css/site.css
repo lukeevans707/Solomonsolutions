@@ -95,6 +95,32 @@ button, input, select, textarea { font: inherit; }
   .pnav .drawer-toggle, .pnav .menu-btn, .pnav .drawer, .pnav .drawer-scrim { display: none; }
 }
 
+/* Public header: navy like the staff portal's top bar, so the whole site reads as one product.
+   Light text and the reversed logo; yellow focus ring because blue would vanish on navy. */
+.ptop { background: var(--navy); color: #fff; }
+.ptop .wordmark .w1 { color: #fff; }
+.ptop .wordmark .w2 { color: var(--sun); }
+.ptop .pnav-links a { color: #fff; }
+.ptop .pnav-links a:hover { color: var(--sun); }
+.ptop .menu-btn { color: #fff; }
+.ptop .menu-btn:hover { background: rgba(255, 255, 255, .14); }
+.ptop :focus-visible { outline-color: var(--sun); box-shadow: none; }
+/* The phone menu panel stays white, so its own text keeps the dark colours. */
+.ptop .drawer { color: var(--ink); }
+.ptop .drawer .wordmark .w1 { color: var(--navy); }
+.ptop .drawer .wordmark .w2 { color: var(--green); }
+.ptop .drawer :focus-visible { outline-color: var(--blue); }
+
+/* Fold-out under a pillar (same idea as the Impact page statistics). */
+.fold { margin-top: 10px; border-top: 2px solid var(--line); }
+.fold summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-weight: 700; color: var(--blue); }
+.fold summary::-webkit-details-marker { display: none; }
+.fold-chev { width: 12px; height: 12px; margin-right: 4px; border-right: 3px solid var(--navy); border-bottom: 3px solid var(--navy); transform: rotate(45deg); transition: transform .15s; flex: none; }
+.fold[open] .fold-chev { transform: rotate(225deg); }
+.fold-body { padding-bottom: 10px; display: grid; gap: 6px; }
+.fold-body h4 { color: var(--navy); font-size: 16px; }
+.fold-body p { color: var(--ink); font-size: 15px; line-height: 1.45; }
+
 /* ---------- Public band ---------- */
 .band { color: var(--navy); display: grid; gap: 20px; padding-top: 26px; padding-bottom: 29px; }
 .band h1 { font-size: 38px; line-height: 1.08; letter-spacing: -.02em; max-width: 18ch; }

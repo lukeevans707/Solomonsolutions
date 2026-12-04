@@ -12,7 +12,7 @@
   </div>
 </section>
 
-<%# Three pillar panels (the figure stays visible at rest; only the summary and button open): equal squares at rest, the hovered or focused one widens. The buttons reuse the story dialogs further down (same data-pillar-popup ids), so each story lives in one place. %>
+<%# Three pillar panels (the figure stays visible at rest; only the summary and the "How it works" fold-out open): equal squares at rest, the hovered or focused one widens. The fold-out is a plain <details>, like the Impact page statistics, so it needs no JavaScript and no big photo. %>
 <section class="tri-wrap wrap" aria-label="Our three pillars">
   <div class="tri<%= siteTextEditing ? ' tri-edit' : '' %>">
     <% pillars.forEach(p => { %>
@@ -37,7 +37,10 @@
           <% if (metric != null) { %><p class="f"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
           <div class="detail">
             <p class="sum" data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
-            <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
+            <details class="fold">
+              <summary><%= siteText('about.foldLabel') %><span class="fold-chev" aria-hidden="true"></span></summary>
+              <div class="fold-body"><h4><%= p.example.title %></h4><p><%= p.example.description %></p></div>
+            </details>
           </div>
         </div>
       </div>
@@ -75,18 +78,10 @@
         <% if (metric != null) { %><p class="fact"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
         <p data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
         <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
-        <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
-        <dialog class="pillar-dialog" id="story-<%= p.slug %>" aria-labelledby="story-title-<%= p.slug %>">
-          <div class="pillar-dialog-header">
-            <h2 id="story-title-<%= p.slug %>"><%= p.example.title %></h2>
-            <form method="dialog">
-              <button class="pillar-dialog-close" type="submit" aria-label="Close story" autofocus><span aria-hidden="true">&times;</span></button>
-            </form>
-          </div>
-          <div class="pillar-dialog-content">
-            <%- include('_pillar-story', { example: p.example, photo: siteImage(p.slug + '.example', p.example.image || p.image), originalPhoto: p.example.image || p.image, imageSlot: p.slug + '.example' }) %>
-          </div>
-        </dialog>
+        <details class="fold">
+          <summary><%= siteText('about.foldLabel') %><span class="fold-chev" aria-hidden="true"></span></summary>
+          <div class="fold-body"><h4><%= p.example.title %></h4><p><%= p.example.description %></p></div>
+        </details>
       </div>
       <%# SRCA's businesses (Site Editor > Businesses), under the job creation pillar. Figures come from approved field reports. %>
       <% if (p.slug === 'job-creation' && typeof businesses !== 'undefined' && businesses.length) { %>
@@ -108,7 +103,7 @@
 </div>
 
 <%# Three events in SRCA's founding. Every word is editable on Site Editor > Website. %>
-<section class="block wrap" aria-labelledby="history">
+<section class="block wrap tint" aria-labelledby="history">
   <h2 class="sec-title" id="history" data-site-text="about.history"><%= siteText('about.history') %></h2>
   <ol class="timeline">
     <% [1, 2, 3].forEach(n => { %>
@@ -141,7 +136,7 @@
 </section>
 <% } %>
 
-<section class="block wrap" aria-labelledby="leaders">
+<section class="block wrap tint" aria-labelledby="leaders">
   <h2 class="sec-title" id="leaders" data-site-text="about.leaders"><%= siteText('about.leaders') %></h2>
   <p class="leaders-intro" data-site-text="about.leadersIntro"><%= siteText('about.leadersIntro') %></p>
   <% const people = display.list(leaders); %>
@@ -169,5 +164,4 @@
 </div>
 
 <script src="/static/js/home-panels.js?v=<%= assetVersion %>" defer></script>
-<script src="/static/js/pillar-popup.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/public-footer') %>

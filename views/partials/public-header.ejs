@@ -9,7 +9,7 @@
 <% } %>
 <%- include('icons') %>
 <% const links = [['home','/','Home'],['stories','/stories','Stories'],['impact','/impact','Impact']]; %>
-<header>
+<header class="ptop">
   <nav class="pnav wrap" aria-label="Main">
     <%# Phones: a menu button (three lines) opens the links in a panel from the left. %>
     <input type="checkbox" id="menu-toggle" class="drawer-toggle" aria-controls="menu-drawer" aria-expanded="false" aria-label="Menu">
@@ -32,7 +32,7 @@
     </aside>
 
     <a class="mark brand" href="<%= siteTextLink('/') %>">
-      <svg width="44" height="50" aria-hidden="true"><use href="#logo"/></svg>
+      <svg width="44" height="50" aria-hidden="true"><use href="#logo-rev"/></svg>
       <span class="wordmark"><span class="w1">Solomon</span> <span class="w2">Rise &amp; Care</span></span>
       <span class="sr-only">home</span>
     </a>
