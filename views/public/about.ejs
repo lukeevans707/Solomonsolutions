@@ -39,7 +39,7 @@
             <p class="sum" data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
             <details class="fold">
               <summary><%= siteText('about.foldLabel') %><span class="fold-chev" aria-hidden="true"></span></summary>
-              <div class="fold-body"><h4><%= p.example.title %></h4><p><%= p.example.description %></p></div>
+              <div class="fold-body"><h3><%= p.example.title %></h3><p><%= p.example.description %></p></div>
             </details>
           </div>
         </div>
@@ -80,7 +80,7 @@
         <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
         <details class="fold">
           <summary><%= siteText('about.foldLabel') %><span class="fold-chev" aria-hidden="true"></span></summary>
-          <div class="fold-body"><h4><%= p.example.title %></h4><p><%= p.example.description %></p></div>
+          <div class="fold-body"><h3><%= p.example.title %></h3><p><%= p.example.description %></p></div>
         </details>
       </div>
       <%# SRCA's businesses (Site Editor > Businesses), under the job creation pillar. Figures come from approved field reports. %>

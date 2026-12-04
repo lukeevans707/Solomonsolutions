@@ -118,7 +118,7 @@ button, input, select, textarea { font: inherit; }
 .fold-chev { width: 12px; height: 12px; margin-right: 4px; border-right: 3px solid var(--navy); border-bottom: 3px solid var(--navy); transform: rotate(45deg); transition: transform .15s; flex: none; }
 .fold[open] .fold-chev { transform: rotate(225deg); }
 .fold-body { padding-bottom: 10px; display: grid; gap: 6px; }
-.fold-body h4 { color: var(--navy); font-size: 16px; }
+.fold-body h3, .fold-body h4 { color: var(--navy); font-size: 16px; }
 .fold-body p { color: var(--ink); font-size: 15px; line-height: 1.45; }
 
 /* ---------- Public band ---------- */
@@ -420,7 +420,7 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .seg a, .seg span { padding: 10px 14px; font-weight: 700; font-size: 15px; color: var(--mute); border-right: 1.5px solid var(--line); text-decoration: none; min-height: 44px; display: flex; align-items: center; }
 .seg :last-child { border-right: 0; }
 .seg .on { background: var(--mist); color: var(--blue); }
-.tablebox { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+.tablebox { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; }
 th { text-align: left; font-size: 14px; color: var(--mute); font-weight: 700; padding: 12px 14px; border-bottom: 1.5px solid var(--line); background: #fbfcfe; }
 td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -769,7 +769,7 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .row-link td { transition: background-color .12s; }
 .row-link:hover td, .row-link:focus-within td { background: var(--mist); }
 .row-link a { color: inherit; }
-.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
+.link-btn { background: none; border: 0; padding: 0; min-height: 24px; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; }
 .link-btn:hover { color: var(--blue); }
 /* A whole list item or card that opens something. */
 .row-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
