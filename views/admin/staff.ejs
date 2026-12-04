@@ -33,28 +33,31 @@
   <div class="staff-layout">
     <section class="staff-directory" aria-labelledby="staff-directory-heading">
     <div class="staff-directory-head">
-      <h2 id="staff-directory-heading">People</h2>
-      <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
+      <div class="staff-directory-title">
+        <h2 id="staff-directory-heading">People</h2>
+        <% if (dbReady) { %><p><%= display.number(total) %> <%= total === 1 ? 'person' : 'people' %><%= search || filter ? ' found' : '' %></p><% } %>
+      </div>
       <button class="btn solid" type="button" id="staff-add-open" <%= dbReady ? '' : 'disabled' %>>Add a person</button>
     </div>
     <form class="staff-search" method="get" action="/admin/staff" role="search">
-      <label for="staff-search">Search by name or email</label>
+      <%# One row: search, role filter, buttons. Labels stay for screen readers. %>
       <div class="staff-search-fields">
-        <input id="staff-search" name="q" type="search" value="<%= search %>">
+        <label class="sr-only" for="staff-search">Search by name or email</label>
+        <input id="staff-search" name="q" type="search" placeholder="Search by name or email" value="<%= search %>">
+        <label class="sr-only" for="staff-filter">Show</label>
+        <%# Applies as soon as it changes; the Search button covers no-JavaScript. %>
+        <select id="staff-filter" name="role" onchange="this.form.submit()">
+          <option value="">Everyone</option>
+          <% access_filters.forEach((f) => { %><option value="<%= f.value %>"<%= filter === f.value ? ' selected' : '' %>><%= f.label %></option><% }); %>
+        </select>
         <button class="btn solid" type="submit">Search</button>
         <a class="btn" href="/admin/staff">Reset</a>
       </div>
-      <%# Applies as soon as it changes; the Search button covers no-JavaScript. %>
-      <label for="staff-filter">Show</label>
-      <select id="staff-filter" name="role" onchange="this.form.submit()">
-        <option value="">Everyone</option>
-        <% access_filters.forEach((f) => { %><option value="<%= f.value %>"<%= filter === f.value ? ' selected' : '' %>><%= f.label %></option><% }); %>
-      </select>
     </form>
     <div class="tablebox">
       <table class="staff-table">
         <thead>
-          <tr><th scope="col">Person</th><th scope="col" class="staff-role-heading">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
+          <tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Access</th><th scope="col">Last sign-in</th></tr>
         </thead>
         <tbody>
           <% const rows = display.list(accounts); %>
@@ -71,7 +74,7 @@
                 <% if (!a.linked) { %><small class="staff-signin-hint">Hasn't signed in yet</small><% } %>
               </td>
               <td>
-                <span class="staff-cell-label staff-role-heading" aria-hidden="true">Role</span>
+                <span class="staff-cell-label" aria-hidden="true">Role</span>
                 <% if (isMe) { %>
                   <span style="text-transform:capitalize"><%= a.accessrole %></span>
                 <% } else { %>
@@ -90,12 +93,12 @@
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
                 <% if (a.pendingapproval) { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form" style="margin-top:8px;display:flex;gap:8px;align-items:center">
+                  <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form">
                     <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
                     <select id="approve-role-<%= a.staffid %>" name="role">
                       <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
                     </select>
-                    <button class="btn solid" type="submit" style="min-height:44px;padding:0 12px" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
+                    <button class="btn solid" type="submit" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
                   </form>
                 <% } else if (a.isactive) { %>
                   <span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Access on</span>
