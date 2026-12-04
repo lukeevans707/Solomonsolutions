@@ -10,7 +10,7 @@
 %>
 <section class="impact-map" id="where" aria-labelledby="map-heading">
   <h2 class="sec-title" id="map-heading">Project locations</h2>
-  <p>Locations are rounded to protect privacy. Markers show approximate areas, not exact addresses. Projects at the same location share a marker.</p>
+  <p>Locations are rounded to protect privacy. Markers show approximate areas, not exact addresses. Projects at the same location share a marker.<% if (typeof mapAsOf !== 'undefined' && mapAsOf) { %> Shows approved field visits up to <%= display.date(mapAsOf) %>.<% } %></p>
   <% if (mapUnavailable) { %>
     <div class="empty" role="status">Project locations are temporarily unavailable. Please check back soon.</div>
   <% } else { %>

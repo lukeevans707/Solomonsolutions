@@ -582,6 +582,16 @@ summary.btn::-webkit-details-marker { display: none; }
 .cookie-actions .btn { padding: 0 16px; border-color: var(--navy); color: var(--navy); }
 .cookie-settings { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--navy); font-weight: 700; }
 @media (min-width: 900px) { .cookie-inner { flex-wrap: nowrap; } }
+/* Phones: a shorter banner so it does not cover the page. The two choices share a row and the settings link sits beside them. */
+@media (max-width: 599px) {
+  .cookie-banner { max-height: 40vh; max-height: 40dvh; }
+  .cookie-inner { padding-top: 8px; gap: 4px 12px; }
+  .cookie-inner p { font-size: 14px; line-height: 1.35; }
+  .cookie-actions { width: 100%; gap: 6px; }
+  .cookie-actions form { flex: 1 1 0; }
+  .cookie-actions .btn { width: 100%; padding: 0 8px; white-space: nowrap; }
+  .cookie-settings { flex-basis: 100%; justify-content: center; }
+}
 .cookie-choice { max-width: none; margin-bottom: 24px; }
 .cookie-choice p { color: var(--mute); font-size: 15px; }
 .cookie-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 15px; }

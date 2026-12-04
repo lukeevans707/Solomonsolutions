@@ -255,7 +255,34 @@ We built the CRM, content management and email on our own code rather than buyin
 
 ---
 
-## 12. Where to find more
+## 12. Threat model
+
+Who might try to harm the system or the people in it, how, and what stops them. This is a short model for a small system, not a full security audit. **Unverified** marks things we did not test.
+
+**What we protect, most sensitive first:** (1) personal details of families SRCA serves, including children and photos; (2) donor and inquiry contact details; (3) staff accounts and admin powers; (4) the accuracy of public results; (5) uptime of the public site.
+
+**Who we worry about:** random internet bots and spammers; someone guessing or stealing a staff login; a staff member or field agent doing more than their role allows (by mistake or on purpose); a lost or stolen field phone; and a mistake that puts private data on the public site or into an AI service.
+
+| Threat | What reduces it | What is left |
+|---|---|---|
+| Spam or flooding of the inquiry form | ALTCHA proof-of-work check saved in the same database transaction as the message (`lib/captcha.js`); rate limits on the form, challenge, sign-in and sign-up (`express-rate-limit`); duplicate matching by email | A determined attacker with many addresses can still get through. Staff review every inquiry. |
+| Guessing or stealing staff passwords | Staff sign in with Google (SRCA's own sign-in and any 2-step rules apply); only emails in `StaffAccount` get in; password sign-in is rate limited, for testing and grading only | Google reporting of 2-step use is **not confirmed** for every admin; `STAFF_MFA` is off until the audit log shows it is. Remove the password accounts after grading. |
+| Stolen session | Session cookie is `httpOnly`, `secure` on HTTPS and `sameSite=lax`; HTTPS only, with HSTS; role changes sign the person out | A stolen unlocked laptop or phone is still a risk. Staff must sign out on shared computers. |
+| Staff doing more than their role allows | Roles (admin, editor, viewer, field) checked on the server for every area; viewers cannot post; admins cannot change their own access; the last admin cannot be removed | Roles were tested in code and locally; each still needs a check with a real account. |
+| Hiding what someone did | Append-only `AuditLog` table (the database refuses edits and deletes) records sign-ins, access changes, refused actions, field events, photo uploads, exports and story publishing | Only admins read it; nobody is assigned to review it regularly. |
+| Private data on the public site | Stories and photos publish only with recorded consent (who and when); a child needs a guardian's consent; withdrawing consent removes the item from the public site immediately; impact figures for fewer than 5 families are hidden; map locations are rounded | Staff must record consent honestly. The system cannot check that. |
+| Private data sent to the AI service | Server-side calls only; no beneficiary details or unconsented photos are sent; nothing the AI writes is sent without a person approving it; daily call limits; an AI outage never blocks a visitor (`docs/ai-features.md`) | Inquiry messages from donors do go to the AI service. The privacy page says so. |
+| Lost or stolen field phone | A local screen-lock PIN; field sessions can be turned off by an admin | The PIN is not encryption. Unsent events and photos on the phone can be read by someone with access to the browser profile. |
+| Database or server attack from outside | The database accepts connections only from the app servers, and the app servers only from the load balancer (security groups); database storage is encrypted; secrets live in Secrets Manager and are never in the repository; the app role is least privilege | **Turn on database deletion protection before real data goes in.** Single-AZ database (see section 8). |
+| Data loss | Daily RDS backups kept 7 days; restore tested on 2 Dec 2026 (`infra/RESTORE.md`) | Backups are in the same account and Region. |
+| Dangerous web content (script injection) | Templates escape output by default; forms are validated on the server; uploaded images are checked and re-served by us, not trusted by file name | **Unverified:** the app sets no site-wide Content-Security-Policy header (we only found one on the photo picker). Adding one is a sensible next step. |
+| Outside services | Maps load only when the visitor asks and the page says which providers see their IP address | The map libraries come from a public CDN. |
+
+**Decision needed (SRCA):** who reviews the audit log, who may approve new staff accounts, and who removes access when someone leaves.
+
+---
+
+## 13. Where to find more
 
 | Topic | File |
 |---|---|

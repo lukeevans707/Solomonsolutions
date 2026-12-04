@@ -100,7 +100,7 @@
       </div>
     </details>
   </div>
-  <p class="source">Figures based on fewer than <%= impact.minGroup %> families are not shown, to protect privacy.</p>
+  <p class="source">Figures based on fewer than <%= impact.minGroup %> families are not shown, to protect privacy.<% if (impact.lastUpdated) { %> Results use approved field visits up to <%= display.date(impact.lastUpdated) %>.<% } %></p>
 </section>
 
 <%# ---------- 2. Donations ---------- %>
@@ -202,7 +202,7 @@
     <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
     <noscript><p>JavaScript is required to select gifts. Please contact us using the link above.</p></noscript>
   </div>
-  <%- include('../partials/impact-map', { locations, mapUnavailable, assetVersion }) %>
+  <%- include('../partials/impact-map', { locations, mapUnavailable, mapAsOf, assetVersion }) %>
 
 
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>
