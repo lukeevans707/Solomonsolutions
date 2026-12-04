@@ -4,7 +4,7 @@ const ejs = require('ejs');
 const path = require('node:path');
 
 const render = (locations, mapUnavailable = false) => ejs.renderFile(
-  path.join(__dirname, 'impact-map.ejs'),
+  path.join(__dirname, '../partials/impact-map.ejs'),
   {
     title: 'Where we work', assetVersion: 'test', active: 'impact',
     siteTextEditing: false, siteText: () => '', siteTextLink: (link) => link,
