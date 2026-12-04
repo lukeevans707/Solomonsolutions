@@ -1,5 +1,3 @@
-<%# Legal status: the last line of every page, inside <main> so the website editor can change it. %>
-<p class="legal-status wrap" data-site-text="footer.legal"><%= siteText('footer.legal') %></p>
 </main>
 <footer class="pfoot wrap">
   <div>
@@ -12,6 +10,8 @@
     <%# Staff sign-in lives here (not in the top bar) so the public nav stays focused on visitors. %>
     <p class="footer-staff"><a href="/staff/login"><svg width="18" height="18" aria-hidden="true"><use href="#i-lock"/></svg>Staff login</a></p>
   </div>
+  <%# Legal status: last line of the footer. Like the tagline, it is outside #main, so the website editor does not edit it inline. %>
+  <p class="legal-status" data-site-text="footer.legal"><%= siteText('footer.legal') %></p>
 </footer>
 <%- include('cookie-banner') %>
 <% if (typeof siteTextHistory !== 'undefined' && siteTextHistory) { %>

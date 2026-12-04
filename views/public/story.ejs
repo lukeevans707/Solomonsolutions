@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/public-header') %>
-<link rel="stylesheet" href="/static/css/stories.css">
+<link rel="stylesheet" href="/static/css/stories.css?v=<%= assetVersion %>">
 <%# data-pillar picks the colour (same as the story's card on /stories). With a photo the photo leads;
     without one the heading sits on a light tint of the pillar colour instead. %>
 <article class="story-page" data-pillar="<%= String(story.pillar || '').toLowerCase().replace(/[^a-z]+/g, '-') %>">

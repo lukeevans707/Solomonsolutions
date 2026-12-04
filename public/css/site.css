@@ -879,7 +879,8 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .partners-box { margin-top: 14px; background: var(--mist); border-radius: 14px; padding: 14px; }
 .partners-box .row-card { border-color: transparent; }
 .partners-box .row-card:hover { background: #fff; border-color: #c5d3ea; }
-.legal-status { margin-top: 40px; padding-top: 16px; padding-bottom: 16px; border-top: 1px solid var(--line); color: var(--mute); font-size: 14px; }
+/* Legal status line: last row of the public footer, across both columns. */
+.pfoot .legal-status { grid-column: 1 / -1; margin: 4px 0 0; padding-top: 14px; border-top: 1px solid #d3dae8; color: var(--mute); font-size: 14px; }
 .crm-delete { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
 .person-delete-dialog { width: min(520px, calc(100vw - 32px)); }
 .person-delete-dialog p { margin: 0 0 12px; }
