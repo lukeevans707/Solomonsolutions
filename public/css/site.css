@@ -393,15 +393,16 @@ fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 /* Grouped sections (Site Dev, Admin): a left sidebar of links, with the page in
    the space between the top bar and the sidebar. lib/admin-nav.js lists the links. */
 .aside-layout { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 66px); }
-.aside { display: flex; gap: 4px; overflow-x: auto; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+/* On phones the links wrap onto as many rows as they need, so none are hidden off to the side. */
+.aside { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
 .aside-title { display: none; }
-.aside a { flex: none; padding: 10px 14px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
+.aside a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 15px; }
 .aside a:hover { background: var(--mist); }
 .aside a.on { background: var(--mist); color: var(--navy); box-shadow: inset 3px 0 0 var(--navy); }
 .aside-main { min-width: 0; padding-left: 20px; padding-right: 20px; }
 @media (min-width: 900px) {
   .aside-layout { grid-template-columns: 220px minmax(0, 1fr); }
-  .aside { flex-direction: column; overflow: visible; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--line); }
+  .aside { flex-direction: column; flex-wrap: nowrap; padding: 24px 12px; border-bottom: 0; border-right: 1px solid var(--line); }
   .aside-title { display: block; margin: 0 14px 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
   .aside-main { padding-left: 40px; padding-right: 40px; }
 }
@@ -486,6 +487,8 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-access-cell .staff-access-actions { grid-column: 2; grid-row: 1; align-self: center; margin-top: 0; }
 .staff-access-cell .staff-approve-form ~ .staff-access-actions { grid-column: 3; }
 .staff-access-cell .staff-approve-form { grid-column: 2; margin-top: 0; }
+summary.btn { list-style: none; }
+summary.btn::-webkit-details-marker { display: none; }
 .staff-access-actions .staff-remove { border-color: var(--line); color: var(--ink); background: #fff; }
 .staff-approve-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .staff-approve-form .btn { min-height: 44px; padding: 0 14px; }
