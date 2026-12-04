@@ -1,6 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
-<%# Admin home: what needs attention, a few numbers, the latest inquiries, and shortcuts for this person's role. %>
+<%# Admin home: the two key results from the product goal, what needs attention, and the latest inquiries. The top tabs are the way to every other page. %>
 <% const first = String((currentUser && currentUser.name) || '').trim().split(/\s+/)[0];
    const inq = data.inquiries;
    const dash = '—'; %>
@@ -10,29 +10,38 @@
 </div>
 <%- include('_flash') %>
 
-<%- include('_stats', { stats: [
-  { value: inq ? display.number(inq.new, '0') : dash, label: 'New inquiries' },
-  { value: inq ? display.number(inq.overdue, '0') : dash, label: 'Overdue replies' },
-  { value: data.toConvert == null ? dash : display.number(data.toConvert, '0'), label: 'Signed, ready to become donors' },
-  { value: data.reportAverage == null ? dash : display.number(data.reportAverage), label: 'Field reports per day (7-day average)' },
-] }) %>
+<section aria-labelledby="okr-h" class="okr">
+  <h2 id="okr-h" class="section-title">Our goal</h2>
+  <p class="okr-objective">Dynamically present field data to encourage donations.</p>
+  <div class="okr-cards">
+    <div class="okr-card">
+      <b><%= inq ? display.number(inq.donors, '0') : dash %></b>
+      <span class="okr-name">Donor inquiries</span>
+      <span class="okr-sub"><%= inq ? display.number(inq.donorsWeek, '0') + ' in the last 7 days' : 'Not available right now' %></span>
+    </div>
+    <div class="okr-card">
+      <b><%= data.reportAverage == null ? dash : display.number(data.reportAverage) %></b>
+      <span class="okr-name">Field reports per day</span>
+      <span class="okr-sub">7-day average</span>
+    </div>
+  </div>
+</section>
 
-<div class="admin-grid">
-  <div>
+<div class="admin-stack">
     <section aria-labelledby="attn-h">
       <h2 id="attn-h" class="section-title">Needs attention</h2>
       <% if (!attention.length) { %>
         <div class="empty"><strong>You're all caught up</strong>Nothing is waiting for you right now.</div>
       <% } else { %>
-        <ul class="plain-list">
+        <ul class="attn-list">
           <% attention.forEach(a => { %>
-            <li style="margin-bottom:10px"><a class="btn" href="<%= a.href %>" style="min-height:44px"><b><%= display.number(a.count) %></b>&nbsp;<%= a.text %></a></li>
+            <li><a class="attn-row" href="<%= a.href %>"><b><%= display.number(a.count) %></b><span><%= a.text %></span><span class="row-go" aria-hidden="true">›</span></a></li>
           <% }) %>
         </ul>
       <% } %>
     </section>
 
-    <section aria-labelledby="latest-h" style="margin-top:24px">
+    <section aria-labelledby="latest-h">
       <h2 id="latest-h" class="section-title">Latest inquiries</h2>
       <% const latest = inq ? display.list(inq.latest) : []; %>
       <% if (!latest.length) { %>
@@ -54,34 +63,6 @@
         <p style="margin-top:10px"><a class="btn" href="/admin/inquiries?view=all">See all inquiries</a></p>
       <% } %>
     </section>
-  </div>
-
-  <aside>
-    <div class="aside-box">
-      <h2 class="section-title">Go to</h2>
-      <% const role = currentUser && currentUser.role;
-         const links = [
-           ['/admin/contacts', 'Beneficiaries', 'People SRCA serves and their field reports'],
-           ['/admin/donors', 'Donors', 'Donor records and giving history'],
-           ['/admin/inquiries', 'Inquiries', 'Inquiries board, from first message to signed donor'],
-         ];
-         if (role === 'admin' || role === 'editor') links.push(
-           ['/admin/partners', 'Partners', 'Partner organizations shown on the home page'],
-           ['/admin/field-approval', 'Field approval', 'Approve or reject new field reports'],
-           ['/admin/business-reports', 'Business reports', 'Approve or reject labor days from the businesses']
-         );
-         if (role === 'admin') links.push(
-           ['/admin/site', 'Site Editor', 'Website, stories, version history, photos and businesses'],
-           ['/admin/staff', 'Staff access', 'Add people and approve sign-ups'],
-           ['/admin/audit', 'Audit log', 'Who did what and when']
-         ); %>
-      <ul class="row-list">
-        <% links.forEach(([href, label, hint]) => { %>
-          <li><a class="row-card" href="<%= href %>"><span><b><%= label %></b><small><%= hint %></small></span><span class="row-go" aria-hidden="true">›</span></a></li>
-        <% }) %>
-      </ul>
-    </div>
-  </aside>
 </div>
 
 <%- include('../partials/admin-footer') %>
