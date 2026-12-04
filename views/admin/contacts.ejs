@@ -54,7 +54,7 @@
       <% if (contacts.length === 0) { %>
         <tr><td class="empty-row" colspan="5"><% if (filters.q || filters.seen || filters.village) { %><strong>No matching beneficiaries</strong>Try removing a filter or searching for a different name.<% } else { %><strong>No beneficiaries yet</strong>Beneficiaries added here or by field agents will appear here.<% } %></td></tr>
       <% } %>
-      <% contacts.forEach(c => { const href = '/admin/contacts/' + c.id + (canManageContacts ? '/edit' : ''); %>
+      <% contacts.forEach(c => { const href = '/admin/contacts/' + c.id; %>
         <tr class="row-link" data-href="<%= href %>">
           <td class="crm-main"><a href="<%= href %>"><b><%= display.text(c.name, 'Name not set') %></b></a><% if (c.birthdate) { %><small>Born <%= display.date(c.birthdate) %></small><% } %></td>
           <td><span class="crm-label" aria-hidden="true">Village</span><%= display.text(c.address, '—') %></td>

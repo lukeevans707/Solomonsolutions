@@ -31,6 +31,7 @@ function memoryDb() {
           } };
         } };
       },
+      whereNull() { return query; },
       groupBy() { grouped = true; return query; },
       select() { selected = true; return query; },
       count() { counted = true; return query; },

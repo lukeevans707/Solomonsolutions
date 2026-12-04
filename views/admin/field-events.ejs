@@ -13,16 +13,18 @@
           <td><%= display.text(event.fieldentrytype, 'Field event') %></td>
           <td><%= event.fieldentrydate ? display.date(event.fieldentrydate) : 'Not recorded' %></td>
           <td><%= display.text(event.fieldentrylocation, 'Not recorded') %></td>
+          <td><% if (event.conflicted) { %><span class="chip rev">Two versions to review</span><% } else if (event.duplicate_review) { %><span class="chip rev">Possible duplicate</span><% } else if (event.fieldentryreviewstatus === 'approved') { %><span class="chip ok">Approved</span><% } else if (event.fieldentryreviewstatus === 'rejected') { %><span class="chip">Rejected</span><% } else { %><span class="chip info">Waiting for review</span><% } %></td>
           <td class="form-actions">
             <% if (!event.conflicted && ['approved', 'pending', 'rejected'].includes(event.fieldentryreviewstatus)) { %><a class="btn" href="/admin/field-events/<%= event.event_id %>/edit">Edit</a><% } %>
             <% if (event.conflicted || event.duplicate_review) { %>
               <span class="hint">Deletion is unavailable until field review is complete.</span>
             <% } else { %>
-              <details><summary class="btn">Delete</summary>
+              <%# Two presses: Delete shows Confirm delete (and turns into Cancel). %>
+              <details class="confirm-delete"><summary class="btn"><span class="when-closed">Delete</span><span class="when-open">Cancel</span></summary>
                 <form method="post" action="/admin/field-events/<%= event.event_id %>/delete">
                   <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
-                  <label><input type="checkbox" name="confirm" value="yes" required> Delete this event and remove it from current reports.</label>
-                  <button class="btn solid" type="submit">Confirm delete</button>
+                  <input type="hidden" name="confirm" value="yes">
+                  <button class="btn danger" type="submit" aria-label="Confirm delete: removes this event from current reports">Confirm delete</button>
                 </form>
               </details>
             <% } %>

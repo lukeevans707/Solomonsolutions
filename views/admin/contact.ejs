@@ -10,6 +10,7 @@
   <div class="ahead">
     <div><h1><%= display.text(record.name, 'Name not set') %></h1></div>
     <div class="acts">
+      <a class="btn" href="/admin/contacts">Back</a>
       <% if (locals.canDeletePeople) { %><button class="btn danger" type="button" data-open="person-delete">Delete</button><% } %>
       <% if (canManageContacts) { %><a class="btn solid" href="/admin/contacts/<%= record.id %>/edit">Edit</a><% } %>
     </div>

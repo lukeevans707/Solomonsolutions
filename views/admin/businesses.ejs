@@ -7,7 +7,7 @@
   const shown = rows.filter((b) => b.active);
   const hidden = rows.filter((b) => !b.active);
   const item = (b) => { %>
-  <li class="biz-row" id="b<%= b.id %>" data-id="<%= b.id %>">
+  <li class="sort-row" id="b<%= b.id %>" data-id="<%= b.id %>" data-name="<%= b.name %>">
     <button class="drag-handle" type="button" aria-label="Move <%= b.name %>" title="Drag to reorder"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <a class="biz-admin-item row-card" href="/admin/businesses/<%= b.id %>">
       <% if (b.photoId) { %><img src="/admin/photos/<%= b.photoId %>/preview" alt="" loading="lazy"><% } else if (b.imageKey) { %><img src="/admin/businesses/<%= b.id %>/image" alt="" loading="lazy"><% } else { %><span class="biz-admin-noimg" aria-hidden="true"></span><% } %>
@@ -20,26 +20,26 @@
     </a>
   </li>
 <% }; %>
-<form id="biz-order" method="post" action="/admin/businesses/order" data-token="<%= csrfToken %>">
+<form id="biz-order" method="post" action="/admin/businesses/order" data-sort-order data-token="<%= csrfToken %>">
   <input type="hidden" name="csrfToken" value="<%= csrfToken %>">
-  <section class="biz-group" aria-labelledby="biz-shown-h">
+  <section class="sort-group" aria-labelledby="biz-shown-h">
     <h2 class="section-title" id="biz-shown-h">Shown on the website</h2>
     <p class="hint">In the order they appear on the home page and in the field app.</p>
-    <ul class="biz-admin biz-sortable" data-list="shown" aria-labelledby="biz-shown-h">
+    <ul class="biz-admin sort-list" data-list="shown" aria-labelledby="biz-shown-h">
       <% shown.forEach(item) %>
     </ul>
-    <p class="biz-empty" <%= shown.length ? 'hidden' : '' %>>Drag a business here to show it.</p>
+    <p class="sort-empty" <%= shown.length ? 'hidden' : '' %>>Drag a business here to show it.</p>
   </section>
-  <section class="biz-group" aria-labelledby="biz-hidden-h">
+  <section class="sort-group" aria-labelledby="biz-hidden-h">
     <h2 class="section-title" id="biz-hidden-h">Not shown</h2>
-    <ul class="biz-admin biz-sortable" data-list="hidden" aria-labelledby="biz-hidden-h">
+    <ul class="biz-admin sort-list" data-list="hidden" aria-labelledby="biz-hidden-h">
       <% hidden.forEach(item) %>
     </ul>
-    <p class="biz-empty" <%= hidden.length ? 'hidden' : '' %>>Drag a business here to hide it.</p>
+    <p class="sort-empty" <%= hidden.length ? 'hidden' : '' %>>Drag a business here to hide it.</p>
   </section>
   <p class="hint">Drag the <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> handle to reorder, or move a business between the two lists. With a keyboard, focus the handle and use the up and down arrow keys. Changes save on their own.</p>
-  <p class="biz-order-status" role="status" aria-live="polite"></p>
+  <p class="sort-status" role="status" aria-live="polite"></p>
   <noscript><p class="hint">Turn on JavaScript to reorder businesses. You can still show or hide one from its edit page.</p></noscript>
 </form>
-<script src="/static/js/business-order.js?v=<%= assetVersion %>" defer></script>
+<script src="/static/js/sort-order.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/admin-footer') %>

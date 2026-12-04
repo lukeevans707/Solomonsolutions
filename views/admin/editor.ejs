@@ -20,25 +20,46 @@
     </ul>
   </section>
 <% } %>
-<div class="admin-grid">
-  <div class="tablebox" style="padding:4px 18px">
-    <% const rows = display.list(posts); %>
-    <% if (rows.length === 0) { %>
-      <div style="padding:36px 0;text-align:center;color:var(--mute)"><strong style="display:block;color:var(--ink);font-size:17px">No stories yet</strong>Write the first success story with “New story”.</div>
-    <% } else { %>
-      <ul class="postlist">
-        <% rows.forEach(p => { %>
-          <li>
-            <span><b><%= display.text(p.title, 'Untitled story') %></b><br><small style="color:var(--mute)"><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
-            <span style="display:flex;gap:10px;align-items:center">
-              <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg><%= p.status === 'draft' ? 'Draft' : 'Withdrawn' %></span><% } %>
-              <% if (canManageStories) { %><a class="btn" href="/admin/editor/<%= p.id %>/edit">Edit</a><% } %>
-            </span>
-          </li>
-        <% }) %>
-      </ul>
-    <% } %>
-  </div>
-</div>
+<% const rows = display.list(posts);
+   const shown = rows.filter((p) => p.status === 'published');
+   const hidden = rows.filter((p) => p.status !== 'published');
+   const item = (p) => { const locked = p.status === 'withdrawn' || !canManageStories; %>
+  <li class="sort-row" data-id="<%= p.id %>" data-name="<%= display.text(p.title, 'Untitled story') %>">
+    <button class="drag-handle" type="button" aria-label="Move <%= display.text(p.title, 'Untitled story') %>" title="<%= p.status === 'withdrawn' ? 'Consent withdrawn: this story stays hidden' : 'Drag to reorder' %>" <%= locked ? 'disabled' : '' %>><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <<%= canManageStories ? 'a' : 'div' %> class="story-sort-item<%= canManageStories ? ' row-card' : '' %>" <%- canManageStories ? `href="/admin/editor/${p.id}/edit"` : '' %>>
+      <span><h2><%= display.text(p.title, 'Untitled story') %></h2><small><%= display.text(p.pillar, 'No pillar') %> · <%= display.date(p.updatedAt, 'Not saved') %></small></span>
+      <% if (p.status === 'published') { %><span class="chip ok"><svg width="14" height="14" aria-hidden="true"><use href="#ok"/></svg>Published</span><% } else { %><span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg><%= p.status === 'draft' ? 'Draft' : 'Consent withdrawn' %></span><% } %>
+      <% if (canManageStories) { %><span class="row-go" aria-hidden="true">›</span><% } %>
+    </<%= canManageStories ? 'a' : 'div' %>>
+  </li>
+<% }; %>
+<% if (!unavailable && rows.length === 0) { %>
+  <div class="empty"><strong>No stories yet</strong>Write the first success story with “New story”.</div>
+<% } else if (!unavailable) { %>
+<form id="story-order" method="post" action="/admin/editor/order" data-sort-order data-reload-on-move data-token="<%= locals.orderToken || '' %>">
+  <section class="sort-group" aria-labelledby="story-shown-h">
+    <h2 class="section-title" id="story-shown-h">Shown on the website</h2>
+    <p class="hint">In the order they appear on the Stories page.</p>
+    <ul class="sort-list" data-list="shown" aria-labelledby="story-shown-h">
+      <% shown.forEach(item) %>
+    </ul>
+    <p class="sort-empty" <%= shown.length ? 'hidden' : '' %>>Drag a story here to publish it.</p>
+  </section>
+  <section class="sort-group" aria-labelledby="story-hidden-h">
+    <h2 class="section-title" id="story-hidden-h">Not shown</h2>
+    <p class="hint">Drafts and unpublished stories. A draft can be shown once its consent details are complete.</p>
+    <ul class="sort-list" data-list="hidden" aria-labelledby="story-hidden-h">
+      <% hidden.forEach(item) %>
+    </ul>
+    <p class="sort-empty" <%= hidden.length ? 'hidden' : '' %>>Drag a story here to take it off the website.</p>
+  </section>
+  <% if (canManageStories) { %>
+    <p class="hint">Drag the <svg width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> handle to reorder, or move a story between the two lists to publish or unpublish it. With a keyboard, focus the handle and use the up and down arrow keys. Changes save on their own.</p>
+    <p class="sort-status" role="status" aria-live="polite"></p>
+    <noscript><p class="hint">Turn on JavaScript to reorder stories. You can still publish or unpublish one from its edit page.</p></noscript>
+  <% } %>
+</form>
+<% if (canManageStories) { %><script src="/static/js/sort-order.js?v=<%= assetVersion %>" defer></script><% } %>
+<% } %>
 
 <%- include('../partials/admin-footer') %>

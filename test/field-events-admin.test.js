@@ -119,8 +119,11 @@ test('field event delete action requires an explicit confirmation control', asyn
       fieldentryreviewstatus: 'approved', conflicted: false,
     }], unavailable: false, csrfToken: 'token', message: null, currentUser: { role: 'admin', name: 'Admin' }, display, assetVersion: 'test',
   });
-  assert.match(html, /name="confirm" value="yes" required/);
-  assert.match(html, /class="btn solid" type="submit">Confirm delete<\/button>/);
+  // Two presses: Delete reveals Confirm delete; no checkbox.
+  assert.match(html, /<summary class="btn"><span class="when-closed">Delete<\/span>/);
+  assert.match(html, /type="hidden" name="confirm" value="yes"/);
+  assert.match(html, /class="btn danger" type="submit"[^>]*>Confirm delete<\/button>/);
+  assert.doesNotMatch(html, /type="checkbox" name="confirm"/);
   assert.match(html, new RegExp(`/admin/field-events/${id}/edit`));
   const reviewHtml = await ejs.renderFile(path.join(__dirname, '../views/admin/field-events.ejs'), {
     title: 'Field events', active: 'field-events', events: [{

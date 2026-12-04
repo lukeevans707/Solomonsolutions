@@ -62,7 +62,7 @@ admin.get('/', async (req, res, next) => {
 admin.get('/new', (req, res) => renderForm(res, 200, blank(), []));
 
 // Order and visibility from the two lists on the Businesses page
-// (public/js/business-order.js). shown / hidden: comma-separated ids, top first.
+// (public/js/sort-order.js). shown / hidden: comma-separated ids, top first.
 const idList = (value) => (typeof value === 'string' && value ? value.split(',') : []);
 admin.post('/order', async (req, res, next) => {
   try {
