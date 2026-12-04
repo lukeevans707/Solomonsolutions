@@ -28,11 +28,11 @@ router.use((req, res, next) => {
 // ---------- Inquiry form ----------
 // The type of visitor, as the brief lists them. The first four are saved in the
 // existing interest column (donate = donor or funder, partner = business).
+// Volunteers pick Other; older inquiries may still carry 'volunteer'.
 const INTEREST_OPTIONS = [
   { value: 'donate', label: 'Donor or funder' },
   { value: 'university', label: 'University' },
   { value: 'partner', label: 'Business' },
-  { value: 'volunteer', label: 'Volunteer or mentor' },
   { value: 'other', label: 'Other' },
 ];
 function formLocals(values, errors) {
