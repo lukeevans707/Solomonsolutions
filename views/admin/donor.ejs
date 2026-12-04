@@ -8,6 +8,7 @@
   <div class="ahead">
     <div><h1><%= display.text(record.name || record.organization, 'Name not set') %></h1></div>
     <div class="acts">
+      <a class="btn" href="/admin/donors">Back</a>
       <% if (record.email) { %><a class="btn" href="mailto:<%= record.email %>">Email<span class="sr-only"> <%= record.name || record.organization %></span></a><% } %>
       <% if (locals.canDeletePeople) { %><button class="btn danger" type="button" data-open="person-delete">Delete</button><% } %>
       <% if (canManageDonors) { %><a class="btn solid" href="/admin/donors/<%= record.id %>/edit">Edit</a><% } %>
@@ -45,7 +46,6 @@
 
       <section aria-labelledby="gifts-h">
         <h2 id="gifts-h" class="section-title">Giving history</h2>
-        <% if (locals.canApproveDonors) { %><p><a class="btn" href="/admin/donor-corrections">Review gift corrections</a></p><% } %>
         <% const gifts = display.list(record.donations); %>
         <% if (!gifts.length) { %>
           <div class="empty"><strong>No gifts recorded yet</strong><%= canManageDonors ? 'Record the first one above.' : 'Gifts recorded by staff will appear here.' %></div>

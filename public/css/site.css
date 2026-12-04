@@ -821,17 +821,27 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .card-link .card-link-target::after { content: ''; position: absolute; inset: 0; }
 
 .biz-admin-item.row-card { display: grid; padding: 14px; }
-.biz-group { margin-bottom: 26px; }
-.biz-group .hint { margin: 2px 0 10px; }
-.biz-sortable { border-radius: 12px; }
-.biz-sortable.drop-target { outline: 2px dashed var(--blue); outline-offset: 4px; }
-.biz-row { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; }
-.biz-row.dragging { opacity: .5; }
+/* Drag-to-order lists (public/js/sort-order.js): Site Editor > Businesses and Stories.
+   Each list sits in a bordered, lightly tinted box so the white rows stand out. */
+.sort-group { margin-bottom: 22px; padding: 16px 18px 18px; background: #f3f5f9; border: 1px solid var(--line); border-radius: 14px; transition: border-color .15s, background .15s; }
+.sort-group .section-title { margin-top: 0; }
+.sort-group .hint { margin: 2px 0 10px; }
+.sort-group.drop-target { border-color: var(--blue); background: #eaf1fb; }
+.sort-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sort-row { display: grid; grid-template-columns: 40px 1fr; gap: 8px; align-items: center; }
+.sort-row.dragging { opacity: .5; }
 .drag-handle { width: 40px; height: 56px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--mute); cursor: grab; touch-action: none; }
 .drag-handle:hover { color: var(--ink); background: var(--mist); }
 .drag-handle:active { cursor: grabbing; }
-.biz-empty { color: var(--mute); border: 1px dashed var(--line); border-radius: 10px; padding: 16px; text-align: center; margin: 0; }
-.biz-order-status { min-height: 1.4em; color: var(--mute); }
+.drag-handle:disabled { cursor: not-allowed; opacity: .45; background: transparent; }
+.sort-empty { color: var(--mute); border: 1px dashed #c3ccda; border-radius: 10px; padding: 16px; text-align: center; margin: 0; background: #fff; }
+.sort-status { min-height: 1.4em; color: var(--mute); }
+.sort-status.is-error { color: #b42318; font-weight: 600; }
+/* Stories rows */
+.story-sort-item { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.story-sort-item h2 { font-size: 18px; margin: 0; }
+.story-sort-item small { color: var(--mute); }
+@media (max-width: 640px) { .story-sort-item { grid-template-columns: 1fr auto; } .story-sort-item .chip { grid-column: 1 / -1; justify-self: start; } }
 /* "Select photo" fields (views/admin/_photo-select.ejs) and the picker popup. */
 .photo-select-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .photo-select-preview { width: 160px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--mist); }
@@ -906,3 +916,11 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .involved-aside .hint { margin-top: 16px; color: var(--mute); font-size: 14px; }
 .involved-layout[hidden] { display: none; }
 .involved-other { margin-top: 16px; }
+
+/* Two-press delete (Field events): Delete opens Confirm delete beside it. */
+.confirm-delete { display: inline-flex; align-items: center; gap: 8px; }
+.confirm-delete > summary { list-style: none; cursor: pointer; }
+.confirm-delete > summary::-webkit-details-marker { display: none; }
+.confirm-delete .when-open, .confirm-delete[open] .when-closed { display: none; }
+.confirm-delete[open] .when-open { display: inline; }
+.confirm-delete form { display: inline-flex; margin: 0; }

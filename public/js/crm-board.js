@@ -145,10 +145,12 @@
     convert.addEventListener('click', async () => {
       if (!confirm('Create a donor record from this inquiry?')) return;
       try {
-        await post(`/admin/inquiries/${current.id}/convert`, {});
-        const card = board.querySelector(`.board-card[data-id="${current.id}"] .board-open`);
-        if (card && !card.querySelector('.chip')) { const chip = document.createElement('span'); chip.className = 'chip ok'; chip.textContent = 'Donor'; card.append(chip); }
-        await open(current.id);
+        const result = await post(`/admin/inquiries/${current.id}/convert`, {});
+        // A converted inquiry leaves the board: it lives on as the donor record.
+        const card = board.querySelector(`.board-card[data-id="${current.id}"]`);
+        if (card) { card.remove(); updateCounts(); }
+        dialog.close();
+        if (result && result.donorId) window.location.assign(`/admin/donors/${result.donorId}`);
       } catch (err) { showError(err.message); }
     });
   }

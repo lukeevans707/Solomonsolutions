@@ -20,6 +20,8 @@ test('needs-attention rows are ordered by urgency and skip anything with nothing
   ]);
   assert.match(rows[0].text, /inquiries have waited/);
   assert.match(adminHome.attention({ inquiries: { new: 1, overdue: 1 } })[0].text, /^inquiry has waited/);
+  // The donor page no longer links to gift corrections, so the home page does.
+  assert.deepEqual(adminHome.attention({ corrections: 2 }), [{ count: 2, text: 'gift corrections to review', href: '/admin/donor-corrections' }]);
   // A failed lookup (null) just hides that row.
   assert.deepEqual(adminHome.attention({ inquiries: null, toConvert: null, conflicts: null, signups: null }), []);
 });

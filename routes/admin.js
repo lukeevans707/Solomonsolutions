@@ -432,6 +432,7 @@ router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (
     if (!dbp) return res.status(503).json({ error: 'The database is unavailable.' });
     const r = await inquiries.convertToDonor(await dbp, req, Number(req.params.id));
     if (!r.ok) return res.status(r.reason === 'missing' ? 404 : 409).json({ error: r.reason === 'missing' ? 'This inquiry no longer exists.' : 'Move the inquiry to Contract signed first.' });
+    flash(req, 'Donor created from the inquiry. It no longer appears in Inquiries.');
     return res.json({ ok: true, donorId: r.donorId });
   } catch (err) { next(err); }
 });
@@ -493,7 +494,44 @@ router.get('/editor', requirePermission('stories:read'), async (req, res, next) 
     const posts = db ? await stories.list(db) : [];
     const aiDrafts = db ? await storyAssist.listDrafts(db) : [];
     const aiStatus = await ai.availability();
-    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, aiDrafts, unavailable: !db, aiStatus });
+    if (!req.session.storyOrderToken) req.session.storyOrderToken = crypto.randomBytes(32).toString('hex');
+    res.render('admin/editor', { title: 'Stories', active: 'editor', posts, aiDrafts, unavailable: !db, aiStatus, orderToken: req.session.storyOrderToken });
+  } catch (err) { next(err); }
+});
+
+// Drag to reorder (public/js/sort-order.js): shown and hidden are story ids,
+// top to bottom. Moving a story between the lists publishes or unpublishes it
+// (lib/stories.js saveOrder has the same consent rules as the editor).
+const STORY_ORDER_REFUSED = {
+  stale: 'The list changed. Reload the page.',
+  withdrawn: (t) => `"${t}" had its consent withdrawn, so it can't be shown.`,
+  incomplete: (t) => `"${t}" isn't ready to show yet. Open it, finish the consent details and publish it from the editor.`,
+  photo: (t) => `"${t}" has a photo that can't be used. Open it and choose another photo or remove it.`,
+};
+router.post('/editor/order', requirePermission('stories:write'), async (req, res, next) => {
+  try {
+    const form = req.body || {};
+    const expected = req.session.storyOrderToken;
+    if (typeof expected !== 'string' || typeof form.csrfToken !== 'string' || !/^[0-9a-f]{64}$/.test(form.csrfToken)
+      || !crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(form.csrfToken, 'hex'))) return res.status(403).json({ error: 'Reload the page and try again.' });
+    const idList = (v) => (typeof v === 'string' && v ? v.split(',') : []);
+    const shown = idList(form.shown); const hidden = idList(form.hidden);
+    if (![...shown, ...hidden].every((id) => /^[1-9][0-9]{0,8}$/.test(id))) return res.status(400).json({ error: 'Invalid order.' });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: 'Database unavailable.' });
+    const result = await db.transaction(async (trx) => {
+      const r = await stories.saveOrder(trx, shown.map(Number), hidden.map(Number));
+      if (!r.ok) return r;
+      for (const id of r.published) await audit.record(trx, req, { action: 'story.publish', targetType: 'story', targetId: String(id), message: 'Shown from the Stories list' });
+      for (const id of r.unpublished) await audit.record(trx, req, { action: 'story.unpublish', targetType: 'story', targetId: String(id), message: 'Hidden from the Stories list' });
+      await audit.record(trx, req, { action: 'story.reordered', targetType: 'story', message: `Shown: ${shown.join(',') || 'none'}; hidden: ${hidden.join(',') || 'none'}` });
+      return r;
+    });
+    if (!result.ok) {
+      const msg = STORY_ORDER_REFUSED[result.reason];
+      return res.status(409).json({ error: typeof msg === 'function' ? msg(result.title || 'This story') : msg });
+    }
+    return res.json({ ok: true });
   } catch (err) { next(err); }
 });
 

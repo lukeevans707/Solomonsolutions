@@ -20,6 +20,7 @@ test('migration preserves old public stories and lifecycle hides drafts while re
     await db('storydraft').insert({ draftstatus: 'published', draftstoryid: old.storyid });
     await db.raw(readFileSync(join(__dirname, '../db/migrations/019_story_lifecycle.sql'), 'utf8'));
     await db.raw(readFileSync(join(__dirname, '../db/migrations/023_manual_story_drafts.sql'), 'utf8'));
+    await db.raw(readFileSync(join(__dirname, '../db/migrations/037_story_order.sql'), 'utf8'));
     const blank = stories.values({});
     const draftId = await stories.save(db, blank, true);
     assert.equal(await stories.find(db, draftId, true), null);
@@ -55,6 +56,52 @@ test('migration preserves old public stories and lifecycle hides drafts while re
     assert.equal(aiDraft.draftstatus, 'published');
     assert.equal(aiDraft.draftstoryid, null);
     assert.equal(await stories.find(db, old.storyid), null);
+  } finally {
+    await db.destroy();
+    await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
+    await admin.destroy();
+  }
+});
+
+test('story order: drag to reorder, publish or unpublish, with the editor consent rules', { skip: !url }, async () => {
+  const { migrate } = require('./helpers/migrated-schema');
+  const schema = `story_order_${randomBytes(8).toString('hex')}`;
+  const admin = knex({ client: 'pg', connection: url });
+  const db = knex({ client: 'pg', connection: url, searchPath: [schema], pool: { min: 0, max: 2 } });
+  try {
+    await admin.schema.createSchema(schema);
+    await migrate(db);
+    const ready = { pillar: 'Education', summary: 'S', body: 'B', consentname: 'Person', consentdate: '2020-01-02', includeschild: false, consentconfirmed: true };
+    const add = async (row) => (await db('stories').insert({ summary: '', body: '', consentname: '', consentdate: '2020-01-02', includeschild: false, pillar: 'Education', ...row }).returning('storyid'))[0].storyid;
+    const a = await add({ ...ready, title: 'A', published: true });
+    const b = await add({ ...ready, title: 'B', published: true });
+    const unfinished = await add({ title: 'Unfinished', published: false, consentname: '', consentconfirmed: false });
+    const finished = await add({ ...ready, title: 'Finished', published: false });
+    const withdrawn = await add({ ...ready, title: 'Withdrawn', published: false, consentwithdrawnat: new Date() });
+    const titles = async (publicOnly) => (await stories.list(db, publicOnly)).map((s) => s.title);
+
+    // Reorder and show a finished draft.
+    let r = await stories.saveOrder(db, [finished, b, a], [unfinished, withdrawn]);
+    assert.equal(r.ok, true);
+    assert.deepEqual(r.published, [finished]);
+    assert.deepEqual(await titles(true), ['Finished', 'B', 'A']);
+
+    // Hiding unpublishes; it stays a draft that can be shown again.
+    r = await stories.saveOrder(db, [b, a], [finished, unfinished, withdrawn]);
+    assert.deepEqual(r.unpublished, [finished]);
+    assert.deepEqual(await titles(true), ['B', 'A']);
+    assert.equal((await stories.find(db, finished)).status, 'draft');
+
+    // Refused: unfinished consent, withdrawn consent, a stale list. Nothing changes.
+    assert.deepEqual(await stories.saveOrder(db, [unfinished, b, a], [finished, withdrawn]), { ok: false, reason: 'incomplete', title: 'Unfinished' });
+    assert.deepEqual(await stories.saveOrder(db, [withdrawn, b, a], [finished, unfinished]), { ok: false, reason: 'withdrawn', title: 'Withdrawn' });
+    assert.equal((await stories.saveOrder(db, [b, a], [finished])).reason, 'stale');
+    assert.equal((await stories.saveOrder(db, [b, a, a], [finished, unfinished, withdrawn])).reason, 'stale');
+    assert.deepEqual(await titles(true), ['B', 'A']);
+
+    // New stories nobody has placed yet come first.
+    await add({ ...ready, title: 'New', published: true });
+    assert.deepEqual((await titles(true))[0], 'New');
   } finally {
     await db.destroy();
     await admin.raw('DROP SCHEMA IF EXISTS ?? CASCADE', [schema]);
