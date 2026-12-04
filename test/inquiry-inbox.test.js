@@ -63,7 +63,7 @@ function memoryDb() {
 }
 
 const form = {
-  interest: 'volunteer', orgType: 'University or school', organization: 'School',
+  interest: 'other', orgType: 'University or school', organization: 'School',
   name: 'Ada  Example', email: 'ada@example.org', phone: '+677 12345', country: 'Solomon Islands', message: 'I can help.',
   sourcePage: '/get-involved', newsletter: true, consent: true,
 };

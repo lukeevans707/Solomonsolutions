@@ -81,8 +81,7 @@
         <div class="grid-2">
           <div class="field"><label for="interest">I am a</label>
             <select id="interest" name="interest">
-              <option value="">Choose one</option>
-              <% interestOptions.forEach((o) => { %><option value="<%= o.value %>" <%- values.interest === o.value ? 'selected' : '' %>><%= o.label %></option><% }) %>
+              <% interestOptions.forEach((o) => { %><option value="<%= o.value %>" <%- (values.interest || 'other') === o.value ? 'selected' : '' %>><%= o.label %></option><% }) %>
             </select>
           </div>
           <div class="field"><label for="country">Country or state <span class="req">*</span></label><input id="country" name="country" type="text" autocomplete="country-name" maxlength="200" required <%- firstInvalid === 'country' ? 'autofocus' : '' %> value="<%= values.country || '' %>"></div>
