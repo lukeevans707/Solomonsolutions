@@ -54,8 +54,8 @@
 .story-page[data-pillar="basic-needs"] { --pillar: var(--green); --tint: #e3f2e9; }
 .story-page[data-pillar="job-creation"] { --pillar: var(--sun); --tint: #fff6cc; }
 .story-top { padding-top: 16px; }
-.story-hero { box-sizing: content-box; max-width: 1000px; margin: 8px auto 0; }
-.story-hero .story-image { width: auto; margin: 0 auto; max-height: 34rem; border-radius: 14px; }
+.story-hero { padding-top: 8px; }
+.story-hero .story-image { width: 100%; height: clamp(220px, 42vw, 480px); max-height: none; object-fit: cover; object-position: center 25%; margin: 0; border-radius: 14px; }
 .story-head { margin: 8px 0 24px; }
 .story-head:not(.has-photo) { background: var(--tint); border-radius: 12px; padding: 8px 24px 20px; }
 .story-head .story-pillar { margin-top: 16px; }
@@ -66,4 +66,4 @@
 .story-head h1 { margin-top: 12px; }
 .story-head.has-photo h1::after { content: ''; display: block; width: 72px; height: 6px; margin-top: 16px; border-radius: 3px; background: var(--pillar); }
 .story-head .story-lede { margin-bottom: 0; }
-.story-back { box-sizing: content-box; max-width: 760px; margin: 0 auto; padding-top: 8px; padding-bottom: 56px; text-align: left; }
+.story-back { padding-top: 8px; padding-bottom: 56px; }

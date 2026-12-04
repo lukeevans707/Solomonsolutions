@@ -4,11 +4,11 @@
 <%# data-pillar picks the colour (same as the story's card on /stories). With a photo the photo leads;
     without one the heading sits on a light tint of the pillar colour instead. %>
 <article class="story-page" data-pillar="<%= String(story.pillar || '').toLowerCase().replace(/[^a-z]+/g, '-') %>">
-  <div class="wrap page-narrow story-top"><a class="back-link" href="/stories">&larr; All stories</a></div>
+  <div class="wrap story-top"><a class="back-link" href="/stories">&larr; All stories</a></div>
   <% if (story.photoId) { %>
     <div class="wrap story-hero"><img class="story-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>"></div>
   <% } %>
-  <div class="wrap page-narrow story-article">
+  <div class="wrap story-article">
     <header class="story-head <%= story.photoId ? 'has-photo' : '' %>">
       <p class="story-pillar"><span class="chip info"><%= story.pillar %></span></p>
       <h1><%= story.title %></h1>
