@@ -1,0 +1,13 @@
+<%# A form field that picks one photo from the library: a preview, Select photo (opens the picker popup) and Remove. public/js/photo-select.js. Locals: name, photoId, label, fallbackSrc (an older image to show when no library photo is set). %>
+<% const src = photoId ? '/admin/photos/' + photoId + '/preview' : (locals.fallbackSrc || ''); %>
+<div class="field photo-select-field" data-photo-select>
+  <span class="field-label"><%= label %></span>
+  <input type="hidden" name="<%= name %>" value="<%= photoId || '' %>" data-photo-input>
+  <div class="photo-select-row">
+    <img class="photo-select-preview" src="<%= src %>" alt="" <%= src ? '' : 'hidden' %> data-photo-preview>
+    <span class="photo-select-none hint" <%= src ? 'hidden' : '' %> data-photo-none>No photo</span>
+    <button class="btn" type="button" data-photo-open>Select photo</button>
+    <button class="btn" type="button" data-photo-remove <%= src ? '' : 'hidden' %>>Remove</button>
+  </div>
+  <dialog class="picker-dialog" aria-label="Choose a photo" data-photo-dialog><iframe title="Photo library" data-photo-frame></iframe></dialog>
+</div>

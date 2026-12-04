@@ -34,7 +34,7 @@
     <noscript><p>Turn on JavaScript to choose a photo. You can publish a story without one.</p></noscript>
   </section>
   <dialog class="story-photo-dialog" id="story-photo-dialog" aria-labelledby="story-photo-dialog-title">
-    <div class="story-photo-dialog-head"><h2 id="story-photo-dialog-title">Choose a photo</h2><button class="btn" type="button" id="close-story-photo">Close</button></div>
+    <h2 id="story-photo-dialog-title" class="sr-only">Choose a photo</h2><button class="sr-only" type="button" id="close-story-photo">Close</button>
     <iframe id="story-photo-picker" title="Photo library"></iframe>
   </dialog>
   <% ['consentName', 'consentDate', 'child', 'guardianName', 'guardianDate', 'consentConfirmed'].forEach(key => { %><input type="hidden" name="<%= key %>" value="<%= post[key] || '' %>"><% }) %>

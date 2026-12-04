@@ -7,7 +7,7 @@
 <% rows.forEach(row => { %>
   <section class="aside-box" style="margin-bottom:20px" aria-labelledby="correction-<%= row.id %>">
     <h2 id="correction-<%= row.id %>" class="section-title">Request <%= row.id %></h2>
-    <p><a href="/admin/donors/<%= row.donorid %>">View donor</a> · Gift <%= row.donationid %> · Requested <%= display.dateTime(row.requested_at) %> by <%= display.text([row.stafffirstname, row.stafflastname].filter(Boolean).join(' '), 'unknown') %></p>
+    <p>Gift <%= row.donationid %> · Requested <%= display.dateTime(row.requested_at) %> by <%= display.text([row.stafffirstname, row.stafflastname].filter(Boolean).join(' '), 'unknown') %></p>
     <dl class="dl-grid">
       <dt>Recorded date</dt><dd><%= display.date(row.original_date, 'No date') %></dd>
       <dt>Correct date</dt><dd><%= display.date(row.proposed_date) %></dd>
@@ -20,6 +20,7 @@
     <div class="acts">
       <form method="post" action="/admin/donor-corrections/<%= row.id %>/approve"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn solid" type="submit">Approve correction</button></form>
       <form method="post" action="/admin/donor-corrections/<%= row.id %>/reject"><input type="hidden" name="csrfToken" value="<%= csrfToken %>"><button class="btn" type="submit">Reject request</button></form>
+      <a class="btn" href="/admin/donors/<%= row.donorid %>">View donor</a>
     </div>
   </section>
 <% }) %>

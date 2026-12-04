@@ -1,9 +1,11 @@
 // Businesses: profile editing and the public image.
 //
 //   admin  /admin/businesses        Site Editor > Businesses (admin and editor):
-//                                   add and edit a title, description, image and
-//                                   whether it shows on the site and field app
-//   media  /business-image/:id      the profile image for the About page
+//                                   add and edit a title, description, photo
+//                                   (chosen from the photo library) and whether
+//                                   it shows on the site and field app
+//   media  /business-image/:id      an older uploaded profile image (businesses
+//                                   saved before photos came from the library)
 //
 // Labor days are recorded in the field app (field/router.js) and reviewed on
 // Admin > Business reports (routes/business-reports.js).
@@ -11,8 +13,8 @@ const crypto = require('crypto');
 const express = require('express');
 const { getDb } = require('../lib/db');
 const { requirePermission } = require('../lib/admin-access');
-const { sniffImage } = require('../field/events');
-const { multipart } = require('./photos');
+const { UUID_RE } = require('../field/events');
+const photos = require('../lib/photos');
 const businesses = require('../lib/businesses');
 const storage = require('../lib/storage');
 const audit = require('../lib/audit');
@@ -20,8 +22,6 @@ const audit = require('../lib/audit');
 const admin = express.Router();
 const media = express.Router();
 const ID = /^[1-9][0-9]{0,9}$/;
-const MAX = 3 * 1024 * 1024;
-const FIELDS = ['csrfToken', 'name', 'description', 'sortOrder', 'active', 'removeImage', 'image'];
 
 function token(req) {
   if (!req.session.businessToken) req.session.businessToken = crypto.randomBytes(32).toString('hex');
@@ -42,7 +42,7 @@ async function sendImage(res, key) {
 admin.use(requirePermission('stories:write'));
 admin.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 
-const blank = () => ({ id: null, name: '', description: '', active: true, sortOrder: 0, imageKey: null });
+const blank = () => ({ id: null, name: '', description: '', active: true, sortOrder: 0, imageKey: null, photoId: null });
 
 function renderForm(res, status, business, errors) {
   return res.status(status).render('admin/business-form', { title: business.id ? 'Edit business' : 'Add business', active: 'businesses', business, errors, csrfToken: res.locals.businessToken });
@@ -84,16 +84,17 @@ admin.get('/:id', async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
-// One handler for add (POST /) and edit (POST /:id). The image is optional:
-// left empty it keeps the current one. It's checked by its first bytes
-// (sniffImage), not its name, and stored under businesses/ in the app's
-// private bucket; the public site reads it through /business-image/:id.
-admin.post(['/', '/:id'], express.raw({ type: 'multipart/form-data', limit: '3300kb' }), async (req, res, next) => {
+// One handler for add (POST /) and edit (POST /:id). The photo is chosen from
+// the photo library (Select photo opens the picker); photoId is that photo, ''
+// removes it, and leaving it out keeps the current one. Only a photo with
+// consent can be chosen, and the public site shows it through /media/:id,
+// which checks consent again on every request.
+admin.post(['/', '/:id'], async (req, res, next) => {
   try {
     const id = req.params.id ? (ID.test(req.params.id) ? Number(req.params.id) : null) : 0;
     if (id === null) return res.sendStatus(404);
-    const form = multipart(req, FIELDS);
-    if (!form || !validToken(req, form.csrfToken)) return res.status(403).send('Your session expired or the form was invalid. Reload the page and try again.');
+    const form = req.body || {};
+    if (!validToken(req, form.csrfToken)) return res.status(403).send('Your session expired or the form was invalid. Reload the page and try again.');
     const dbp = getDb();
     if (!dbp) return res.status(503).send('Database unavailable. Please try again.');
     const db = await dbp;
@@ -101,29 +102,27 @@ admin.post(['/', '/:id'], express.raw({ type: 'multipart/form-data', limit: '330
     if (!current) return res.sendStatus(404);
 
     const { values, errors } = businesses.validateProfile(form);
-    const file = form.image && form.image.length ? form.image : null;
-    const image = file ? sniffImage(file) : null;
-    if (file && (!image || file.length > MAX)) errors.push('Choose a JPEG, PNG or WebP image no larger than 3 MB.');
-    if (errors.length) return renderForm(res, 400, { ...current, ...values }, errors);
+    let photoId;
+    if (typeof form.photoId === 'string' && form.photoId !== (current.photoId || '')) {
+      if (form.photoId === '') photoId = null;
+      else if (UUID_RE.test(form.photoId) && await photos.isUsable(db, form.photoId)) photoId = form.photoId;
+      else errors.push('Choose a photo from the library that has consent.');
+    }
+    if (errors.length) return renderForm(res, 400, { ...current, ...values, photoId: photoId === undefined ? current.photoId : photoId }, errors);
 
-    let imageKey;
-    if (image) imageKey = `businesses/${crypto.randomUUID()}.${image.ext}`;
-    else if (form.removeImage === 'on') imageKey = null;
-    if (image) await storage.putFile(imageKey, file, image.type);
     let savedId;
     try {
       savedId = await db.transaction(async (trx) => {
-        const newId = await businesses.saveProfile(trx, id, values, imageKey);
+        const newId = await businesses.saveProfile(trx, id, values, photoId);
         await audit.record(trx, req, { action: id ? 'business.updated' : 'business.created', targetType: 'business', targetId: String(newId) });
         return newId;
       });
     } catch (err) {
-      if (image) await storage.deleteFile(imageKey).catch(() => {});
       if (err.code === '23505') return renderForm(res, 400, { ...current, ...values }, ['A business with this title already exists.']);
       throw err;
     }
-    // The old image is no longer used anywhere once replaced or removed.
-    if (imageKey !== undefined && current.imageKey) await storage.deleteFile(current.imageKey).catch(() => {});
+    // An older uploaded image is no longer used once a library photo replaces it.
+    if (photoId !== undefined && current.imageKey) await storage.deleteFile(current.imageKey).catch(() => {});
     return res.redirect(303, `/admin/businesses?saved=1#b${savedId}`);
   } catch (err) { return next(err); }
 });

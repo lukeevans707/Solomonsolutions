@@ -1,35 +1,31 @@
+<%# The photo picker, shown in an iframe inside a popup (website photos, business profiles, stories). Pick one photo, then Save. public/js/photo-picker.js tells the parent page. %>
 <%- include('../partials/head', { title, extraHead: `<link rel="stylesheet" href="/static/css/photos.css?v=${encodeURIComponent(assetVersion)}">` }) %>
-<% if (!picker) { %><%- include('../partials/admin-header') %><% } else { %><body class="admin-body"><main class="photo-picker" id="main"><% } %>
-<div class="photo-heading"><div><h1>Photo library</h1><p>Choose photos with recorded permission for public use.</p></div><% if (picker) { %><a href="/admin/photos?picker=1">Review all photos</a><% } %></div>
+<body class="admin-body picker-body">
+<%- include('../partials/icons') %>
+<main class="photo-picker" id="main" data-selected="<%= selected || '' %>">
+<h1 class="sr-only">Choose a photo</h1>
 <% if (unavailable) { %>
-<div class="photo-errors" role="alert"><p>The photo library is unavailable. Please try again.</p><p><a href="<%= picker ? '/admin/photos/picker' : '/admin/photos' %>">Try again</a></p></div>
+<div class="photo-errors" role="alert"><p>The photo library is unavailable.</p><p><a class="btn" href="/admin/photos/picker">Try again</a></p></div>
 <% } else { %>
-<section aria-labelledby="photo-upload-heading">
-<h2 id="photo-upload-heading">Upload a new photo</h2>
-<form class="photo-upload" action="/admin/photos/upload" method="post" enctype="multipart/form-data">
-  <input type="hidden" name="csrfToken" value="<%= csrfToken %>"><input type="hidden" name="picker" value="<%= picker ? '1' : '0' %>">
-  <label for="image">Add a JPEG, PNG or WebP photo, up to 3 MB</label>
-  <div class="photo-drop"><input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-upload-hint" required><button type="submit">Upload photo</button></div>
-  <p id="photo-upload-hint">Choose a file or drop it here. After upload, review and record consent before using the photo.</p>
-  <progress class="photo-progress" max="100" value="0" aria-label="Photo upload progress" hidden></progress>
-  <p class="photo-upload-status" role="status" aria-live="polite"></p>
-</form>
-</section>
-<section aria-labelledby="photo-browse-heading">
-<h2 id="photo-browse-heading">Browse existing photos</h2>
-<% if (!rows.length) { %><div class="empty">No <%= picker ? 'approved ' : '' %>photos yet. Upload a photo or review a field photo.</div><% } else { %>
-<ul class="photo-grid">
-<% rows.forEach(photo => { %><li class="photo-card">
-  <% if (picker && photo.usable) { %>
-    <button type="button" class="photo-select photo-choice" data-id="<%= photo.id %>" data-alt="<%= photo.alt_text %>">
-      <img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text %>" loading="lazy">
-      <span>Choose photo</span>
-    </button>
-  <% } else { %><img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text || 'Photo awaiting review' %>" loading="lazy"><% } %>
-  <div><p><strong><%= photo.alt_text || 'Photo awaiting review' %></strong></p>
-  <p><%= photo.usable ? 'Approved for public use' : photo.status === 'withdrawn' ? 'Withdrawn' : photo.status === 'archived' ? 'Archived' : photo.status === 'approved' ? 'Not currently available' : 'Needs review' %><%= photo.field_entry_id ? ' · Field photo' : '' %></p>
-  <a href="/admin/photos/<%= photo.id %><%= picker ? '?picker=1' : '' %>">Review photo</a></div>
+<div class="picker-top"><button class="btn" type="button" data-open="photo-upload-dialog">Upload photo</button></div>
+<%- include('_photo-upload-dialog', { picker: true }) %>
+<% if (selected && !rows.some(r => r.id === selected)) { %><p class="devnote" role="status">Photo uploaded. It can be chosen once consent is recorded on Site Editor &gt; Photos.</p><% } %>
+<% if (!rows.length) { %><div class="empty">No photos ready to use yet. Upload one above.</div><% } else { %>
+<ul class="photo-grid" role="listbox" aria-label="Photos">
+<% rows.forEach(photo => { %><li>
+  <button type="button" class="photo-card photo-select" role="option" aria-selected="false" data-id="<%= photo.id %>" data-alt="<%= photo.alt_text %>">
+    <img src="/admin/photos/<%= photo.id %>/preview" alt="<%= photo.alt_text %>" loading="lazy">
+    <span class="photo-check" aria-hidden="true">✓</span>
+  </button>
 </li><% }) %></ul><% } %>
- </section>
 <% } %>
-<script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script><% if (picker) { %></main></body></html><% } else { %><%- include('../partials/admin-footer') %><% } %>
+</main>
+<div class="picker-bar">
+  <% if (original) { %><button class="btn" type="button" id="picker-original">Use original photo</button><% } %>
+  <span class="picker-gap"></span>
+  <button class="btn" type="button" id="picker-cancel">Cancel</button>
+  <button class="btn solid" type="button" id="picker-save" disabled>Save</button>
+</div>
+<script src="/static/js/row-open.js?v=<%= assetVersion %>" defer></script>
+<script src="/static/js/photo-picker.js?v=<%= assetVersion %>" defer></script>
+</body></html>

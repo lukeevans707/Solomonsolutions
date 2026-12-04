@@ -1,8 +1,5 @@
-#site-text-toolbar { background: var(--navy); color: white; padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-#site-text-toolbar .site-text-exit { margin-left: auto; }
-.site-edit-actions { padding: 12px 20px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.site-edit-actions h2 { font-size: 1.125rem; margin: 0; }
-.site-edit-actions #site-text-status { flex-basis: 100%; }
+#site-text-toolbar { position: sticky; top: 0; z-index: 50; background: var(--navy); color: white; padding: 10px 20px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+#site-text-status:empty { display: none; }
 [data-site-text][role="button"] { outline: 2px dashed var(--blue); outline-offset: 3px; cursor: pointer; }
 [data-site-text][role="button"]:focus-visible { outline: 3px solid var(--green); }
 #site-text-dialog { max-width: min(90vw, 36rem); width: 100%; border: 2px solid var(--navy); padding: 24px; }
@@ -17,4 +14,5 @@
 #site-image-dialog label, #site-image-review-dialog label { display: block; margin-top: 12px; }
 #site-image-dialog select, #site-image-review-dialog select, #site-image-review-dialog input:not([type="checkbox"]) { display: block; width: 100%; min-height: 44px; }
 #site-image-dialog img, #site-image-review-dialog img { display: block; max-width: 100%; max-height: 200px; object-fit: contain; margin-top: 10px; }
-#site-image-picker { display: block; width: 100%; height: min(65vh, 40rem); border: 1px solid var(--navy); margin-bottom: 12px; }
+#site-image-dialog { width: min(92vw, 60rem); padding: 0; border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px rgba(10, 20, 40, .35); }
+#site-image-picker { display: block; width: 100%; height: min(80vh, 46rem); border: 0; }

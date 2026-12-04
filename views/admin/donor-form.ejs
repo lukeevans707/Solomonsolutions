@@ -46,7 +46,7 @@
   </form>
 
   <% if (mode === 'edit') { %>
-    <form class="remove-donor" method="post" action="/admin/donors/<%= record.id %>/remove" onsubmit="return confirm('Remove this donor from the CRM? Their gifts stay on record.')">
+    <form class="remove-donor" method="post" action="/admin/donors/<%= record.id %>/remove" onsubmit="return confirm('Remove this donor? Their gifts stay on record.')">
       <button class="btn danger" type="submit">Remove donor</button>
     </form>
     <section style="margin-top:28px" aria-labelledby="gifts-h">

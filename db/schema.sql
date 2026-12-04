@@ -424,6 +424,7 @@ CREATE TABLE IF NOT EXISTS Business (
     BusinessName TEXT NOT NULL CHECK (length(trim(BusinessName)) BETWEEN 1 AND 120),
     BusinessDescription TEXT NOT NULL DEFAULT '' CHECK (length(BusinessDescription) <= 600),
     BusinessImageKey TEXT,
+    BusinessPhotoID UUID,  -- a photo_library photo (migration 033; that table is created by migrations)
     BusinessActive BOOLEAN NOT NULL DEFAULT TRUE,
     BusinessSortOrder INTEGER NOT NULL DEFAULT 0,
     BusinessCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -457,3 +458,16 @@ CREATE TABLE IF NOT EXISTS BusinessExpense (
     Note TEXT CHECK (Note IS NULL OR length(Note) <= 200)
 );
 CREATE INDEX IF NOT EXISTS businessexpense_day_idx ON BusinessExpense (LaborDayID);
+
+-- Partners on the home page (migration 033), managed on People > Partners.
+CREATE TABLE IF NOT EXISTS Partner (
+    PartnerID INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    PartnerName TEXT NOT NULL CHECK (length(trim(PartnerName)) BETWEEN 1 AND 120),
+    PartnerDescription TEXT NOT NULL DEFAULT '' CHECK (length(PartnerDescription) <= 200),
+    PartnerWebsite TEXT CHECK (PartnerWebsite IS NULL OR (PartnerWebsite ~* '^https?://' AND length(PartnerWebsite) <= 300)),
+    PartnerContactName TEXT CHECK (PartnerContactName IS NULL OR length(PartnerContactName) <= 120),
+    PartnerEmail TEXT CHECK (PartnerEmail IS NULL OR length(PartnerEmail) <= 254),
+    PartnerCreatedAt TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PartnerUpdatedAt TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS partner_name_uq ON Partner (lower(PartnerName));
