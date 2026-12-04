@@ -31,7 +31,13 @@
     return difference === 0;
   }
   // sessionStorage marker meaning "this tab already unlocked". It is cleared whenever the app should re-lock.
+  // sessionStorage belongs to one tab, so a refresh or moving between /field pages keeps it,
+  // while a new tab or a closed browser starts locked.
   const sessionKey = 'srca-field-pin-unlocked';
+  // When the app was last hidden (switched away, phone locked). Opening the camera or photo
+  // picker also hides the page, so only a long absence locks the app again.
+  const awayKey = 'srca-field-pin-away';
+  const awayLimit = 15 * 60 * 1000;
   if (typeof module !== 'undefined' && module.exports) module.exports = { create, verify };
   // Everything below needs a page. Under Node only create() and verify() are exported.
   if (!root.document) return;
@@ -65,6 +71,12 @@
   let record;
 
   function message(text) { error.textContent = text; error.hidden = false; }
+  // True when the app was hidden for longer than awayLimit. Clears the timestamp either way.
+  function awayTooLong() {
+    let since = NaN;
+    try { since = Number(root.sessionStorage.getItem(awayKey)); root.sessionStorage.removeItem(awayKey); } catch (_) { /* Storage may be unavailable. */ }
+    return Number.isFinite(since) && since > 0 && Date.now() - since > awayLimit;
+  }
   // Hides the app and marks it inert so keyboard and screen-reader users can't reach it behind the lock.
   function showLock() {
     content.hidden = true;
@@ -112,14 +124,11 @@
           if (!reset) message('PIN reset was not authorized. Sign in with Google to try again.');
         } catch (_) { message('Connect to the internet and sign in with Google to reset your PIN.'); }
       }
-      const navigation = root.performance.getEntriesByType('navigation')[0];
-      let previous = null;
-      try { previous = new URL(document.referrer); } catch (_) { /* Direct entries start locked. */ }
-      const internalNavigation = previous && previous.origin === url.origin && /^\/field(?:\/|$)/.test(previous.pathname);
-      // Skip the prompt only when the user is moving between /field pages in the same tab:
-      // not just back from sign-in, not opened by another window, a normal navigation (not reload or back),
-      // and the unlock marker matches this account and PIN. Anything else starts locked.
-      if (!returningFromAuth && internalNavigation && !root.opener && navigation && navigation.type === 'navigate' &&
+      // Stay unlocked when this tab already unlocked with this account and PIN: after a refresh,
+      // a move between /field pages, or a photo upload. Still lock when just back from sign-in,
+      // when another window opened this one (it may have copied the marker), or after a long absence.
+      const away = awayTooLong();
+      if (!returningFromAuth && !away && !root.opener &&
           record && root.sessionStorage.getItem(sessionKey) === account + ':' + record) {
         content.hidden = false;
         content.inert = false;
@@ -183,19 +192,21 @@
       message('Account or PIN changed in another tab. Reload while online.');
     }
   });
-  // Restored from the back/forward cache: lock again rather than show the old unlocked page.
-  root.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
+  function lockIfAwayTooLong() {
+    if (awayTooLong()) {
       root.sessionStorage.removeItem(sessionKey);
       showLock();
     }
-  });
-  // Lock as soon as the app is hidden. The unlock marker is dropped too if it is still hidden a second later.
+  }
+  // Restored from the back/forward cache: lock again only after a long absence.
+  root.addEventListener('pageshow', (event) => { if (event.persisted) lockIfAwayTooLong(); });
+  // Note when the app is hidden; on return, lock only if it was away longer than awayLimit.
+  // A quick switch (camera, photo picker, another app for a moment) keeps the app unlocked.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      showLock();
-      root.setTimeout(() => { if (document.hidden) root.sessionStorage.removeItem(sessionKey); }, 1000);
-    }
+    try {
+      if (document.hidden) root.sessionStorage.setItem(awayKey, String(Date.now()));
+      else lockIfAwayTooLong();
+    } catch (_) { /* Storage may be unavailable. */ }
   });
   start();
 })(typeof window === 'undefined' ? globalThis : window);

@@ -27,7 +27,8 @@ function page(storage, options = {}) {
     sessionStorage: options.session || store(),
     performance: { getEntriesByType: () => [{ type: options.navigation || 'reload' }] },
     setTimeout,
-    document: { referrer: options.referrer ?? 'https://example.test/field/home', getElementById: (id) => elements[id], addEventListener(type, fn) { listeners[type] = fn; } },
+    opener: options.opener || null,
+    document: { hidden: false, referrer: options.referrer ?? 'https://example.test/field/home', getElementById: (id) => elements[id], addEventListener(type, fn) { listeners[type] = fn; } },
     localStorage: storage,
     crypto: options.unsupported ? {} : webcrypto,
     location: { href: 'https://example.test/field/home' + (options.query || '') },
@@ -36,7 +37,7 @@ function page(storage, options = {}) {
     addEventListener(type, fn) { listeners[type] = fn; },
   };
   vm.runInNewContext(fs.readFileSync('field/public/pin.js', 'utf8'), { window, URL, TextEncoder, Uint8Array });
-  return { elements, listeners, submit: () => elements['pin-form'].listeners.submit({ preventDefault() {} }) };
+  return { elements, listeners, window, submit: () => elements['pin-form'].listeners.submit({ preventDefault() {} }) };
 }
 function store() {
   const data = new Map();
@@ -83,10 +84,32 @@ test('setup, reopen, wrong PIN, account change and unavailable crypto stay locke
   await navigation.submit();
   navigation = page(storage, { session, navigation: 'navigate' });
   assert.equal(navigation.elements['field-content'].hidden, false);
-  const fromOutside = page(storage, { session, navigation: 'navigate', referrer: 'https://example.test/admin' });
-  assert.equal(fromOutside.elements['field-content'].hidden, true);
-  navigation.listeners.pageshow({ persisted: true });
-  assert.equal(navigation.elements['field-content'].hidden, true);
+  // A refresh in the same tab stays unlocked.
+  const reloaded = page(storage, { session, navigation: 'reload' });
+  assert.equal(reloaded.elements['field-content'].hidden, false);
+  // Opened by another window: locked even if the marker was copied.
+  const opened = page(storage, { session, opener: {} });
+  assert.equal(opened.elements['field-content'].hidden, true);
+  const again = page(storage, { session });
+  again.elements['pin-input'].value = '123456';
+  await again.submit();
+  // A quick trip away (camera or photo picker) keeps it unlocked.
+  again.window.document.hidden = true;
+  again.listeners.visibilitychange();
+  again.window.document.hidden = false;
+  again.listeners.visibilitychange();
+  assert.equal(again.elements['field-content'].hidden, false);
+  again.listeners.pageshow({ persisted: true });
+  assert.equal(again.elements['field-content'].hidden, false);
+  // Away longer than 15 minutes: locked, and a refresh stays locked.
+  again.window.document.hidden = true;
+  again.listeners.visibilitychange();
+  session.setItem('srca-field-pin-away', String(Date.now() - 16 * 60 * 1000));
+  again.window.document.hidden = false;
+  again.listeners.visibilitychange();
+  assert.equal(again.elements['field-content'].hidden, true);
+  assert.equal(page(storage, { session }).elements['field-content'].hidden, true);
+  navigation = again;
   storage.setItem('srca-field-pin-account', 'other@example.test');
   p.listeners.storage({ key: 'srca-field-pin-account' });
   assert.equal(p.elements['field-content'].hidden, true);
