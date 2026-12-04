@@ -6,6 +6,7 @@ const { loadAccountability } = require('../lib/accountability');
 const { loadImpact } = require('../lib/impact');
 const businesses = require('../lib/businesses');
 const partners = require('../lib/partners');
+const pillarMetrics = require('../lib/pillar-metrics');
 const auth = require('../lib/auth');
 const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
@@ -91,6 +92,8 @@ router.get('/', async (req, res) => {
   res.render('public/about', {
     businesses: await businesses.publicProfiles(),
     partners: await partners.publicList(),
+    metrics: await pillarMetrics.loadPillarMetrics(),
+    money: businesses.money,
     title: null,
     active: 'home',
     pillars: content.pillars,

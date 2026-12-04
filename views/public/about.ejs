@@ -37,7 +37,9 @@
       <% } %>
       <div class="ptext">
         <h3 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h3>
-        <p class="fact"><%= display.number(p.fact.value) %> <span data-site-text="<%= `about.pillar.${p.slug}.fact` %>"><%= siteText(`about.pillar.${p.slug}.fact`) %></span></p>
+        <%# The figure comes from approved field reports (lib/pillar-metrics.js); the words after it are editable. %>
+        <% const metric = typeof metrics === 'undefined' ? null : metrics[p.slug]; %>
+        <% if (metric != null) { %><p class="fact"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
         <p data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
         <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
         <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
@@ -62,7 +64,7 @@
               <div>
                 <h4><%= b.name %></h4>
                 <% if (b.description) { %><p><%= b.description %></p><% } %>
-                <% if (b.employees != null) { %><p class="biz-figures"><span><b><%= display.number(b.employees) %></b> employees</span><span><b><%= display.number(b.hours30) %></b> hours in the last 30 days</span></p><% } %>
+                <p class="biz-figures"><span><b><%= money(b.revenue) %></b> revenue to date</span><% if (b.employees != null) { %><span><b><%= display.number(b.employees) %></b> employees</span><% } %></p>
               </div>
             </li>
           <% }) %>

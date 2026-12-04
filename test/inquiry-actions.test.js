@@ -37,9 +37,11 @@ test('status posts enforce permission and token, report failures, and the old pa
     body: new URLSearchParams({ token: options.token || 'secret', status }),
   });
   assert.equal((await post('contacted', { token: 'wrong' })).status, 403);
-  assert.equal((await post('contacted', { headers: { 'x-role': 'viewer' } })).status, 403);
+  assert.equal((await post('contacted', { headers: { 'x-role': 'field' } })).status, 403);
+  // Viewers move people through the board.
+  assert.deepEqual(await (await post('contacted', { headers: { 'x-role': 'viewer' } })).json(), { status: 'contacted' });
   assert.equal((await post('wrong')).status, 400);
-  assert.equal(setStatus.mock.callCount(), 0);
+  assert.equal(setStatus.mock.callCount(), 1);
   assert.deepEqual(await (await post('contacted')).json(), { status: 'contacted' });
   assert.deepEqual(await (await post('new')).json(), { status: 'new' });
   saved = false;

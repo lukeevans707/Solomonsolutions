@@ -131,7 +131,7 @@ function eventFromForm(body) {
   const answers = {};
   events.CHECKLISTS.forEach((c) => c.items.forEach((item) => { answers[item.code] = body[`a_${item.code}`]; }));
   const newContacts = String(body.people || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return { ...body, answers, newContacts, recordedAt: new Date().toISOString() };
+  return { ...body, answers, newContacts, recordedAt: new Date().toISOString(), form: 2 };
 }
 
 // No-JavaScript path: post the form, save straight to the database.

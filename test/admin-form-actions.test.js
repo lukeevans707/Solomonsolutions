@@ -37,7 +37,7 @@ test('site history rejects invalid revision and token before database access', a
   assert.equal(dbCalls, 0);
 });
 
-test('field events are mounted under admin access and restricted to admins', async (t) => {
+test('field events are mounted under admin access and restricted to admins and editors', async (t) => {
   const audit = require('../lib/audit');
   t.mock.method(database, 'getDb', () => null);
   t.mock.method(audit, 'log', async () => {});
@@ -56,6 +56,8 @@ test('field events are mounted under admin access and restricted to admins', asy
   assert.equal(admin.status, 503);
   assert.equal((await admin.json()).view, 'admin/field-events');
   const editor = await fetch(base, { headers: { 'x-role': 'editor' } });
-  assert.equal(editor.status, 403);
-  assert.equal((await editor.json()).view, 'admin/access-denied');
+  assert.equal(editor.status, 503);
+  const viewer = await fetch(base, { headers: { 'x-role': 'viewer' } });
+  assert.equal(viewer.status, 403);
+  assert.equal((await viewer.json()).view, 'admin/access-denied');
 });

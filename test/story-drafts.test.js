@@ -15,7 +15,7 @@ function appFor(t) {
   const app = express();
   app.use(express.urlencoded({ extended: false }));
   app.use((req, res, next) => {
-    req.session = { user: { role: req.get('x-role') || 'editor' } };
+    req.session = { user: { role: req.get('x-role') || 'admin' } };
     res.render = (view, locals) => res.json({ view, ...locals });
     next();
   });
@@ -23,7 +23,7 @@ function appFor(t) {
   const server = app.listen(0);
   t.after(() => server.close());
   return (path, body, role) => fetch(`http://127.0.0.1:${server.address().port}/admin${path}`, {
-    method: body ? 'POST' : 'GET', headers: { 'x-role': role || 'editor' },
+    method: body ? 'POST' : 'GET', headers: { 'x-role': role || 'admin' },
     ...(body ? { body: new URLSearchParams(body) } : {}), redirect: 'manual',
   });
 }
@@ -49,6 +49,7 @@ test('manual drafts save incomplete input privately, preserve photos, and cannot
   const request = appFor(t);
   const photoId = '11111111-1111-4111-8111-111111111111';
   assert.equal((await request('/editor', { action: 'draft' }, 'viewer')).status, 403);
+  assert.equal((await request('/editor', { action: 'draft' }, 'editor')).status, 403);
   assert.equal((await request('/editor', { action: 'draft' })).status, 302);
   assert.equal(rows.get(1).status, 'draft');
   Object.assign(rows.get(1), { consentName: 'Earlier contributor', consentDate: '2020-01-01', child: 'yes', guardianName: 'Parent', guardianDate: '2020-01-02', consentConfirmed: 'yes' });

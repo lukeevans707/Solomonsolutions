@@ -17,6 +17,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
     await admin.schema.createSchema(schema);
     await db.raw(readFileSync(path.join(__dirname, '../db/schema.sql'), 'utf8'));
     await db.raw(readFileSync(path.join(__dirname, '../db/migrations/003_field_visits.sql'), 'utf8'));
+    await db.raw(readFileSync(path.join(__dirname, '../db/migrations/034_family_check.sql'), 'utf8'));
     const [person] = await db('beneficiary').insert({ beneficiaryfirstname: 'Test', beneficiarylastname: 'Person' }).returning('beneficiaryid');
     const dbModule = require('../lib/db');
     dbModule.getDb = () => Promise.resolve(db);
@@ -44,7 +45,7 @@ test('offline edits sync, conflict, and resolve without losing snapshots or dela
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
     });
     const clientId = randomUUID();
-    const base = { clientId, eventType: 'home_checkin', date: '2025-01-02', site: 'Test village', note: 'Private base', answers: {}, contactIds: [String(person.beneficiaryid)], newContacts: [], lat: '-9.12345', lng: '160.12345' };
+    const base = { clientId, eventType: 'home_checkin', date: '2025-01-02', site: 'Test village', note: 'Private base', answers: { school_attending: 'yes', basic_water: 'yes', basic_home: 'no', basic_food: 'na' }, form: 2, contactIds: [String(person.beneficiaryid)], newContacts: [], lat: '-9.12345', lng: '160.12345' };
     let response = await post(base);
     assert.equal(response.status, 201);
     const created = await response.json();

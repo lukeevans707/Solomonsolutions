@@ -9,7 +9,7 @@
 //     on a connection too slow to wait for) still get the form.
 //   * /field/api/*: never cached. Uploads go straight to the network.
 // Keep the version in sync with the scripts in views/partials/bottom.ejs.
-var VERSION = 'srca-field-v17';
+var VERSION = 'srca-field-v18';
 importScripts('/field/static/outbox.js?v=' + VERSION);
 // These three screens open with no signal. Businesses pages need signal.
 var PAGES = ['/field/home', '/field/events/new', '/field/sync'];

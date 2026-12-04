@@ -10,50 +10,42 @@
 const crypto = require('crypto');
 const audit = require('../lib/audit');
 
-// Keep codes in step with db/migrations/003_field_visits.sql (ChecklistItem).
+// One short family check: four things that feed the pillar figures on the
+// home page (lib/pillar-metrics.js). Keep codes in step with ChecklistItem
+// (db/migrations/034_family_check.sql).
 const CHECKLISTS = [
   {
-    key: 'wash',
-    name: 'WASH',
-    title: 'Water, sanitation and hygiene checklist',
+    key: 'family',
+    name: 'Family',
+    title: 'Family check',
     items: [
-      { code: 'wash_water_flows', prompt: 'Water comes out of the tap or tank' },
-      { code: 'wash_water_clear', prompt: 'Water looks clear and has no smell' },
-      { code: 'wash_tank_covered', prompt: 'Tank is covered; gutters and first-flush are clean' },
-      { code: 'wash_soap', prompt: 'Soap is at the handwashing station' },
-      { code: 'wash_handwash_water', prompt: 'Handwashing station has water' },
-      { code: 'wash_toilet_usable', prompt: 'Toilet or latrine is usable' },
-      { code: 'wash_toilet_private', prompt: 'Toilet is clean and private (door that closes)' },
-      { code: 'wash_drainage', prompt: 'No standing water around the station' },
-      { code: 'wash_repair_contact', prompt: 'Family knows who to call for repairs' },
-    ],
-  },
-  {
-    key: 'school',
-    name: 'Schooling',
-    title: 'Schooling checklist',
-    items: [
-      { code: 'school_enrolled', prompt: 'Student is enrolled this term' },
-      { code: 'school_fees_paid', prompt: 'School fees for this term are paid' },
-      { code: 'school_attending', prompt: 'Student attended most days in the last two weeks' },
-      { code: 'school_supplies', prompt: 'Student has a uniform, books and supplies' },
-      { code: 'school_safe_travel', prompt: 'Student can get to school safely' },
-      { code: 'school_teacher_ok', prompt: 'Teacher or school reports no concerns' },
-      { code: 'school_no_barriers', prompt: 'Family reports no new barriers (money, transport, health)' },
+      { code: 'school_attending', prompt: 'School-age children are going to school' },
+      { code: 'basic_water', prompt: 'The family has clean, working water' },
+      { code: 'basic_home', prompt: 'The home is safe and in good repair' },
+      { code: 'basic_food', prompt: 'The family has enough food' },
     ],
   },
 ];
+// The older, longer WASH and schooling checklists. Their answers stay on
+// record, and phones that still have an old visit queued can send them, but
+// they are no longer asked.
+const RETIRED_CODES = [
+  'wash_water_flows', 'wash_water_clear', 'wash_tank_covered', 'wash_soap', 'wash_handwash_water',
+  'wash_toilet_usable', 'wash_toilet_private', 'wash_drainage', 'wash_repair_contact',
+  'school_enrolled', 'school_fees_paid', 'school_supplies', 'school_safe_travel', 'school_teacher_ok', 'school_no_barriers',
+];
+const RETIRED_CHECKS = ['wash', 'school'];
 
 // What kind of event this was. The agent only picks the type; the pillar
 // (for reports) and which checklist to show follow from it, so agents never
 // have to know SRCA's pillar names.
 const EVENT_TYPES = [
-  { value: 'home_checkin', label: 'Home check-in', pillar: 'Basic needs', checklist: null },
-  { value: 'water', label: 'Water', pillar: 'Basic needs', checklist: 'wash' },
-  { value: 'sanitation', label: 'Sanitation', pillar: 'Basic needs', checklist: 'wash' },
-  { value: 'school', label: 'School visit', pillar: 'Education', checklist: 'school' },
-  { value: 'home_repair', label: 'Home repair', pillar: 'Basic needs', checklist: null },
-  { value: 'food_support', label: 'Food support', pillar: 'Basic needs', checklist: null },
+  { value: 'home_checkin', label: 'Home check-in', pillar: 'Basic needs', checklist: 'family' },
+  { value: 'water', label: 'Water', pillar: 'Basic needs', checklist: 'family' },
+  { value: 'sanitation', label: 'Sanitation', pillar: 'Basic needs', checklist: 'family' },
+  { value: 'school', label: 'School visit', pillar: 'Education', checklist: 'family' },
+  { value: 'home_repair', label: 'Home repair', pillar: 'Basic needs', checklist: 'family' },
+  { value: 'food_support', label: 'Food support', pillar: 'Basic needs', checklist: 'family' },
   { value: 'business', label: 'Business or job', pillar: 'Job creation', checklist: null },
   { value: 'story', label: 'Story', pillar: null, checklist: null },
   { value: 'other', label: 'Other', pillar: null, checklist: null },
@@ -103,18 +95,16 @@ function validateEvent(raw) {
   const input = raw || {};
   const errors = [];
 
-  const legacyChecks = toArray(input.checks).filter((k) => CHECKLISTS.some((c) => c.key === k));
+  const legacyChecks = toArray(input.checks).filter((k) => CHECKLISTS.some((c) => c.key === k) || RETIRED_CHECKS.includes(k));
   const legacy = (!input.eventType && legacyChecks.length > 0) || input.eventType === 'visit';
   const type = typeOf(str(input.eventType, 40));
   const checks = legacy ? legacyChecks : (type && type.checklist ? [type.checklist] : []);
 
   const answersIn = input.answers && typeof input.answers === 'object' ? input.answers : {};
   const answers = {};
-  CHECKLISTS.forEach((c) => {
-    c.items.forEach((item) => {
-      const a = answersIn[item.code];
-      if (ANSWERS.some((x) => x.value === a)) answers[item.code] = a;
-    });
+  [...CHECKLISTS.flatMap((c) => c.items.map((item) => item.code)), ...RETIRED_CODES].forEach((code) => {
+    const a = answersIn[code];
+    if (ANSWERS.some((x) => x.value === a)) answers[code] = a;
   });
   if (Object.entries(answersIn).some(([code, answer]) => answer != null && answer !== '' && answers[code] !== answer)) {
     errors.push('A checklist answer is invalid. Sync and try again.');
@@ -173,7 +163,12 @@ function validateEvent(raw) {
     errors.push(`Add at most ${MAX_CONTACTS} people to one event.`);
   }
 
-  const unanswered = CHECKLISTS.filter((c) => checks.includes(c.key))
+  // Visits queued on a phone before the family check existed (no "form: 2",
+  // no family answers, or the old WASH/schooling answers) are still accepted
+  // as they were saved, so nothing an agent recorded is lost.
+  const familyForm = !RETIRED_CODES.some((code) => answers[code]) &&
+    (Number(input.form) >= 2 || CHECKLISTS.some((c) => c.items.some((item) => answers[item.code])));
+  const unanswered = CHECKLISTS.filter((c) => familyForm && checks.includes(c.key))
     .flatMap((c) => c.items)
     .filter((item) => !answers[item.code]);
   if (unanswered.length) {
@@ -485,6 +480,7 @@ async function savePhotoRecord(db, fieldEntryId, key) {
 
 module.exports = {
   CHECKLISTS,
+  RETIRED_CODES,
   EVENT_TYPES,
   ANSWERS,
   MAX_PHOTOS,

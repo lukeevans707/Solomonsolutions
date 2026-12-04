@@ -25,7 +25,7 @@ test('multipart uploads require consent before public delivery and preserve JPEG
     const app = express();
     app.use(express.urlencoded({ extended: false }));
     app.use((req, res, next) => {
-      req.session = { user: { role: 'editor' }, photoToken: 'a'.repeat(64) };
+      req.session = { user: { role: 'admin' }, photoToken: 'a'.repeat(64) };
       res.render = (_view, locals) => res.json(locals);
       next();
     });
@@ -86,7 +86,7 @@ test('archiving hides photos without deleting field, story, site-slot, consent, 
     const app = express();
     app.use(express.urlencoded({ extended: false }));
     app.use((req, res, next) => {
-      req.session = { user: { role: req.get('x-test-role') || 'editor', email: 'editor@example.test' }, photoToken: 'a'.repeat(64) };
+      req.session = { user: { role: req.get('x-test-role') || 'admin', email: 'editor@example.test' }, photoToken: 'a'.repeat(64) };
       res.render = (view, locals) => res.status(res.statusCode).json({ view, rows: locals.rows, errors: locals.errors });
       next();
     });
@@ -111,11 +111,11 @@ test('archiving hides photos without deleting field, story, site-slot, consent, 
       body: new URLSearchParams({ csrfToken: 'a'.repeat(64), ...fields }),
       redirect: 'manual',
     });
-    const list = async (path) => (await (await fetch(`${base}${path}`, { headers: { 'x-test-role': 'editor' } })).json()).rows;
+    const list = async (path) => (await (await fetch(`${base}${path}`, { headers: { 'x-test-role': 'admin' } })).json()).rows;
 
     assert.ok((await list('/admin/photos')).some((photo) => photo.id === id));
     assert.ok((await list('/admin/photos/picker')).some((photo) => photo.id === id));
-    let response = await post(`/admin/photos/${id}/archive`, 'editor', {});
+    let response = await post(`/admin/photos/${id}/archive`, 'admin', {});
     assert.equal(response.status, 400);
     assert.match((await response.json()).errors.join(' '), /public use will stop.*remain stored/i);
     assert.equal((await db('photo_library').where({ id }).first()).status, 'approved');
@@ -124,7 +124,7 @@ test('archiving hides photos without deleting field, story, site-slot, consent, 
     assert.equal(response.status, 403);
     assert.equal((await db('photo_library').where({ id }).first()).status, 'approved');
 
-    response = await post(`/admin/photos/${id}/archive`, 'editor', { confirmArchive: 'yes' });
+    response = await post(`/admin/photos/${id}/archive`, 'admin', { confirmArchive: 'yes' });
     assert.equal(response.status, 302);
     assert.equal((await db('photo_library').where({ id }).first()).status, 'archived');
     assert.equal((await list('/admin/photos')).some((photo) => photo.id === id), false);
@@ -132,7 +132,7 @@ test('archiving hides photos without deleting field, story, site-slot, consent, 
     assert.equal((await fetch(`${base}/media/${id}`)).status, 404);
     assert.equal((await fetch(`${base}/site-image/home.hero`)).status, 404);
 
-    response = await post(`/admin/photos/${id}/review`, 'editor', {
+    response = await post(`/admin/photos/${id}/review`, 'admin', {
       alt_text: 'Water tank', consent_name: 'Person', consent_date: '2025-01-02', includes_child: 'no', confirm: 'yes',
     });
     assert.equal(response.status, 409);

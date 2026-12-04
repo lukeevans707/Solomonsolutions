@@ -20,7 +20,7 @@
   <div class="filters-actions"><button class="btn solid" type="submit">Apply</button><a class="btn" href="/admin/inquiries">Clear</a></div>
 </form>
 
-<div class="board" id="crm-board" data-token="<%= token %>" data-can-write="<%= canManageInquiries ? '1' : '' %>" data-admin="<%= isAdmin ? '1' : '' %>">
+<div class="board" id="crm-board" data-token="<%= token %>" data-can-write="<%= canManageInquiries ? '1' : '' %>" data-admin="<%= canConvert ? '1' : '' %>">
   <% columns.forEach(col => { %>
     <section class="board-col" data-status="<%= col.value %>" aria-labelledby="col-<%= col.value %>">
       <header class="board-head board-<%= col.value %>">
@@ -58,7 +58,7 @@
     </select>
   </div>
   <div class="crm-convert" hidden>
-    <% if (isAdmin) { %><button class="btn solid" type="button" data-convert>Convert to donor</button><% } else { %><span class="chip info">Waiting for an admin to convert to donor</span><% } %>
+    <% if (canConvert) { %><button class="btn solid" type="button" data-convert>Convert to donor</button><% } else { %><span class="chip info">Waiting for an editor to convert to donor</span><% } %>
   </div>
   <a class="btn crm-donor" href="#" hidden>Open donor record</a>
   <% if (canManageInquiries) { %>

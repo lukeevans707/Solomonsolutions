@@ -58,7 +58,7 @@ router.get('/site', (req, res) => {
   return res.render('admin/site', { title: 'Website', active: 'website', src: `${page}?edit=1` });
 });
 router.use('/donor-corrections', require('./donor-corrections'));
-// Site Editor > Businesses (admin and editor) and Admin > Business reports.
+// Site Editor > Businesses (admins) and Admin > Business reports (admins and editors).
 router.use('/businesses', require('./businesses').admin);
 router.use('/business-reports', require('./business-reports'));
 router.use('/partners', require('./partners'));
@@ -72,6 +72,7 @@ async function withDb(fn, fallback) {
 }
 
 const isAdmin = (req) => Boolean(req.session && req.session.user && req.session.user.role === 'admin');
+const can = (req, permission) => Boolean(req.session && req.session.user && roleAllows(req.session.user.role, permission));
 
 // A record's change history, from the audit log. Admins only: who did what is
 // itself sensitive (see routes/audit.js).
@@ -206,7 +207,7 @@ router.get('/donors', requirePermission('donors:read'), async (req, res, next) =
     });
     res.render('admin/donors', {
       title: 'Donors', active: 'donors', filters, qs: list.makeQs(filters), donorTypes: crm.DONOR_TYPES,
-      followUpDays: crm.FOLLOW_UP_DAYS, canExport: isAdmin(req), ...data, flash: takeFlash(req),
+      followUpDays: crm.FOLLOW_UP_DAYS, canExport: can(req, 'donors:export'), ...data, flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -385,7 +386,7 @@ router.get('/inquiries', requirePermission('inquiries:read'), async (req, res, n
     res.render('admin/inquiries', {
       title: 'Inquiries', active: 'inquiries', filters, interests: inquiries.INTEREST_LABELS, columns,
       methods: inquiries.CONTACT_METHODS, statuses: inquiries.STATUSES, token: req.session.inquiryStatusToken,
-      isAdmin: isAdmin(req), flash: takeFlash(req),
+      canConvert: can(req, 'donors:write'), flash: takeFlash(req),
     });
   } catch (err) { next(err); }
 });
@@ -408,7 +409,7 @@ router.get('/inquiries/:id/card', requirePermission('inquiries:read'), async (re
 });
 
 // Log a call or email. JSON from the card window; the session token is the CSRF check.
-router.post('/inquiries/:id/log', requirePermission('inquiries:write'), async (req, res, next) => {
+router.post('/inquiries/:id/log', requirePermission('inquiries:move'), async (req, res, next) => {
   try {
     if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return res.status(403).json({ error: 'Your session has expired. Reload the page.' });
     if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ error: 'Inquiry not found.' });
@@ -424,7 +425,6 @@ router.post('/inquiries/:id/log', requirePermission('inquiries:write'), async (r
 // Admins convert a Contract signed inquiry into a donor record.
 router.post('/inquiries/:id/convert', requirePermission('donors:write'), async (req, res, next) => {
   try {
-    if (!isAdmin(req)) return res.status(403).json({ error: 'Only an admin can convert an inquiry to a donor.' });
     if (!req.session.inquiryStatusToken || req.body.token !== req.session.inquiryStatusToken) return res.status(403).json({ error: 'Your session has expired. Reload the page.' });
     if (!/^\d{1,9}$/.test(req.params.id)) return res.status(404).json({ error: 'Inquiry not found.' });
     const dbp = getDb();
@@ -444,7 +444,7 @@ router.get('/inquiries/:id', requirePermission('inquiries:read'), (req, res) => 
 
 // Change an inquiry's pipeline status: JSON from the board (public/js/crm-board.js),
 // or a plain form post. The session token is the CSRF check.
-router.post('/inquiries/:id/status', requirePermission('inquiries:write'), async (req, res, next) => {
+router.post('/inquiries/:id/status', requirePermission('inquiries:move'), async (req, res, next) => {
   const wantsJson = req.get('Accept') === 'application/json';
   const fail = (code, message) => {
     if (wantsJson) return res.status(code).json({ error: message });

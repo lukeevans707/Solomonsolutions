@@ -15,7 +15,7 @@ const data = {
   consentBy: '', consentDate: '', includesChild: null, recordedAt: '',
 };
 
-test('field event admin lists, revises, validates and soft-deletes events for admins only', async (t) => {
+test('field event admin lists, revises, validates and soft-deletes events for admins and editors', async (t) => {
   const updates = [], audits = [], saves = [], readOptions = [];
   const session = {};
   const group = { head_entry_id: 7, deleted_at: null, conflicted: false };
@@ -68,7 +68,8 @@ test('field event admin lists, revises, validates and soft-deletes events for ad
   assert.equal(listing.view, 'admin/field-events');
   assert.equal(listing.events[0].event_id, id);
   const csrfToken = listing.csrfToken;
-  assert.equal((await get('/', 'editor')).status, 403);
+  assert.equal((await get('/', 'editor')).status, 200);
+  assert.equal((await get('/', 'viewer')).status, 403);
   const editPage = await get(`/${id}/edit`);
   assert.equal(editPage.status, 200);
   assert.deepEqual(readOptions[0], { includeRejected: true });
@@ -81,9 +82,7 @@ test('field event admin lists, revises, validates and soft-deletes events for ad
   const saved = await post(`/${id}/edit`, {
     csrfToken, eventId: id, baseRevision: '1', clientId: id,
     eventType: 'school', date: '2020-01-02', site: 'Village', photoConsent: 'true', consentBy: 'Consent giver',
-    checks: 'school', contactIds: '7', answer_school_enrolled: 'na', answer_school_fees_paid: 'na',
-    answer_school_attending: 'na', answer_school_supplies: 'na', answer_school_safe_travel: 'na',
-    answer_school_teacher_ok: 'na', answer_school_no_barriers: 'na',
+    contactIds: '7', answer_school_attending: 'yes', answer_basic_water: 'yes', answer_basic_home: 'no', answer_basic_food: 'na',
   });
   const savedText = await saved.text();
   assert.equal(saved.status, 303, savedText);
@@ -91,12 +90,13 @@ test('field event admin lists, revises, validates and soft-deletes events for ad
   assert.equal(saves[0].options.staffId, 4);
   assert.equal(saves[0].values.eventId, id);
   assert.equal(saves[0].values.photoConsent, true);
-  assert.deepEqual(saves[0].values.checks, ['school']);
+  assert.deepEqual(saves[0].values.checks, ['family']);
+  assert.deepEqual(saves[0].values.answers, { school_attending: 'yes', basic_water: 'yes', basic_home: 'no', basic_food: 'na' });
   assert.deepEqual(saves[0].values.contactIds, ['7']);
   const unconfirmed = await post(`/${id}/delete`, { csrfToken });
   assert.equal(unconfirmed.status, 400);
   assert.equal(updates.length, 0);
-  assert.equal((await post(`/${id}/delete`, { csrfToken, confirm: 'yes' }, 'editor')).status, 403);
+  assert.equal((await post(`/${id}/delete`, { csrfToken, confirm: 'yes' }, 'viewer')).status, 403);
   group.conflicted = true;
   assert.equal((await post(`/${id}/delete`, { csrfToken, confirm: 'yes' })).status, 409);
   group.conflicted = false;
