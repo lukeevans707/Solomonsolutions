@@ -858,18 +858,17 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .person-delete-dialog p { margin: 0 0 12px; }
 
 /* Admin home: the two key results, then a roomy list of things to do. */
-.admin-stack { display: grid; gap: 36px; margin-top: 28px; }
-.okr { margin-top: 24px; }
-.okr-objective { color: var(--mute); margin: -4px 0 14px; }
-.okr-cards { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.admin-stack { display: grid; gap: 28px; margin-top: 24px; }
+.okr { margin-top: 0; }
+.okr-cards { display: grid; gap: 14px; margin-top: 10px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .okr-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.okr-card { background: var(--mist); border-radius: 12px; padding: 22px 24px; display: grid; gap: 4px; }
-.okr-card b { font-size: 48px; line-height: 1; color: var(--navy); }
-.okr-name { font-weight: 700; font-size: 18px; margin-top: 8px; }
-.okr-sub { color: var(--mute); font-size: 15px; }
-.attn-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; max-width: 760px; }
-.attn-row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 14px 20px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
-.attn-row b { font-size: 28px; color: var(--navy); min-width: 2ch; }
+.okr-card { background: var(--mist); border-radius: 12px; padding: 16px 20px; display: grid; gap: 2px; }
+.okr-card b { font-size: 36px; line-height: 1; color: var(--navy); }
+.okr-name { font-weight: 700; font-size: 17px; margin-top: 6px; }
+.okr-sub { color: var(--mute); font-size: 14px; }
+.attn-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; max-width: 720px; }
+.attn-row { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 10px 18px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.attn-row b { font-size: 24px; color: var(--navy); min-width: 2ch; }
 .attn-row span:nth-child(2) { flex: 1; }
 .attn-row:hover, .attn-row:focus-visible { border-color: var(--blue); }
 /* Get involved: one card per audience, each leading to its own short page. */
