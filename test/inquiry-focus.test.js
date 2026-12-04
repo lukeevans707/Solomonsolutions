@@ -8,7 +8,7 @@ const template = fs.readFileSync('views/public/get-involved.ejs', 'utf8');
 function render(errors, values = {}) {
   return ejs.render(template, {
     title: 'Get involved', siteText: () => '', inquiryStorageConfigured: true,
-    errors, values, include: () => '',
+    errors, values, include: () => '', assetVersion: 't', paths: {}, interestOptions: [{ value: 'donate', label: 'Donor or funder' }],
   });
 }
 
@@ -16,6 +16,7 @@ test('focuses the first invalid inquiry field and retains entered values', () =>
   for (const [errors, target] of [
     [['Enter your name.', 'Enter a valid email address.'], 'name'],
     [['Enter a valid email address.'], 'email'],
+    [['Enter your country or state.'], 'country'],
     [['Write a short message.'], 'message'],
     [['Agree to the privacy policy.'], 'privacyConsent'],
     [['Complete the verification again before sending your inquiry.'], 'verification'],
@@ -30,6 +31,12 @@ test('focuses the first invalid inquiry field and retains entered values', () =>
     assert.match(html, />Please help<\/textarea>/);
   }
   assert.doesNotMatch(render([]), /\bautofocus\b/);
+});
+
+test('the form stays hidden until a type is chosen, but errors or a chosen type keep it open', () => {
+  assert.match(render([]), /id="involved-section"[^>]*\bhidden\b/);
+  assert.doesNotMatch(render([], { interest: 'donate' }), /id="involved-section"[^>]*\bhidden\b/);
+  assert.doesNotMatch(render(['Write a short message.']), /id="involved-section"[^>]*\bhidden\b/);
 });
 
 test('preserves privacy agreement after another field fails validation', () => {

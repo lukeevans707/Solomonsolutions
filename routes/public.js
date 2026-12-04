@@ -26,11 +26,22 @@ router.use((req, res, next) => {
 });
 
 // ---------- Inquiry form ----------
+// The type of visitor, as the brief lists them. The first four are saved in the
+// existing interest column (donate = donor or funder, partner = business).
+const INTEREST_OPTIONS = [
+  { value: 'donate', label: 'Donor or funder' },
+  { value: 'university', label: 'University' },
+  { value: 'partner', label: 'Business' },
+  { value: 'volunteer', label: 'Volunteer or mentor' },
+  { value: 'other', label: 'Other' },
+];
 function formLocals(values, errors) {
   return {
     title: 'Get involved',
     active: 'inquire',
     inquiryStorageConfigured: isConfigured(),
+    interestOptions: INTEREST_OPTIONS,
+    paths: INVOLVED_PATHS,
     values,
     errors,
   };
@@ -41,12 +52,15 @@ function validateInquiry(v) {
   const errors = [];
   if (!v.name) errors.push('Enter your name.');
   if (!v.email || !/^[^\s@?#]+@[^\s@?#]+\.[^\s@?#]+$/.test(v.email)) errors.push('Enter a valid email address.');
+  if (!v.country) errors.push('Enter your country or state.');
   if (!v.message) errors.push('Write a short message.');
+  if (v.interest && !INTEREST_OPTIONS.some((o) => o.value === v.interest)) errors.push('Choose who you are from the list.');
   if (!v.privacyConsent) errors.push('Agree to the privacy policy.');
   for (const [field, limit, label] of [
     ['interest', 200, 'Interest'], ['orgType', 200, 'Organization type'],
     ['name', 200, 'Name'], ['email', 200, 'Email'], ['phone', 50, 'Phone'],
-    ['organization', 200, 'Organization name'], ['message', 5000, 'Message'],
+    ['organization', 200, 'Organization name'], ['role', 200, 'Role'], ['country', 200, 'Country or state'],
+    ['givingRange', 200, 'Giving range'], ['university', 200, 'University'], ['program', 200, 'Program'], ['message', 5000, 'Message'],
     ['sourcePage', 500, 'Source page'],
   ]) {
     if (v[field].length > limit) errors.push(`${label} must be ${limit} characters or fewer.`);
@@ -58,12 +72,12 @@ function validateInquiry(v) {
 // The inquiry form's text fields. Anything else posted is ignored. Free-text
 // fields are trimmed; the dropdown values are kept exactly as sent and checked
 // by length.
-const INQUIRY_FIELDS = ['interest', 'orgType', 'organization', 'name', 'email', 'phone', 'message', 'sourcePage'];
+const INQUIRY_FIELDS = ['interest', 'orgType', 'organization', 'role', 'name', 'email', 'phone', 'country', 'givingRange', 'university', 'program', 'message', 'sourcePage'];
 function inquiryValues(body) {
   const b = body || {};
   const values = Object.fromEntries(INQUIRY_FIELDS.map((field) => {
     const value = typeof b[field] === 'string' ? b[field] : '';
-    return [field, ['organization', 'name', 'email', 'phone', 'message'].includes(field) ? value.trim() : value];
+    return [field, ['organization', 'role', 'name', 'email', 'phone', 'country', 'university', 'program', 'message'].includes(field) ? value.trim() : value];
   }));
   values.newsletter = b.newsletter === 'yes';
   values.consent = b.consent === 'yes';
@@ -229,8 +243,50 @@ router.get('/privacy', (req, res) => {
   });
 });
 
+// The three audiences the brief names. Each card opens a popup that ends in
+// the same form with the type already chosen. `interest` is what is
+// saved with the inquiry; staff can still change the type in the CRM.
+const INVOLVED_PATHS = {
+  donors: {
+    interest: 'donate', tone: 'sun', label: 'Donors and funders', title: 'Give or fund a project',
+    lead: 'Your gift pays for classrooms, basic needs and small businesses in the Solomon Islands, and you can see where it goes.',
+    points: [
+      'Fund one of our three pillars: education, basic needs or job creation.',
+      'Give once, give monthly, or back a specific business or project as a funder.',
+      'See results from approved field reports, with the date each figure was last updated.',
+    ],
+    more: { href: '/impact#donations', text: 'See where gifts go' },
+  },
+  universities: {
+    interest: 'university', tone: 'blue', label: 'Universities', title: 'Give students a real project',
+    lead: 'Bring a class or program into our work. Students solve real problems for island communities and businesses.',
+    points: [
+      'Student teams take on projects such as websites, data, research or business plans.',
+      'Tell us your program and what your students can offer; we reply with project ideas that fit.',
+      'Faculty and students hear how their work is used on the ground.',
+    ],
+    more: null,
+  },
+  businesses: {
+    interest: 'partner', tone: 'green', label: 'Businesses', title: 'Partner with us',
+    lead: 'Share expertise, mentor owners of the small businesses we support, or offer goods and services in kind.',
+    points: [
+      'Mentor a local business owner or advise on a specific problem.',
+      'Offer expertise, equipment or supplies in kind.',
+      'Become a sponsor or supplier for our job-creation work.',
+    ],
+    more: { href: '/#job-creation', text: 'See the businesses we support' },
+  },
+};
+
 router.get('/get-involved', (req, res) => {
-  res.render('public/get-involved', formLocals({}, []));
+  // ?type= comes from the audience pages and picks the type in the form.
+  const values = {};
+  if (INTEREST_OPTIONS.some((o) => o.value === req.query.type)) {
+    values.interest = req.query.type;
+    values.sourcePage = `/get-involved?type=${req.query.type}`;
+  }
+  res.render('public/get-involved', { ...formLocals(values, []), paths: INVOLVED_PATHS });
 });
 
 // Inquiry form submit. Order matters:
