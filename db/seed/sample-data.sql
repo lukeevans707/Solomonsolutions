@@ -247,6 +247,32 @@ JOIN Beneficiary b ON b.BeneficiaryAddress LIKE 'Lot ' || right(f.FieldEntryClie
 WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-3%' OR f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-4%'
 ON CONFLICT DO NOTHING;
 
+-- About a third of these families have someone working in an SRCA business:
+-- one job visit each, linked to the family (Impact: "Families with work
+-- through SRCA"). Client IDs start 5a3e0000-0000-4000-8000-5.
+INSERT INTO FieldEntry (ProjectID, StaffID, FieldEntryDate, FieldEntryLocation, FieldEntryType, FieldEntryNotes,
+                        FieldEntryReviewStatus, FieldEntryClientID, FieldEntryRecordedAt, FieldEntryReceivedAt)
+SELECT p.ProjectID, s.StaffID, v.d, j.loc, 'visit', j.note, 'approved',
+       ('5a3e0000-0000-4000-8000-5' || lpad(n::text, 11, '0'))::uuid, v.d + time '11:00', v.d + time '18:00' + interval '1 day'
+FROM generate_series(3, 84, 3) AS n
+CROSS JOIN LATERAL (SELECT current_date - 10 - (n * 7) % 90 AS d) AS v
+CROSS JOIN LATERAL (VALUES
+  (0, 'Cafe and shave ice pilot',  'Point Cruz, Honiara', 'mary.kokoe@sample.srca.test', 'Job visit: a family member works shifts at the cafe.'),
+  (1, 'Farming and gardens pilot', 'Tetere, Guadalcanal', 'john.toata@sample.srca.test', 'Job visit: a family member works with the poultry and gardens.'),
+  (2, 'HER Project - Makira',      'Kirakira, Makira',    'john.toata@sample.srca.test', 'Job visit: a family member sews and sells reusable pads.')
+) AS j(k, proj, loc, agent, note)
+JOIN Project p ON p.ProjectName = j.proj AND p.ProjectDescription LIKE '%[sample]'
+JOIN Staff s ON s.StaffEmail = j.agent
+WHERE j.k = (n / 3) % 3
+ON CONFLICT (FieldEntryClientID) DO NOTHING;
+
+INSERT INTO FieldEntryBeneficiary (FieldEntryID, BeneficiaryID)
+SELECT f.FieldEntryID, b.BeneficiaryID
+FROM FieldEntry f
+JOIN Beneficiary b ON b.BeneficiaryAddress LIKE 'Lot ' || right(f.FieldEntryClientID::text, 11)::int || ', %[sample]'
+WHERE f.FieldEntryClientID::text LIKE '5a3e0000-0000-4000-8000-5%'
+ON CONFLICT DO NOTHING;
+
 -- Two offline edits of one synthetic visit. No coordinates or consent: even a
 -- resolved version cannot appear on the public map.
 CREATE TEMP TABLE new_sample_conflict ON COMMIT DROP AS
