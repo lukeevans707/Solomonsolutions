@@ -13,7 +13,7 @@
 .story-confirm { align-items: flex-start; }
 .story-errors { border-left: 4px solid var(--error); padding: 1rem; margin-bottom: 1.5rem; background: var(--errorbg); }
 .story-errors ul { margin-bottom: 0; }
-.story-article { padding-top: 2rem; padding-bottom: 4rem; }
+.story-article { padding-top: 0; padding-bottom: 4rem; }
 .story-article .story-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .story-photo { margin-top: 2rem; }
 .story-photo img { display: block; width: min(100%, 24rem); max-height: 18rem; object-fit: contain; margin-bottom: .75rem; }
@@ -48,12 +48,24 @@
 .story-article .story-body { font-size: 18px; }
 .story-image { border-radius: 12px; background: var(--mist); }
 .story-end { margin-top: 32px; }
-/* Single story: the heading block sits on a light tint of the same pillar colour as its card on /stories. */
-.story-article { --pillar: var(--blue); --tint: var(--mist); }
-.story-article[data-pillar="basic-needs"] { --pillar: var(--green); --tint: #e3f2e9; }
-.story-article[data-pillar="job-creation"] { --pillar: var(--sun); --tint: #fff6cc; }
-.story-head { background: var(--tint); border-radius: 12px; padding: 8px 24px 20px; margin: 8px 0 24px; }
+/* Single story page. The photo leads when there is one; the pillar colour (same as the card on /stories)
+   shows on the chip and a short rule under the title. Without a photo the heading sits on a light tint. */
+.story-page { --pillar: var(--blue); --tint: var(--mist); }
+.story-page[data-pillar="basic-needs"] { --pillar: var(--green); --tint: #e3f2e9; }
+.story-page[data-pillar="job-creation"] { --pillar: var(--sun); --tint: #fff6cc; }
+.story-top { padding-top: 16px; }
+.story-hero { box-sizing: content-box; max-width: 1000px; margin: 8px auto 0; }
+.story-hero .story-image { width: auto; margin: 0 auto; max-height: 34rem; border-radius: 14px; }
+.story-head { margin: 8px 0 24px; }
+.story-head:not(.has-photo) { background: var(--tint); border-radius: 12px; padding: 8px 24px 20px; }
 .story-head .story-pillar { margin-top: 16px; }
-.story-head .chip { background: #fff; }
+.story-head .chip { background: var(--tint); }
+.story-head:not(.has-photo) .chip { background: #fff; }
+.story-page[data-pillar="job-creation"] .story-head .chip { color: var(--navy); }
+.story-page[data-pillar="basic-needs"] .story-head .chip { color: var(--green); }
 .story-head h1 { margin-top: 12px; }
+.story-head.has-photo h1::after { content: ''; display: block; width: 72px; height: 6px; margin-top: 16px; border-radius: 3px; background: var(--pillar); }
 .story-head .story-lede { margin-bottom: 0; }
+.story-more-row { box-sizing: content-box; max-width: 1000px; margin: 40px auto 0; padding-top: 32px; padding-bottom: 48px; border-top: 1px solid var(--line); }
+.story-more-row h2 { font-size: 26px; color: var(--navy); margin-bottom: 16px; }
+.story-more-row > p { margin-top: 20px; }
