@@ -5,15 +5,35 @@
    const navItems = display.nav.topItems(u, locals.active);
    const side = display.nav.section(u, locals.active); %>
 <header class="atop wrap">
+  <%# Phones and tablets: the section's subtabs open in a panel from the left (the
+      sidebar is hidden there). Same checkbox drawer as the account panel. %>
+  <% if (side) { %><div class="side-menu">
+    <input type="checkbox" id="side-toggle" class="drawer-toggle side-toggle" aria-controls="side-drawer" aria-expanded="false" aria-label="<%= side.label %> menu">
+    <label for="side-toggle" class="icon-btn icon-btn-light side-menu-btn" title="<%= side.label %> menu"><svg width="26" height="26" aria-hidden="true"><use href="#i-menu"/></svg></label>
+    <label for="side-toggle" class="drawer-scrim side-scrim" aria-hidden="true"></label>
+    <aside id="side-drawer" class="drawer drawer-left side-drawer" aria-label="<%= side.label %>" data-modal-drawer>
+      <div class="drawer-head"><p class="side-drawer-title"><%= side.label %></p></div>
+      <ul class="drawer-list">
+        <% side.links.forEach((link) => { %>
+          <li><a class="drawer-row<%= side.active === link.key ? ' on' : '' %>" href="<%= link.href %>" <%- side.active === link.key ? 'aria-current="page"' : '' %>><%= link.label %></a></li>
+        <% }) %>
+      </ul>
+      <div class="drawer-foot">
+        <label for="side-toggle" class="drawer-row drawer-close"><svg width="24" height="24" aria-hidden="true"><use href="#i-close"/></svg>Close</label>
+      </div>
+    </aside>
+  </div><% } %>
   <%# The logo returns to the public (donor) website; the name goes to the staff home page. %>
   <div class="mark">
     <a class="mark-logo" href="/" title="Back to the public website" aria-label="Back to the public website"><svg width="36" height="41" aria-hidden="true"><use href="#logo-rev"/></svg></a>
     <a class="mark-name" href="/admin">SRCA Admin<small>Staff site</small></a>
   </div>
-  <%# All sections remain visible and wrap on narrow screens. %>
+  <%# Desktop: the sections sit in the top bar. Phones and tablets: a bar fixed to
+      the bottom of the screen, an icon over each label. %>
+  <% const navIcons = { home: 'i-home', people: 'i-people', sitedev: 'i-edit', admin: 'i-shield' }; %>
   <nav class="anav" aria-label="Staff portal">
     <% navItems.forEach((item) => { %>
-      <a href="<%= item.href %>" class="<%= item.on ? 'on' : '' %>" <%- item.on ? 'aria-current="page"' : '' %>><b aria-hidden="true"></b><%= item.label %></a>
+      <a href="<%= item.href %>" class="<%= item.on ? 'on' : '' %>" <%- item.on ? 'aria-current="page"' : '' %>><svg class="anav-icon" width="24" height="24" aria-hidden="true"><use href="#<%= navIcons[item.key] || 'i-home' %>"/></svg><span><%= item.label %></span></a>
     <% }) %>
   </nav>
 
