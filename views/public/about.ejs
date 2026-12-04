@@ -12,7 +12,7 @@
   </div>
 </section>
 
-<%# Three pillar panels: equal squares at rest, the hovered or focused one widens. The buttons reuse the story dialogs further down (same data-pillar-popup ids), so each story lives in one place. %>
+<%# Three pillar panels (the figure stays visible at rest; only the summary and button open): equal squares at rest, the hovered or focused one widens. The buttons reuse the story dialogs further down (same data-pillar-popup ids), so each story lives in one place. %>
 <section class="tri-wrap wrap" aria-label="Our three pillars">
   <div class="tri<%= siteTextEditing ? ' tri-edit' : '' %>">
     <% pillars.forEach(p => { %>
@@ -34,8 +34,8 @@
         <% } %>
         <div class="lab">
           <h2 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h2>
+          <% if (metric != null) { %><p class="f"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
           <div class="detail">
-            <% if (metric != null) { %><p class="f"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
             <p class="sum" data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
             <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
           </div>
