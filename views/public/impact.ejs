@@ -202,7 +202,7 @@
     <p>Online payment is unavailable. Gift choices are not saved or sent. <a href="/get-involved#inquiry">Send us a message about giving</a>.</p>
     <noscript><p>JavaScript is required to select gifts. Please contact us using the link above.</p></noscript>
   </div>
-  <%- include('../partials/impact-map', { locations, mapUnavailable, mapAsOf, assetVersion }) %>
+  <%- include('../partials/impact-map', { locations, mapUnavailable, mapAsOf: typeof mapAsOf === 'undefined' ? null : mapAsOf, assetVersion }) %>
 
 
   <% if (display.list(reports).length || display.list(governanceDocs).length) { %>
