@@ -453,9 +453,12 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-name, .staff-email, .staff-signin-hint { display: block; }
 .staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
 .staff-table td { padding-top: 16px; padding-bottom: 16px; }
-/* Remove is rare and destructive, so it reads as a quiet text button beside the main action. */
-.staff-access-actions .staff-remove, .staff-approve-form + .staff-access-actions .staff-remove { border-color: transparent; background: transparent; color: var(--mute); font-weight: 600; text-decoration: underline; padding-left: 0; justify-content: flex-start; }
-.staff-access-actions .staff-remove:hover { color: var(--ink); }
+/* Notice on the left, Remove on the right; the approve form wraps to its own line below. */
+.staff-access-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.staff-access-cell .chip { order: 1; }
+.staff-access-cell .staff-access-actions { order: 2; margin-top: 0; margin-left: auto; }
+.staff-access-cell .staff-approve-form { order: 3; flex: 0 0 100%; margin-top: 0; }
+.staff-access-actions .staff-remove { border-color: var(--line); color: var(--ink); background: #fff; }
 .staff-approve-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .staff-approve-form .btn { min-height: 44px; padding: 0 14px; }
 .staff-approve-form select { width: auto; }

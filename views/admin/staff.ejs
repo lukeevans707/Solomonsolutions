@@ -91,6 +91,8 @@
               </td>
               <td>
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
+                <%# Notice and Remove share a row; the approve form wraps underneath. %>
+                <div class="staff-access-cell">
                 <% if (a.pendingapproval) { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
                   <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form">
@@ -124,6 +126,7 @@
                     </details>
                   </div>
                 <% } %>
+                </div>
               </td>
               <td class="nw"><span class="staff-cell-label" aria-hidden="true">Last sign-in</span><%= display.date(a.lastloginat, 'Never') %></td>
             </tr>
