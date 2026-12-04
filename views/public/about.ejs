@@ -12,6 +12,39 @@
   </div>
 </section>
 
+<%# Three pillar panels: equal squares at rest, the hovered or focused one widens. The buttons reuse the story dialogs further down (same data-pillar-popup ids), so each story lives in one place. %>
+<section class="tri-wrap wrap" aria-label="Our three pillars">
+  <div class="tri<%= siteTextEditing ? ' tri-edit' : '' %>">
+    <% pillars.forEach(p => { %>
+      <% const metric = typeof metrics === 'undefined' ? null : metrics[p.slug]; %>
+      <div class="tp">
+        <% if (p.beforeAfter) { %>
+          <% const before = siteImage(p.slug + '.before', p.beforeAfter.before); const after = siteImage(p.slug + '.after', p.beforeAfter.after); %>
+          <%# Photos stay behind the name card, so the slider sits at the top where nothing covers it. The range input is the keyboard control. %>
+          <div class="ba" style="--p:50%">
+            <img data-site-image="<%= p.slug %>.before" data-original-src="<%= p.beforeAfter.before.src %>" data-original-alt="<%= p.beforeAfter.before.alt %>" src="<%= before.src %>" alt="<%= before.alt %>" loading="lazy">
+            <div class="af"><img data-site-image="<%= p.slug %>.after" data-original-src="<%= p.beforeAfter.after.src %>" data-original-alt="<%= p.beforeAfter.after.alt %>" src="<%= after.src %>" alt="<%= after.alt %>" loading="lazy"></div>
+            <span class="tag tag-l">Before</span><span class="tag tag-r">After</span>
+            <span class="ln" aria-hidden="true"></span><span class="kn" aria-hidden="true">&harr;</span>
+            <input type="range" min="0" max="100" value="50" aria-label="Before and after photos">
+          </div>
+        <% } else if (p.image) { %>
+          <% const picture = siteImage(p.slug + '.image', p.image); %>
+          <img class="ph" data-site-image="<%= p.slug %>.image" data-original-src="<%= p.image.src %>" data-original-alt="<%= p.image.alt %>" src="<%= picture.src %>" alt="<%= picture.alt %>" loading="lazy">
+        <% } %>
+        <div class="lab">
+          <h2 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h2>
+          <div class="detail">
+            <% if (metric != null) { %><p class="f"><%= p.slug === 'job-creation' ? money(metric) : display.number(metric) %> <span data-site-text="<%= `about.pillar.${p.slug}.metric` %>"><%= siteText(`about.pillar.${p.slug}.metric`) %></span></p><% } %>
+            <p class="sum" data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
+            <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
 <section class="intro wrap" aria-labelledby="about-us">
   <h2 id="about-us" data-site-text="about.overviewTitle"><%= siteText('about.overviewTitle') %></h2>
   <p data-site-text="about.overviewText"><%= siteText('about.overviewText') %></p>
@@ -135,5 +168,6 @@
 </section>
 </div>
 
+<script src="/static/js/home-panels.js?v=<%= assetVersion %>" defer></script>
 <script src="/static/js/pillar-popup.js?v=<%= assetVersion %>" defer></script>
 <%- include('../partials/public-footer') %>
