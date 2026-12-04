@@ -4,7 +4,10 @@
 // story link works.
 (function () {
   var panels = Array.prototype.slice.call(document.querySelectorAll('.tri .tp'));
+  // Only on touch screens: with a mouse, hover already opens a panel, and a click would pin it open.
+  var touch = window.matchMedia('(hover: none)').matches;
   panels.forEach(function (panel) {
+    if (!touch) return;
     panel.addEventListener('click', function (event) {
       if (event.target.closest('a, input')) return;
       var wasOpen = panel.classList.contains('on');
