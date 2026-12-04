@@ -27,3 +27,7 @@
 .story.card .chip { align-self: flex-start; }
 .story.card p { overflow-wrap: anywhere; }
 @media (max-width: 600px) { .story-consent { padding: 1rem; } .story-form .form-actions > * { flex: 1; text-align: center; } }
+/* Public /stories: the page already has an H1, so the section heading is a smaller sub-heading,
+   pulled up under it and given room above the cards (it used to sit tight on them). */
+.public-body section.block.stories-list { padding-top: 4px; }
+.stories-sub { font-size: 22px; margin-bottom: 20px; color: var(--mute); }

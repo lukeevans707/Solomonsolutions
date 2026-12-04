@@ -6,8 +6,8 @@
 <section class="phead phead-compact wrap">
   <h1>Stories</h1>
 </section>
-<section class="block wrap" aria-labelledby="stories-heading">
-  <h2 class="sec-title" id="stories-heading" data-site-text="home.stories"><%= siteText('home.stories') %></h2>
+<section class="block wrap stories-list" aria-labelledby="stories-heading">
+  <h2 class="sec-title stories-sub" id="stories-heading" data-site-text="home.stories"><%= siteText('home.stories') %></h2>
   <% const published = display.list(stories); %>
   <% if (published.length === 0) { %>
     <div class="empty"><strong>No stories published yet</strong>Stories from families and crews will appear here when they are published.</div>
