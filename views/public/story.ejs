@@ -3,9 +3,11 @@
 <link rel="stylesheet" href="/static/css/stories.css">
 <article class="wrap page-narrow story-article" data-pillar="<%= String(story.pillar || "").toLowerCase().replace(/[^a-z]+/g, "-") %>">
   <a class="back-link" href="/stories">&larr; All stories</a>
+  <header class="story-head">
   <p class="story-pillar"><span class="chip info"><%= story.pillar %></span></p>
   <h1><%= story.title %></h1>
   <p class="story-lede"><%= story.summary %></p>
+  </header>
   <% if (story.photoId) { %><img class="story-image" src="/media/<%= encodeURIComponent(story.photoId) %>" alt="<%= story.photoAlt %>"><% } %>
   <div class="story-body"><%= story.body %></div>
   <a class="btn solid story-end" href="/stories">Read more stories</a>

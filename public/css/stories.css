@@ -48,10 +48,12 @@
 .story-article .story-body { font-size: 18px; }
 .story-image { border-radius: 12px; background: var(--mist); }
 .story-end { margin-top: 32px; }
-/* Single story: same pillar colour as its card on /stories, as a short bar above the text and a tinted chip. */
-.story-article { --pillar: var(--blue); margin-top: 24px; }
-.story-article[data-pillar="basic-needs"] { --pillar: var(--green); }
-.story-article[data-pillar="job-creation"] { --pillar: var(--sun); }
-.story-article::before { content: ''; display: block; width: 96px; height: 8px; border-radius: 4px; background: var(--pillar); }
-.story-article[data-pillar="basic-needs"] .chip { background: #e3f2e9; color: var(--green); }
-.story-article[data-pillar="job-creation"] .chip { background: #fff6cc; color: var(--navy); }
+/* Single story: the heading block sits on a light tint of the same pillar colour as its card on /stories. */
+.story-article { --pillar: var(--blue); --tint: var(--mist); }
+.story-article[data-pillar="basic-needs"] { --pillar: var(--green); --tint: #e3f2e9; }
+.story-article[data-pillar="job-creation"] { --pillar: var(--sun); --tint: #fff6cc; }
+.story-head { background: var(--tint); border-radius: 12px; padding: 8px 24px 20px; margin: 8px 0 24px; }
+.story-head .story-pillar { margin-top: 16px; }
+.story-head .chip { background: #fff; }
+.story-head h1 { margin-top: 12px; }
+.story-head .story-lede { margin-bottom: 0; }
