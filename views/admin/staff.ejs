@@ -77,6 +77,12 @@
                 <span class="staff-cell-label" aria-hidden="true">Role</span>
                 <% if (isMe) { %>
                   <span style="text-transform:capitalize"><%= a.accessrole %></span>
+                <% } else if (a.pendingapproval) { %>
+                  <%# Waiting accounts have no role yet: this dropdown picks the role to give, and the Approve button in the Access column submits it. %>
+                  <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
+                  <select id="approve-role-<%= a.staffid %>" name="role" form="approve-<%= a.staffid %>">
+                    <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
+                  </select>
                 <% } else { %>
                   <%# No Save button: choosing a different role asks "are you sure?" and saves on Yes (script below). Without JavaScript the Save button appears. %>
                   <form class="staff-role-form" method="post" action="/admin/staff/<%= a.staffid %>/role<%= actionQuery %>" data-email="<%= a.loginemail %>">
@@ -91,15 +97,11 @@
               </td>
               <td>
                 <span class="staff-cell-label" aria-hidden="true">Access</span>
-                <%# Notice and Remove share a row; the approve form wraps underneath. %>
+                <%# Notice, Approve (waiting accounts) and Remove share one row. %>
                 <div class="staff-access-cell">
                 <% if (a.pendingapproval) { %>
                   <span class="chip rev"><svg width="14" height="14" aria-hidden="true"><use href="#rev"/></svg>Waiting for approval</span>
-                  <form method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form">
-                    <label class="sr-only" for="approve-role-<%= a.staffid %>">Role to give <%= display.text(a.loginemail, 'this staff member') %></label>
-                    <select id="approve-role-<%= a.staffid %>" name="role">
-                      <% ['viewer', 'editor', 'admin', 'field'].forEach(r => { %><option value="<%= r %>"><%= r === 'field' ? 'Field agent' : r.charAt(0).toUpperCase() + r.slice(1) %></option><% }) %>
-                    </select>
+                  <form id="approve-<%= a.staffid %>" method="post" action="/admin/staff/<%= a.staffid %>/approve<%= actionQuery %>" class="staff-approve-form">
                     <button class="btn solid" type="submit" aria-label="Approve <%= display.text(a.loginemail, 'this staff member') %>">Approve</button>
                   </form>
                 <% } else if (a.isactive) { %>

@@ -454,11 +454,11 @@ td.empty-row strong { display: block; color: var(--ink); font-size: 17px; }
 .staff-email, .staff-signin-hint { color: var(--mute); margin-top: 4px; }
 .staff-table td { padding-top: 16px; padding-bottom: 16px; }
 /* Notice on the left, Remove on the right; the approve form wraps to its own line below. */
-.staff-access-cell { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 8px 16px; }
+.staff-access-cell { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 8px 16px; }
 .staff-access-cell .chip { grid-column: 1; justify-self: start; }
 .staff-access-cell .staff-access-actions { grid-column: 2; grid-row: 1; align-self: center; margin-top: 0; }
-.staff-access-cell .staff-approve-form ~ .staff-access-actions { grid-row: 1 / span 2; }
-.staff-access-cell .staff-approve-form { grid-column: 1; margin-top: 0; }
+.staff-access-cell .staff-approve-form ~ .staff-access-actions { grid-column: 3; }
+.staff-access-cell .staff-approve-form { grid-column: 2; margin-top: 0; }
 .staff-access-actions .staff-remove { border-color: var(--line); color: var(--ink); background: #fff; }
 .staff-approve-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 .staff-approve-form .btn { min-height: 44px; padding: 0 14px; }
