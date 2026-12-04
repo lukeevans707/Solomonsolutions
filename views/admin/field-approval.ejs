@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <%- include('../partials/admin-header') %>
+<%# Field approval (admins): new field entries wait here until approved or rejected. Only approved entries feed the public impact figures. %>
 <% const who = (r) => [r.stafffirstname, r.stafflastname].filter(Boolean).join(' ') || r.staffemail || 'Unknown'; %>
 <div class="ahead"><div><h1>Field approval</h1></div></div>
 <% if (done) { %><p class="devnote" role="status">Report <%= done %>.</p><% } %>

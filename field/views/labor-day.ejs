@@ -1,5 +1,6 @@
 <%- include('partials/head') %>
 <%- include('partials/top') %>
+<%# Field app: record one labor day for a business. It arrives as pending and counts only after staff approve it (Admin > Business reports). %>
 <a class="back-link" href="/field/businesses/<%= business.id %>">‹ <%= business.name %></a>
 <h1>Record labor day</h1>
 <div class="errors" id="form-errors" role="alert" tabindex="-1" <%= errors.length ? '' : 'hidden' %>>

@@ -8,6 +8,7 @@ const inFrame = window.parent !== window;
 const tell = (message) => { if (inFrame) window.parent.postMessage(message, window.location.origin); };
 const saveButton = document.getElementById('picker-save');
 let chosen = null;
+// Marks one photo as selected (aria-selected) and enables Save only while something is selected.
 function choose(button) {
   document.querySelectorAll('.photo-select[aria-selected="true"]').forEach((b) => b.setAttribute('aria-selected', 'false'));
   chosen = button;
@@ -20,6 +21,7 @@ document.addEventListener('click', (event) => {
 });
 if (saveButton) {
   const main = document.getElementById('main');
+  // Reopen with the current photo (or one just uploaded) already selected and scrolled into view.
   const preselected = main && main.dataset.selected && document.querySelector(`.photo-select[data-id="${CSS.escape(main.dataset.selected)}"]`);
   if (preselected) { choose(preselected); preselected.scrollIntoView({ block: 'center' }); }
   saveButton.addEventListener('click', () => {
@@ -31,6 +33,7 @@ if (saveButton) {
   const original = document.getElementById('picker-original');
   if (original) original.addEventListener('click', () => tell({ type: 'srca-photo-original' }));
 }
+// Escape inside the iframe asks the parent page to close the popup, unless a dialog inside the picker is open.
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && inFrame && !document.querySelector('dialog[open]')) {
     event.preventDefault();
@@ -46,6 +49,7 @@ if (upload) {
   const progress = upload.querySelector('.photo-progress');
   const status = upload.querySelector('.photo-upload-status');
   let uploading = false;
+  // Quick client-side size check for fast feedback.
   const checkFile = () => {
     const file = input.files[0];
     const error = file && file.size > 3 * 1024 * 1024 ? 'Choose a photo no larger than 3 MB.' : '';
@@ -76,6 +80,7 @@ if (upload) {
     progress.hidden = false;
     progress.value = 0;
     status.textContent = 'Uploading photo…';
+    // XMLHttpRequest rather than fetch, because it reports upload progress for the progress bar.
     const request = new XMLHttpRequest();
     request.open('POST', upload.action);
     request.upload.addEventListener('progress', (event) => {

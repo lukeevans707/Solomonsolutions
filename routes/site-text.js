@@ -20,6 +20,7 @@ function isAdmin(req) {
 }
 
 // CSRF check for the editor's JSON requests: our own origin plus the session token.
+// CSRF check for the editor's JSON requests: the request must come from our own origin and carry the session's token.
 function sameOrigin(req, token) {
   return req.get('origin') === `${req.protocol}://${req.get('host')}` &&
     req.session.siteTextToken && token === req.session.siteTextToken;
@@ -133,6 +134,8 @@ router.post('/site-text/batch', express.json({ limit: '256kb' }), async (req, re
     if (!db) return res.status(503).json({ error: 'The database is unavailable. Your changes were not saved.' });
     const changed = await db.transaction(async (trx) => {
       const edited = await history.saveMany(trx, changes, req.session.user.email);
+      // Each chosen photo is locked (in sorted id order) and re-checked as usable inside the transaction,
+      // so a photo withdrawn a moment ago can't be saved. A null choice removes the slot's photo and the page returns to its default image.
       for (const id of [...new Set(Object.values(selections).filter(Boolean))].sort()) {
         await trx('photo_library').where({ id }).forUpdate().first();
         if (!await photos.isUsable(trx, id)) throw new Error('Photo is not approved');

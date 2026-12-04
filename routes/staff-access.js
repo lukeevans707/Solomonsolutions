@@ -42,6 +42,7 @@ function auditRefusal(req, err) {
   });
 }
 
+// A positive whole number, or null. Used for ids and page numbers from the address bar.
 function toId(v) {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -51,6 +52,7 @@ async function db() {
   const dbp = getDb();
   return dbp ? dbp : null;
 }
+// Where to return after a change: the same search and page the admin was looking at.
 function listUrl(query) {
   const params = new URLSearchParams();
   if (typeof query.q === 'string' && query.q.trim()) params.set('q', query.q.trim());
@@ -59,6 +61,7 @@ function listUrl(query) {
   return '/admin/staff' + (suffix ? '?' + suffix : '');
 }
 
+// The list is filtered by search text and role, and paged. A failed load still renders the page, with an error notice.
 router.get('/', async (req, res) => {
   const msg = req.session.staffNotice || null;
   delete req.session.staffNotice;
@@ -88,6 +91,7 @@ router.get('/', async (req, res) => {
 });
 
 // Add a person; existing accounts are managed in the list.
+// If adding fails, the typed values are kept in the session so the form is filled in again after the redirect.
 router.post('/', async (req, res) => {
   const form = {
     email: (req.body.email || '').trim(),
@@ -109,6 +113,8 @@ router.post('/', async (req, res) => {
 });
 
 // Shared guard for changes to an existing row: valid ID, and not yourself.
+// Admins can't change their own access (so nobody can raise their own role or lock themselves out).
+// The last-admin rule is enforced in lib/staff-access.js.
 function targetId(req) {
   const id = toId(req.params.id);
   if (!id) throw new access.AccessError('That account no longer exists.');
@@ -118,6 +124,8 @@ function targetId(req) {
   return id;
 }
 
+// The role dropdown saves through fetch (X-Requested-With) and gets JSON back;
+// a plain form post falls back to a redirect with a notice.
 router.post('/:id/role', async (req, res) => {
   const wantsJson = req.get('X-Requested-With') === 'XMLHttpRequest';
   try {
@@ -150,6 +158,7 @@ router.post('/:id/approve', async (req, res) => {
   res.redirect(listUrl(req.query));
 });
 
+// Turning access off needs the confirm box ticked; turning it back on doesn't.
 router.post('/:id/access', async (req, res) => {
   const turnOn = req.body.active === 'on';
   try {
@@ -168,6 +177,7 @@ router.post('/:id/access', async (req, res) => {
   res.redirect(listUrl(req.query));
 });
 
+// Removing an account also needs a confirmation; the history rules live in lib/staff-access.js.
 router.post('/:id/remove', async (req, res) => {
   try {
     const conn = await db();

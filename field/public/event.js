@@ -21,7 +21,9 @@
   var params = new URLSearchParams(location.search);
   var fixId = params.get('fix');
   var editId = params.get('edit');
+  // base: when fixing a queued event (?fix=) or editing a downloaded shared event (?edit=), the saved data the form started from.
   var base = null;
+  // Checklists named by an old queued "visit" entry (see validateEvent in field/events.js).
   var legacyChecks = [];
 
   function today() {
@@ -325,6 +327,8 @@
   });
 
   // ---------- Read and check the form ----------
+  // Collects the form into the JSON that is queued and later sent to /field/api/events.
+  // Answers start from the saved copy, so questions hidden for this event type keep their saved answers.
   function readForm() {
     var fd = new FormData(form);
     var t = chosenType();
@@ -419,6 +423,9 @@
       });
   });
 
+  // ?fix=<clientId> reopens an event still in the phone's queue that the server rejected;
+  // ?edit=<eventId> reopens a shared event downloaded for offline editing. The form is filled from that saved copy.
+  // When fixing, the same clientId is kept, so saving replaces the queued entry instead of adding a second one.
   // Keep the original queue item or shared copy until a replacement is saved.
   if (fixId || editId) {
     var saveButton = document.getElementById('save-btn');

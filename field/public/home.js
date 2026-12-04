@@ -5,6 +5,7 @@
   if (!text) return;
   if (!window.SRCAOutbox || !('indexedDB' in window)) { text.textContent = 'This browser can\'t save events offline.'; return; }
 
+  // Counts what is on this phone: events waiting, events needing a fix, and conflicts awaiting staff review.
   function show() {
     return Promise.all([SRCAOutbox.all(), SRCAOutbox.conflicts()]).then(function (data) {
       var entries = data[0];
@@ -41,6 +42,7 @@
   } catch (err) { /* private mode */ }
 
   // When an upload finishes (here or in the background), say SRCA has it.
+  // Receipts are kept on the phone when an upload finishes (here or in the background worker); show them once, then clear them.
   function showReceipts() {
     if (document.hidden) return;
     SRCAOutbox.takeReceipts().then(function (receipts) {

@@ -28,10 +28,14 @@ var ASSETS = [
   '/field/manifest.webmanifest',
 ];
 var PAGE_TIMEOUT_MS = 4000;
+// The cached pages belong to one signed-in agent. ACCOUNT_KEY is a cache entry recording which account that is.
 var ACCOUNT_KEY = '/field/__cache_account__';
 var accountGeneration = 0;
 var accountWork = Promise.resolve();
 
+// Keeps cached pages from leaking between agents who share a phone. If the account differs from the one saved,
+// the cached pages are deleted and the new account is saved; then `page` (if given) is cached.
+// Work runs one at a time (accountWork), and a response that started before the account changed (older generation) is dropped.
 function useAccount(account, observedGeneration, page, response) {
   var work = accountWork.catch(function () {}).then(function () {
     return caches.open(VERSION).then(function (cache) {
@@ -89,10 +93,14 @@ self.addEventListener('activate', function (event) {
   );
 });
 
+// Used to race the network, so a slow connection falls back to the saved copy.
 function timeout(ms) {
   return new Promise(function (resolve, reject) { setTimeout(function () { reject(new Error('timeout')); }, ms); });
 }
 
+// Only pages in PAGES are cached, and only from a normal signed-in response (OK, not redirected, carrying the account header).
+// A redirect to the login page clears the saved account, which also drops the cached pages.
+// Pages loaded with unexpected query parameters are never saved.
 function pageFromNetwork(request) {
   var url = new URL(request.url);
   var generation = accountGeneration;
@@ -112,6 +120,7 @@ function pageFromNetwork(request) {
   });
 }
 
+// Only the pages listed in PAGES can be served from the cache.
 function pageFromCache(request) {
   var path = new URL(request.url).pathname;
   if (PAGES.indexOf(path) === -1) return Promise.resolve(null);
@@ -124,6 +133,8 @@ self.addEventListener('fetch', function (event) {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith('/field/') || url.pathname.startsWith('/field/api/')) return;
 
+  // Page loads: network first, but after PAGE_TIMEOUT_MS fall back to the saved copy.
+  // Pages returning from Google sign-in or a PIN reset always use the network, since they carry one-time flags.
   if (request.mode === 'navigate') {
     var network = pageFromNetwork(request);
     if (url.searchParams.has('field_auth') || url.searchParams.has('pin_reset') || url.searchParams.has('pin_reset_failed')) {
