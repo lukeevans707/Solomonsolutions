@@ -13,7 +13,7 @@
 .story-confirm { align-items: flex-start; }
 .story-errors { border-left: 4px solid var(--error); padding: 1rem; margin-bottom: 1.5rem; background: var(--errorbg); }
 .story-errors ul { margin-bottom: 0; }
-.story-article { max-width: 75ch; padding-top: 2rem; padding-bottom: 4rem; }
+.story-article { padding-top: 2rem; padding-bottom: 4rem; }
 .story-article .story-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
 .story-photo { margin-top: 2rem; }
 .story-photo img { display: block; width: min(100%, 24rem); max-height: 18rem; object-fit: contain; margin-bottom: .75rem; }
@@ -31,3 +31,20 @@
    pulled up under it and given room above the cards (it used to sit tight on them). */
 .public-body section.block.stories-list { padding-top: 4px; }
 .stories-sub { font-size: 22px; margin-bottom: 20px; color: var(--mute); }
+/* Story cards: a coloured top edge per pillar and a "read" cue so the cards feel clickable. */
+.story.card { border-top: 6px solid var(--blue); }
+.story.card[data-pillar="basic-needs"] { border-top-color: var(--green); }
+.story.card[data-pillar="job-creation"] { border-top-color: var(--sun); }
+.story-more { margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--blue); }
+.story.card:hover .story-more { text-decoration: underline; }
+/* Closing call to action on /stories */
+.stories-cta { margin-top: 24px; padding-top: 36px; padding-bottom: 40px; background: var(--mist); text-align: center; }
+.stories-cta h2 { font-size: 26px; color: var(--navy); margin-bottom: 6px; }
+.stories-cta p { color: var(--mute); margin-bottom: 18px; }
+/* Single story: lede, rounded photo, comfortable body text */
+.story-article h1 { line-height: 1.15; margin: 8px 0 16px; }
+.story-pillar { margin: 8px 0 0; }
+.story-lede { font-size: 20px; line-height: 1.5; color: var(--navy); font-weight: 600; margin-bottom: 8px; }
+.story-article .story-body { font-size: 18px; }
+.story-image { border-radius: 12px; background: var(--mist); }
+.story-end { margin-top: 32px; }
