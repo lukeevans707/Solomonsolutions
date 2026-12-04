@@ -1,17 +1,70 @@
+/* Home page makeover. Brand colours and fonts are unchanged (design/brand/README.md);
+   what changes is composition: the flag's diagonal stripe closes the hero, the three
+   pillars read as full-width bands with their figure as a large number, and photos
+   take leaf-shaped corners to echo the taro leaf in the logo. No new fonts or images. */
+.home-layout { overflow-x: clip; --leaf: 4px 56px 4px 56px; }
 .home-layout .wrap { max-width: 1440px; margin-inline: auto; }
-.home-layout .band { gap: 16px; padding-top: 24px; padding-bottom: 24px; }
-.home-layout .intro { gap: 10px; padding-top: 28px; padding-bottom: 12px; }
-.home-layout .pillar { gap: 20px; padding: 24px 20px; border: 0; border-radius: 14px; }
-.home-layout .pillar:nth-child(3n + 1) { background: var(--mist); }
-.home-layout .pillar:nth-child(3n + 2) { background: var(--warnbg); }
-.home-layout .pillar:nth-child(3n) { background: var(--page); }
-.home-layout .pillar .btn { margin-top: 12px; }
-.home-layout .pair img { aspect-ratio: 4 / 3; }
-.home-layout section.block { padding-top: 28px; padding-bottom: 28px; }
+
+/* Hero: navy band, headline and photo, ending in the flag's yellow diagonal. */
+.home-layout .hero { position: relative; background: var(--navy); color: #fff; padding: 28px 0 88px; }
+.home-layout .hero-in { display: grid; gap: 28px; }
+.home-layout .hero h1 { color: #fff; font-size: clamp(42px, 9vw, 72px); line-height: 1.02; letter-spacing: -.025em; max-width: 12ch; }
+.home-layout .hero .acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.home-layout .hero .btn.ghost { border-color: #fff; color: #fff; }
+.home-layout .hero .btn.ghost:hover { background: #fff; color: var(--navy); }
+.home-layout .hero-photo { margin: 0; }
+.home-layout .hero-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: 55% 40%; border-radius: var(--leaf); }
+/* The stripe: sun yellow above, page white below, both on the same slope. */
+.home-layout .hero::before, .home-layout .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 56px; }
+.home-layout .hero::before { background: var(--sun); clip-path: polygon(0 calc(100% - 16px), 100% -16px, 100% 0, 0 100%); }
+.home-layout .hero::after { background: #fff; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
 @media (min-width: 900px) {
-  .home-layout .band { display: block; padding-top: 32px; padding-bottom: 32px; }
-  .home-layout .band .acts { margin-top: 20px; }
-  .home-layout .intro { display: block; padding-top: 36px; }
-  .home-layout .intro h2 { font-size: 34px; margin-bottom: 12px; }
-  .home-layout .pillar { grid-template-columns: 1fr; gap: 24px; padding: 28px 32px; }
+  .home-layout .hero { padding: 56px 0 120px; }
+  .home-layout .hero-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 56px; align-items: center; }
+  .home-layout .hero h1 { font-size: clamp(52px, 5.6vw, 84px); }
+  .home-layout .hero::before, .home-layout .hero::after { height: 88px; }
+  .home-layout .hero::before { clip-path: polygon(0 calc(100% - 22px), 100% -22px, 100% 0, 0 100%); }
 }
+
+/* About and projects intros: heading left, text right on wide screens. */
+.home-layout .intro { display: grid; gap: 10px; padding-top: 28px; padding-bottom: 8px; }
+.home-layout .intro h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.08; letter-spacing: -.015em; color: var(--navy); }
+.home-layout .intro p { font-size: 19px; color: var(--mute); max-width: 62ch; }
+@media (min-width: 900px) {
+  .home-layout .intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 64px; padding-top: 40px; padding-bottom: 16px; }
+}
+
+/* Pillars: full-width tinted bands. The shadow and clip-path extend the tint to the screen edges. */
+.home-layout .pillar { position: relative; display: grid; gap: 24px; padding: 40px 0; border: 0; border-radius: 0; background: var(--tint); box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
+.home-layout .pillar + .pillar { border-top: 0; }
+.home-layout .pillar:nth-child(3n + 1) { --tint: var(--mist); }
+.home-layout .pillar:nth-child(3n + 2) { --tint: var(--warnbg); }
+.home-layout .pillar:nth-child(3n) { --tint: #e3f2e9; }
+.home-layout .pillar .media img { display: block; width: 100%; height: auto; border-radius: var(--leaf); }
+.home-layout .pair { gap: 12px; }
+.home-layout .pair img { aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px 36px 4px 36px; }
+.home-layout .pair figure:nth-child(2) img { border-radius: 36px 4px 36px 4px; }
+.home-layout .ptext h3 { font-size: clamp(26px, 3.4vw, 34px); line-height: 1.1; color: var(--navy); }
+/* The figure is the headline of each pillar. */
+.home-layout .fact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 14px 0 12px; font-size: 19px; font-weight: 700; color: var(--navy); }
+.home-layout .fact .num { font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-weight: 800; font-size: clamp(56px, 9vw, 88px); line-height: .95; letter-spacing: -.03em; color: var(--blue); }
+.home-layout .pillar:nth-child(3n + 3) .fact .num { color: var(--green); }
+.home-layout .ptext p:not(.fact) { font-size: 18px; max-width: 56ch; }
+.home-layout .ptext ul { padding-left: 20px; margin: 14px 0 0; }
+.home-layout .pillar .btn { margin-top: 20px; }
+@media (min-width: 900px) {
+  .home-layout .pillar { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 72px; align-items: center; padding: 64px 0; }
+  .home-layout .pillar.flip .media { order: 2; }
+}
+
+/* History: a real sequence, so it reads as a timeline. */
+.home-layout section.block { padding-top: 56px; padding-bottom: 24px; }
+.home-layout .timeline { gap: 28px; margin-top: 28px; }
+.home-layout .timeline-item { background: none; border: 0; border-top: 4px solid var(--navy); border-radius: 0; padding: 22px 0 0; }
+.home-layout .timeline-item::before { content: ""; position: absolute; top: -10px; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--sun); border: 3px solid var(--navy); box-sizing: border-box; }
+.home-layout .timeline-when { text-transform: none; letter-spacing: 0; font-family: Montserrat, "Segoe UI", Arial, sans-serif; font-weight: 800; font-size: 32px; line-height: 1; color: var(--green); margin-bottom: 10px; }
+.home-layout .timeline-item h3 { font-size: 21px; color: var(--navy); }
+.home-layout .timeline-item p { color: var(--mute); max-width: 46ch; }
+
+/* Founders photo shares the leaf crop. */
+.home-layout .founders-photo img { border-radius: var(--leaf); }

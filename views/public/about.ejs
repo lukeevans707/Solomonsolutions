@@ -4,11 +4,15 @@
 
 <div class="home-layout">
 
-<div class="stripe"></div>
-<section class="band wrap">
-  <h1 data-site-text="about.heading"><%= siteText('about.heading') %></h1>
-  <div>
-    <div class="acts"><a class="btn sun" href="<%= siteTextLink('/get-involved') %>">Get involved</a><a class="btn ghost" href="#projects">Explore our projects</a></div>
+<%# Hero: navy band that ends in the flag's diagonal stripe (home-layout.css). The photo is editable like the pillar photos. %>
+<% const heroPhoto = siteImage('home.hero', { src: '/static/img/hero.webp', alt: 'Local families and SRCA staff gathered on a beach in the Solomon Islands' }); %>
+<section class="hero">
+  <div class="hero-in wrap">
+    <div class="hero-copy">
+      <h1 data-site-text="about.heading"><%= siteText('about.heading') %></h1>
+      <div class="acts"><a class="btn sun" href="<%= siteTextLink('/get-involved') %>">Get involved</a><a class="btn ghost" href="#projects">Explore our projects</a></div>
+    </div>
+    <figure class="hero-photo"><img data-site-image="home.hero" data-original-src="/static/img/hero.webp" data-original-alt="Local families and SRCA staff gathered on a beach in the Solomon Islands" src="<%= heroPhoto.src %>" alt="<%= heroPhoto.alt %>" width="1440" height="605" fetchpriority="high"></figure>
   </div>
 </section>
 
@@ -37,7 +41,7 @@
       <% } %>
       <div class="ptext">
         <h3 data-site-text="<%= `about.pillar.${p.slug}.name` %>"><%= siteText(`about.pillar.${p.slug}.name`) %></h3>
-        <p class="fact"><%= display.number(p.fact.value) %> <span data-site-text="<%= `about.pillar.${p.slug}.fact` %>"><%= siteText(`about.pillar.${p.slug}.fact`) %></span></p>
+        <p class="fact"><b class="num"><%= display.number(p.fact.value) %></b> <span data-site-text="<%= `about.pillar.${p.slug}.fact` %>"><%= siteText(`about.pillar.${p.slug}.fact`) %></span></p>
         <p data-site-text="<%= `about.pillar.${p.slug}.summary` %>"><%= siteText(`about.pillar.${p.slug}.summary`) %></p>
         <ul><% p.points.forEach((pt, pointIndex) => { const key = `about.pillar.${p.slug}.point${pointIndex + 1}`; %><li data-site-text="<%= key %>"><%= siteText(key) %></li><% }) %></ul>
         <a class="btn" href="/about/<%= p.slug %>" data-pillar-popup="story-<%= p.slug %>">See <%= siteText(`about.pillar.${p.slug}.name`).toLowerCase() %> in action</a>
