@@ -48,10 +48,12 @@ test('impact allocation and public route responses', async (t) => {
   setCategories([1, 2, 3]);
   assert.deepEqual((await slices()).map((s) => s.percent), [17, 33, 50]);
 
-  const map = await (await fetch(`${origin}/impact-map`)).json();
-  assert.equal(map.view, 'public/impact-map');
-  assert.equal(map.mapUnavailable, true);
-  assert.deepEqual(map.locations, []);
+  const impactPage = await (await fetch(`${origin}/impact`)).json();
+  assert.equal(impactPage.mapUnavailable, true);
+  assert.deepEqual(impactPage.locations, []);
+  const oldMapUrl = await fetch(`${origin}/impact-map`, { redirect: 'manual' });
+  assert.equal(oldMapUrl.status, 301);
+  assert.equal(oldMapUrl.headers.get('location'), '/impact#where');
   assert.equal((await (await fetch(`${origin}/checkout`)).json()).view, 'public/checkout');
   const robots = await (await fetch(`${origin}/robots.txt`)).text();
   assert.match(robots, /Disallow: \/admin/);
@@ -60,7 +62,8 @@ test('impact allocation and public route responses', async (t) => {
   assert.match(robots, /Sitemap: https:\/\/solomonrise\.2-03\.is404\.net\/sitemap\.xml/);
   for (const path of ['/sitemap.xml', '/llms.txt']) {
     const text = await (await fetch(`${origin}${path}`)).text();
-    assert.match(text, /https:\/\/solomonrise\.2-03\.is404\.net\/impact-map/);
+    assert.ok(text.includes('https://solomonrise.2-03.is404.net/impact'));
+    assert.doesNotMatch(text, /\/impact-map/);
     assert.doesNotMatch(text, /\/(?:admin|staff|field)(?:\/|<|\s|$)/);
   }
   assert.equal((await fetch(`${origin}/contact`)).status, 404);

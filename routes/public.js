@@ -4,7 +4,6 @@ const rateLimit = require('express-rate-limit');
 const content = require('../data/site-content');
 const { loadAccountability } = require('../lib/accountability');
 const { loadImpact } = require('../lib/impact');
-const businesses = require('../lib/businesses');
 const auth = require('../lib/auth');
 const stories = require('../lib/stories');
 const { getDb, isConfigured } = require('../lib/db');
@@ -86,9 +85,8 @@ const inquiryLimit = rateLimit({
 });
 
 // ---------- Pages ----------
-router.get('/', async (req, res) => {
+router.get('/', (req, res) => {
   res.render('public/about', {
-    businesses: await businesses.publicProfiles(),
     title: null,
     active: 'home',
     pillars: content.pillars,
@@ -173,13 +171,15 @@ function budgetSlices(budget) {
 // Both loads run in parallel; each returns empty values if the database is down.
 router.get('/impact', async (req, res, next) => {
   try {
-    const [impactData, finance] = await Promise.all([loadImpact(), loadAccountability()]);
+    const [impactData, finance, map] = await Promise.all([loadImpact(), loadAccountability(), loadMap()]);
     res.render('public/impact', {
       title: 'Our impact',
       active: 'impact',
       impact: impactData,
       finance,
       slices: budgetSlices(finance.budget),
+      locations: map.locations,
+      mapUnavailable: map.mapUnavailable,
       givingOptions: content.givingOptions,
       reports: content.reports,
       governanceDocs: content.governanceDocs,
@@ -189,15 +189,12 @@ router.get('/impact', async (req, res, next) => {
   }
 });
 
-router.get('/impact-map', async (req, res) => {
-  const { locations, mapUnavailable } = await loadMap();
-  res.render('public/impact-map', { title: 'Impact map', active: 'impact', locations, mapUnavailable });
-});
+router.get('/impact-map', (req, res) => res.redirect(301, '/impact#where'));
 router.get('/checkout', (req, res) => res.render('public/checkout', { title: 'Checkout', active: 'impact' }));
 router.get('/accountability', (req, res) => res.redirect(301, '/impact#donations'));
 
 const PUBLIC_ORIGIN = `https://${(process.env.CANONICAL_HOST || 'solomonrise.2-03.is404.net').toLowerCase()}`;
-const PUBLIC_PATHS = ['/', '/stories', '/impact', '/impact-map', '/get-involved', '/privacy', '/cookies'];
+const PUBLIC_PATHS = ['/', '/stories', '/impact', '/get-involved', '/privacy', '/cookies'];
 
 // Search engines: index the public pages only, never staff, field or sign-in URLs.
 router.get('/robots.txt', (req, res) => res.type('text/plain').send(

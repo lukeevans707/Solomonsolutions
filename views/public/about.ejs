@@ -53,21 +53,6 @@
           </div>
         </dialog>
       </div>
-      <%# SRCA's businesses (Site Editor > Businesses), under the job creation pillar. Figures come from approved field reports. %>
-      <% if (p.slug === 'job-creation' && typeof businesses !== 'undefined' && businesses.length) { %>
-        <ul class="biz-blocks" aria-label="SRCA businesses">
-          <% businesses.forEach(b => { %>
-            <li class="biz-block">
-              <% if (b.imageKey) { %><img src="/business-image/<%= b.id %>" alt="" loading="lazy"><% } %>
-              <div>
-                <h4><%= b.name %></h4>
-                <% if (b.description) { %><p><%= b.description %></p><% } %>
-                <% if (b.employees != null) { %><p class="biz-figures"><span><b><%= display.number(b.employees) %></b> employees</span><span><b><%= display.number(b.hours30) %></b> hours in the last 30 days</span></p><% } %>
-              </div>
-            </li>
-          <% }) %>
-        </ul>
-      <% } %>
     </article>
   <% }) %>
 </div>

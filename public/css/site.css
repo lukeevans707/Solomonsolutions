@@ -714,15 +714,6 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 .field-label { font-weight: 700; }
 @media (max-width: 640px) { .biz-admin-item { grid-template-columns: 64px 1fr; } .biz-admin-item img, .biz-admin-noimg { width: 64px; height: 48px; } .biz-admin-item .btn { grid-column: 1 / -1; } }
 
-/* About page: SRCA businesses under the job creation pillar */
-.biz-blocks { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.biz-block { display: grid; grid-template-columns: 88px 1fr; gap: 14px; align-items: start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-.biz-block:not(:has(img)) { grid-template-columns: 1fr; }
-.biz-block img { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; }
-.biz-block h4 { margin: 0; font-size: 17px; color: var(--navy); }
-.biz-block p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: var(--mute); }
-.biz-figures { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.biz-figures b { color: var(--ink); }
 
 /* Clickable rows (public/js/row-open.js) */
 .row-link { cursor: pointer; }
