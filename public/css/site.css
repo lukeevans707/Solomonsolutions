@@ -687,14 +687,6 @@ a.drawer-row:hover, button.drawer-row:hover, label.drawer-row:hover { background
 }
 /* Compact one-row filters (CRM donors and inquiries board): smaller fields,
    with Apply and Clear on the same line. Wraps on narrow screens. */
-/* Beneficiaries filters: the Apply button is one more cell in the row, next to Sort by, not its own line. */
-#beneficiary-filters .filters-actions { grid-column: auto; }
-#beneficiary-filters .filters-actions .btn { width: 100%; }
-@media (min-width: 900px) {
-  #beneficiary-filters { grid-template-columns: 2fr 1fr 1fr 1fr auto; }
-  #beneficiary-filters .filters-q { grid-column: auto; }
-  #beneficiary-filters .filters-actions .btn { width: auto; padding: 0 28px; }
-}
 .filters.filters-row { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 10px 12px; }
 .filters-row .field { flex: 0 1 150px; }
 .filters-row .filters-q { flex: 1 1 220px; grid-column: auto; }
