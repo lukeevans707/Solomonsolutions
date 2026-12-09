@@ -1,9 +1,11 @@
 name: Deploy to Elastic Beanstalk
 
+# DISABLED 2026-12-09: the SRCA AWS environment was torn down after the INTEX
+# presentations. The push trigger is removed so a merge to main can't try to
+# deploy to (or recreate) anything. To redeploy later, rebuild the stack from
+# infra/ first and add `push: branches: [main]` back here.
 on:
-  push:
-    branches: [main]
-  workflow_dispatch: {}          # also lets you click "Run workflow" manually
+  workflow_dispatch: {}          # manual "Run workflow" only
 
 permissions:
   id-token: write                # lets GitHub sign in to AWS without stored keys
